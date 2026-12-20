@@ -1,0 +1,21 @@
+<svg width="480" height="360" viewBox="0 0 480 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="480" height="360" fill="#F4F4EF"/>
+  <g transform="rotate(-18 240 180)" opacity="0.08">
+    <text x="30" y="200" font-family="'IBM Plex Sans Arabic', Tahoma, sans-serif" font-size="44" font-weight="700" fill="#0E0F0C">بيانات تجريبية</text>
+  </g>
+  <rect x="48" y="34" width="384" height="292" rx="18" fill="#FFFFFF" stroke="#DADBD3" stroke-width="2"/>
+  <rect x="48" y="34" width="384" height="64" rx="18" fill="#0E0F0C"/>
+  <rect x="48" y="80" width="384" height="18" fill="#0E0F0C"/>
+  <circle cx="86" cy="66" r="15" fill="#C6F135"/>
+  <path d="M80 67.5L84.5 72L92.5 62.5" stroke="#0E0F0C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="410" y="72" text-anchor="end" font-family="'IBM Plex Sans Arabic', Tahoma, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">إيصال تحويل</text>
+  <text x="410" y="132" text-anchor="end" font-family="'IBM Plex Sans Arabic', Tahoma, sans-serif" font-size="13" fill="#6B6F66">المبلغ المحوّل</text>
+  <text x="410" y="176" text-anchor="end" font-family="'Space Grotesk Variable', Tahoma, sans-serif" font-size="40" font-weight="700" fill="#0E0F0C">840 ر.س</text>
+  <line x1="76" y1="202" x2="404" y2="202" stroke="#E6E7E0" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="404" y="234" text-anchor="end" font-family="'IBM Plex Sans Arabic', Tahoma, sans-serif" font-size="13" fill="#6B6F66">إلى</text>
+  <text x="404" y="256" text-anchor="end" font-family="'IBM Plex Sans Arabic', Tahoma, sans-serif" font-size="15" font-weight="600" fill="#0E0F0C">صاحي للشقق — حساب التحويلات</text>
+  <text x="76" y="256" text-anchor="start" font-family="'IBM Plex Sans Arabic', Tahoma, sans-serif" font-size="13" fill="#6B6F66">IBAN</text>
+  <text x="76" y="278" text-anchor="start" font-family="'Space Grotesk Variable', Tahoma, sans-serif" font-size="12" fill="#0E0F0C" letter-spacing="1">SA00 •••• •••• 0000</text>
+  <rect x="76" y="296" width="150" height="14" rx="7" fill="#EFEFE8"/>
+  <text x="404" y="308" text-anchor="end" font-family="'IBM Plex Sans Arabic', Tahoma, sans-serif" font-size="10" fill="#A1A59A">نموذج تجريبي — ليس إيصالاً حقيقياً</text>
+</svg>

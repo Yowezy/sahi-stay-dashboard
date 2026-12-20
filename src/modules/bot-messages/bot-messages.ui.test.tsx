@@ -1,0 +1,93 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { renderApp } from '../../test/renderApp';
+
+describe('Bot messages page', () => {
+  it('renders live stay previews, requires variables and saves/resets templates', async () => {
+    const { repositories } = renderApp('/bot-messages');
+    await screen.findByRole('heading', { name: 'رسائل البوت', level: 1 });
+
+    const list = await screen.findByRole('list', { name: 'قائمة رسائل البوت' });
+    const preview = await screen.findByRole('group', { name: 'معاينة رسالة واتساب' });
+    const textarea = document.getElementById('bot-template') as HTMLTextAreaElement;
+    expect(textarea).toBeTruthy();
+
+    // The greeting preview resolves the stay name from seeded settings.
+    await waitFor(() => {
+      expect(preview).toHaveTextContent('صاحي للشقق');
+    });
+    expect(preview).not.toHaveTextContent('{{');
+
+    // Select booking_received and verify the preview uses the live booking/apartment.
+    const seedBooking = (await repositories.bookings.list()).find(
+      (item) => item.guestName === 'خالد الشمري',
+    )!;
+    fireEvent.click(
+      within(list).getByRole('button', { name: /طلب الحجز/ }),
+    );
+    await waitFor(() => {
+      expect(preview).toHaveTextContent('شقة الياسمين');
+      expect(preview).toHaveTextContent(seedBooking.reference);
+      expect(preview).toHaveTextContent('ليلتان');
+      expect(preview).toHaveTextContent('840 ر.س');
+    });
+    expect(preview).not.toHaveTextContent('{{');
+
+    // Removing required variables shows warnings and blocks saving.
+    fireEvent.change(textarea, { target: { value: 'نص بدون متغيرات' } });
+    expect(
+      screen.getAllByText('متغير {{رقم_الحجز}} إلزامي وما يمكن حذفه').length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+    await waitFor(() => {
+      expect(
+        screen.getAllByText('متغير {{رقم_الحجز}} إلزامي وما يمكن حذفه').length,
+      ).toBeGreaterThan(0);
+    });
+    expect(
+      (await repositories.botMessages.list()).find((item) => item.key === 'booking_received')
+        ?.isModified,
+    ).toBe(false);
+
+    // A complete template saves and updates the live preview.
+    const updatedTemplate =
+      'تم استلام حجزك في {{اسم_الشقة}} رقم {{رقم_الحجز}} من {{تاريخ_الوصول}} إلى {{تاريخ_المغادرة}} ({{عدد_الليالي}}) بإجمالي {{المبلغ_الإجمالي}} ر.س.';
+    fireEvent.change(textarea, { target: { value: updatedTemplate } });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+    await waitFor(async () => {
+      const message = (await repositories.botMessages.list()).find(
+        (item) => item.key === 'booking_received',
+      );
+      expect(message).toMatchObject({
+        template: updatedTemplate,
+        isModified: true,
+        updatedBy: 'owner',
+      });
+    });
+    await waitFor(() => {
+      expect(preview).toHaveTextContent(seedBooking.reference);
+      expect(preview).toHaveTextContent('840 ر.س');
+    });
+    expect(textarea).toHaveValue(updatedTemplate);
+
+    // Resetting restores the default template.
+    fireEvent.click(screen.getByRole('button', { name: 'استعادة الافتراضي' }));
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'استعادة الرسالة الافتراضية؟',
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'استعادة الافتراضي' }));
+    await waitFor(async () => {
+      const message = (await repositories.botMessages.list()).find(
+        (item) => item.key === 'booking_received',
+      );
+      expect(message).toMatchObject({ isModified: false, updatedBy: null, updatedAt: null });
+      expect(message?.template).toBe(message?.defaultTemplate);
+    });
+    const resetMessage = (await repositories.botMessages.list()).find(
+      (item) => item.key === 'booking_received',
+    )!;
+    await waitFor(() => {
+      expect(textarea).toHaveValue(resetMessage.defaultTemplate);
+    });
+  });
+});

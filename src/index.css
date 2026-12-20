@@ -1,0 +1,1001 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Thmanyah Serif Display — bundled locally from @dawod/thmanyah-font-web@1.2.0
+   (github.com/engdawood/thmanyah-font-web@4266a9d, fonts/thmanyah-serif-display/woff2).
+   Headings and display numbers only; body/buttons/fields stay on the existing sans stack. */
+@font-face {
+    font-family: 'Thmanyah Serif Display';
+    src: url('./assets/fonts/thmanyah-serif-display-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+0020-007F, U+00A0-00FF, U+0100-024F, U+0250-02AF;
+}
+@font-face {
+    font-family: 'Thmanyah Serif Display';
+    src: url('./assets/fonts/thmanyah-serif-display-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+0020-007F, U+00A0-00FF, U+0100-024F, U+0250-02AF;
+}
+@font-face {
+    font-family: 'Thmanyah Serif Display';
+    src: url('./assets/fonts/thmanyah-serif-display-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+0020-007F, U+00A0-00FF, U+0100-024F, U+0250-02AF;
+}
+@theme inline {
+    --font-heading: var(--heading-font-family);
+    /* Space Grotesk covers Latin text and numerals; Arabic glyphs fall back to IBM Plex Sans Arabic. */
+    --font-sans: 'Space Grotesk Variable', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --color-brand-lime: var(--brand-lime);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --heading-font-family: var(--font-sans);
+    --brand-lime: #c6f135;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.153 0.006 107.1);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.153 0.006 107.1);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.153 0.006 107.1);
+    --primary: oklch(0.228 0.013 107.4);
+    --primary-foreground: oklch(0.988 0.003 106.5);
+    --secondary: oklch(0.966 0.005 106.5);
+    --secondary-foreground: oklch(0.228 0.013 107.4);
+    --muted: oklch(0.966 0.005 106.5);
+    --muted-foreground: oklch(0.58 0.031 107.3);
+    --accent: oklch(0.966 0.005 106.5);
+    --accent-foreground: oklch(0.228 0.013 107.4);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.93 0.007 106.5);
+    --input: oklch(0.93 0.007 106.5);
+    --ring: oklch(0.737 0.021 106.9);
+    --chart-1: oklch(0.897 0.196 126.665);
+    --chart-2: oklch(0.768 0.233 130.85);
+    --chart-3: oklch(0.648 0.2 131.684);
+    --chart-4: oklch(0.532 0.157 131.589);
+    --chart-5: oklch(0.453 0.124 130.933);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.988 0.003 106.5);
+    --sidebar-foreground: oklch(0.153 0.006 107.1);
+    --sidebar-primary: oklch(0.228 0.013 107.4);
+    --sidebar-primary-foreground: oklch(0.988 0.003 106.5);
+    --sidebar-accent: oklch(0.966 0.005 106.5);
+    --sidebar-accent-foreground: oklch(0.228 0.013 107.4);
+    --sidebar-border: oklch(0.93 0.007 106.5);
+    --sidebar-ring: oklch(0.737 0.021 106.9);
+}
+
+.dark {
+    --background: oklch(0.153 0.006 107.1);
+    --foreground: oklch(0.988 0.003 106.5);
+    --card: oklch(0.228 0.013 107.4);
+    --card-foreground: oklch(0.988 0.003 106.5);
+    --popover: oklch(0.228 0.013 107.4);
+    --popover-foreground: oklch(0.988 0.003 106.5);
+    --primary: oklch(0.93 0.007 106.5);
+    --primary-foreground: oklch(0.228 0.013 107.4);
+    --secondary: oklch(0.286 0.016 107.4);
+    --secondary-foreground: oklch(0.988 0.003 106.5);
+    --muted: oklch(0.286 0.016 107.4);
+    --muted-foreground: oklch(0.737 0.021 106.9);
+    --accent: oklch(0.286 0.016 107.4);
+    --accent-foreground: oklch(0.988 0.003 106.5);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.58 0.031 107.3);
+    --chart-1: oklch(0.897 0.196 126.665);
+    --chart-2: oklch(0.768 0.233 130.85);
+    --chart-3: oklch(0.648 0.2 131.684);
+    --chart-4: oklch(0.532 0.157 131.589);
+    --chart-5: oklch(0.453 0.124 130.933);
+    --sidebar: oklch(0.228 0.013 107.4);
+    --sidebar-foreground: oklch(0.988 0.003 106.5);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.988 0.003 106.5);
+    --sidebar-accent: oklch(0.286 0.016 107.4);
+    --sidebar-accent-foreground: oklch(0.988 0.003 106.5);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.58 0.031 107.3);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+
+@layer base {
+  body {
+    min-width: 320px;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role='button'][aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: var(--brand-lime);
+    color: #0b0b0c;
+  }
+
+  :focus-visible {
+    outline-color: var(--ring);
+  }
+}
+
+@utility ltr {
+  direction: ltr;
+  text-align: left;
+}
+
+@utility ltr-inline {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
+/* Keep a consistent form rhythm: label -> control -> hint -> error. */
+.form-grid {
+  align-items: start;
+}
+
+.form-grid .field {
+  min-width: 0;
+}
+
+.form-grid .field-label {
+  display: flex;
+  min-height: 1rem;
+  align-items: center;
+  gap: 0.25rem;
+  line-height: 1.25rem;
+}
+
+.form-grid [data-slot='input'],
+.form-grid [data-slot='native-select'] {
+  height: 2.125rem;
+}
+
+.form-grid [data-slot='native-select'] {
+  width: 100%;
+}
+
+.form-grid textarea[data-slot='textarea'] {
+  min-height: 4.5rem;
+}
+
+/* Apartment/coordinator cards keep their action row pinned to the card footer. */
+.apartment-card,
+.coordinator-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+.apartment-card [data-slot='card-content'],
+.coordinator-card [data-slot='card-content'] {
+  flex: 1 1 auto;
+}
+
+.apartment-card .card-footer,
+.apartment-card-footer,
+.coordinator-card .card-footer {
+  margin-top: auto;
+}
+
+/* The bot messages list and editor sit side-by-side on desktop. */
+.bot-messages-layout {
+  align-items: start;
+}
+
+.bot-message-list {
+  max-height: 34rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.bot-message-row {
+  min-height: 2.5rem;
+}
+
+.bot-editor {
+  min-width: 0;
+}
+
+/* Bookings table becomes stacked cards on narrow screens while keeping
+   the semantic table markup intact for tests and assistive tech. */
+@media (max-width: 767px) {
+  .bookings-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .bookings-table thead {
+    display: none;
+  }
+
+  .bookings-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    background: var(--muted);
+  }
+
+  .bookings-table tr {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 64px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 1rem;
+  }
+
+  .bookings-table tr.row-cancelled {
+    background: color-mix(in oklch, var(--muted) 55%, var(--card));
+  }
+
+  .bookings-table td {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    border: 0;
+    padding: 0;
+    white-space: normal;
+  }
+
+  .bookings-table td::before {
+    content: attr(data-label);
+    margin-bottom: 0.125rem;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+
+  .bookings-table td[data-label='الإجراءات'] {
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+  }
+}
+
+
+/* Headings and display numbers use Thmanyah inside dashboard content, dialogs and
+   auth screens. The sidebar keeps its existing type (untouched except stay name). */
+#main-content,
+.mobile-topbar,
+.auth-screen,
+[data-slot='dialog-content'] {
+  --heading-font-family: 'Thmanyah Serif Display', 'IBM Plex Sans Arabic', sans-serif;
+}
+
+/* Every semantic heading in dashboard content uses the Thmanyah display face;
+   body copy, buttons and form fields keep the existing sans stack. */
+:is(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--heading-font-family);
+}
+
+/* Bot template variable preview layer: atomic chips stay visible beneath the
+   transparent textarea text while the raw value remains plain `{{name}}`. */
+.bot-template-editor {
+  position: relative;
+  min-width: 0;
+  --bot-template-font-size: 0.75rem;
+  --bot-template-line-height: 1.625;
+  --bot-template-padding: 0.5rem;
+}
+
+.bot-template-mirror {
+  border: 1px solid transparent;
+  color: var(--foreground);
+  background: transparent;
+  padding: var(--bot-template-padding);
+  font-family: var(--font-sans);
+  font-size: var(--bot-template-font-size);
+  line-height: var(--bot-template-line-height);
+  border-radius: 0.5rem;
+  overflow-wrap: break-word;
+  scrollbar-width: none;
+}
+
+.bot-template-input {
+  background: transparent;
+  color: transparent;
+  caret-color: var(--foreground);
+  padding: var(--bot-template-padding);
+  font-family: var(--font-sans);
+  font-size: var(--bot-template-font-size);
+  line-height: var(--bot-template-line-height);
+}
+
+.bot-template-input::selection {
+  background: color-mix(in oklch, var(--ring) 24%, transparent);
+}
+
+.bot-token {
+  border-radius: 0.375rem;
+  background: color-mix(in oklch, var(--brand-lime) 32%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--brand-lime) 65%, var(--border));
+  color: var(--foreground);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.bot-token.is-required {
+  background: color-mix(in oklch, var(--brand-lime) 52%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 45%, transparent);
+  font-weight: 600;
+}
+
+.bot-preview-bubble,
+.bot-preview-text {
+  overflow-wrap: anywhere;
+}
+
+/* Mobile STC Bank reference scale — applies below lg only (max-width: 1023px).
+   Desktop above lg is untouched; the sidebar keeps its design and only scales
+   its nav items/icons, caption floor and badges to match. */
+@media (max-width: 1023px) {
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) {
+    --input: oklch(0.87 0.004 106.5);
+    --ring: oklch(0.45 0.005 106.5);
+    --muted-foreground: oklch(0.54 0.008 106.5);
+    --muted: oklch(0.966 0.005 106.5);
+    --destructive: oklch(0.505 0.16 27.325);
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  /* Type scale: body/list 16, secondary 14, caption minimum 12. */
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .text-\[9px\],
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .text-\[10px\],
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .text-\[11px\],
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .text-\[0\.625rem\] {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .text-xs,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [class*='text-xs/'] {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .text-sm,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [class*='text-sm/'] {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .text-base {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) p.text-muted-foreground,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .card-subtitle,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .field-hint {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='card-description'] {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .field-label {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .field-error {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .auth-screen .auth-foot {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .auth-screen .auth-sub {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .auth-screen .auth-error {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Headings: page title 24 max, section titles 20, card/editor titles 17. */
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) h1,
+  :is(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) h1 {
+    font-size: 24px;
+    line-height: 1.35;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) h2,
+  :is(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) h2 {
+    font-size: 20px;
+    line-height: 1.4;
+  }
+  :is(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) h3 {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  :is(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .card-title,
+  :is(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='card-title'] {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='dialog-title'] {
+    font-size: 20px;
+    line-height: 1.4;
+  }
+  :is(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .bot-editor-title {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .stat-number {
+    font-size: 30px;
+    line-height: 1;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .sub-amount {
+    font-size: 32px;
+    line-height: 1;
+  }
+
+  /* Controls: primary CTA 52px, secondary buttons 48px, icon actions 44px boxes. */
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='button'],
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .group\/button {
+    position: relative;
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    padding-inline: 1rem;
+    padding-block: 0;
+    border-radius: 12px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='button'][data-variant='default'] {
+    height: 52px;
+    min-height: 52px;
+    max-height: 52px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='button'][data-size^='icon'] {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 0;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='button'] svg,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .group\/button svg {
+    width: 20px;
+    height: 20px;
+    max-width: 20px;
+    max-height: 20px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='button'][data-size^='icon'] svg {
+    width: 24px;
+    height: 24px;
+    max-width: 24px;
+    max-height: 24px;
+  }
+  .mobile-topbar {
+    gap: 0.75rem;
+  }
+  .mobile-topbar [data-slot='button'] {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 0;
+    border-radius: 12px;
+  }
+  .mobile-topbar [data-slot='button'] svg {
+    width: 24px;
+    height: 24px;
+    max-width: 24px;
+    max-height: 24px;
+  }
+  .mobile-topbar .mobile-brand {
+    min-height: 44px;
+  }
+
+  /* Inputs/selects 52px with 16px text (stops iOS zoom); controls radius 12px. */
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) input[data-slot='input'],
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) select[data-slot='native-select'] {
+    height: 52px;
+    min-height: 52px;
+    padding-inline: 1rem;
+    border-radius: 12px;
+    background-color: #fff;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) select[data-slot='native-select'] {
+    padding-inline-end: 2.5rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .input-with-icon input[data-slot='input'] {
+    padding-inline-start: 2.75rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .form-grid [data-slot='input'],
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .form-grid [data-slot='native-select'] {
+    height: 52px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) textarea[data-slot='textarea'] {
+    min-height: 5.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    background-color: #fff;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .form-grid textarea[data-slot='textarea'] {
+    min-height: 5.5rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='native-select-icon'] {
+    width: 16px;
+    height: 16px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='native-select-wrapper'][data-size='sm'] [data-slot='native-select-icon'] {
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .bot-template-editor {
+    --bot-template-font-size: 16px;
+    --bot-template-line-height: 1.5;
+    --bot-template-padding: 0.75rem 1rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) textarea[data-slot='textarea'].bot-template-input {
+    background-color: transparent;
+    color: transparent;
+    caret-color: var(--foreground);
+    padding: var(--bot-template-padding);
+    font-size: var(--bot-template-font-size);
+    line-height: var(--bot-template-line-height);
+  }
+  .bot-template-mirror,
+  .bot-template-input {
+    border-radius: 12px;
+  }
+  .bot-token {
+    border-radius: 12px;
+  }
+
+  /* Touch targets and group choices: chips 44px, list rows 64px. */
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .pill-choice {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    gap: 0.375rem;
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .bot-variable-chip {
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding-inline: 0.75rem;
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .bot-message-row {
+    min-height: 64px;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  #main-content .day-item {
+    min-height: 64px;
+  }
+  #main-content .day-item strong {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  #main-content .day-item .day-time > span,
+  #main-content .day-item .day-meta {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  #main-content .day-item .day-ref {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  /* Stacked/list booking rows: primary values 16px, secondary 14px,
+     reference/labels 12px; long Arabic names wrap instead of clipping. */
+  #main-content .bookings-table td {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  #main-content .bookings-table td strong {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  #main-content .bookings-table td .text-\[11px\] {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  #main-content .bookings-table td strong,
+  #main-content .bookings-table td[data-label='الشقة'],
+  #main-content .bookings-table td[data-label='الإقامة'] .cell-stack > span:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #main-content .notes-panel p {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .bot-preview-bubble {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .check-card,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .day-toggle {
+    min-height: 44px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='checkbox'] {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='checkbox']::after,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='radio-group-item']::after {
+    inset: -14px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='radio-group-item'] {
+    border-radius: 9999px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='checkbox'] svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Icon buttons, button icons, tabs scale hooks. */
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='tabs-list'],
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [role='tablist'] {
+    height: 56px;
+    min-height: 56px;
+    border-radius: 12px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='tabs-trigger'],
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [role='tab'] {
+    min-height: 44px;
+    border-radius: 9999px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  /* Icons: inline/buttons 20px, small indicators 16px; icon/nav actions 24px. */
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) svg {
+    width: 20px;
+    height: 20px;
+    max-width: 20px;
+    max-height: 20px;
+    flex-shrink: 0;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='alert'] > svg,
+  .auth-screen .auth-error > svg {
+    width: 16px;
+    height: 16px;
+    max-width: 16px;
+    max-height: 16px;
+  }
+
+  /* Card padding 16px, section gaps 24px, item gaps 12px; radii per mobile scale. */
+  #main-content {
+    padding: 1rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='card'] {
+    --card-spacing: 1rem;
+    border-radius: 16px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='card'][data-size='sm'] {
+    --card-spacing: 1rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='card'].py-4 {
+    padding-block: 1rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='card'].py-5 {
+    padding-block: 1rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='card'] .px-4,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='card'] .px-5 {
+    padding-inline: 1rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='card'] .gap-4,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='card'] .gap-3 {
+    gap: 0.75rem;
+  }
+  #main-content .page {
+    gap: 1.5rem;
+  }
+  #main-content .settings-form {
+    gap: 1.5rem;
+  }
+  #main-content .form-grid,
+  #main-content .schedule-editor,
+  #main-content .check-grid {
+    gap: 0.75rem;
+  }
+  #main-content .bot-messages-layout {
+    gap: 1.5rem;
+  }
+  #main-content .bot-editor {
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: 12px;
+  }
+  #main-content .bot-message-list {
+    border-radius: 12px;
+  }
+  #main-content .card-grid,
+  #main-content .sub-details-grid,
+  #main-content .stat-grid,
+  #main-content .day-columns {
+    gap: 0.75rem;
+  }
+  .auth-screen .auth-card {
+    padding: 1rem;
+  }
+  [data-slot='dialog-content'] {
+    border-radius: 16px;
+  }
+  [data-slot='dialog-content'] .modal-body {
+    padding: 1rem;
+  }
+  [data-slot='dialog-content'] .modal-foot {
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+  [data-slot='dialog-content'] [data-slot='dialog-footer'] {
+    gap: 0.75rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='badge'] {
+    height: auto;
+    min-height: 28px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  :is(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='badge'] > svg {
+    width: 16px !important;
+    height: 16px !important;
+    max-width: 16px;
+    max-height: 16px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .tag-chip {
+    min-height: 28px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .tag-list,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .tag-input {
+    gap: 0.75rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .tag-remove {
+    position: relative;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .tag-remove::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .tag-remove svg {
+    width: 16px;
+    height: 16px;
+    max-width: 16px;
+    max-height: 16px;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .wa-status {
+    min-height: 28px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .tag-chip,
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .apartment-meta-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    max-width: 100%;
+    padding: 0 12px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  #main-content .bookings-table tr {
+    border-radius: 16px;
+  }
+  #main-content .info-strip,
+  #main-content .bot-preview-bubble {
+    border-radius: 12px;
+  }
+  hr,
+  [data-slot='separator'],
+  #main-content .bookings-table td {
+    border-radius: 0;
+  }
+
+  /* White banner surfaces with neutral borders and color only on the icon. */
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='alert'],
+  #main-content .info-strip,
+  #main-content .bot-required-warning,
+  #main-content .bot-delete-warning,
+  [data-slot='dialog-content'] .confirm-error,
+  .auth-screen .auth-error {
+    background-color: var(--card);
+    border-color: var(--border);
+    color: var(--foreground);
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='alert'] [data-slot='alert-description'],
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='alert'] [data-slot='alert-title'],
+  #main-content .maps-required-warning,
+  #main-content .maps-required-warning *,
+  #main-content .readonly-notice *,
+  #main-content .info-strip[data-tone='warning'] *,
+  .auth-screen .auth-error,
+  .auth-screen .auth-error > span {
+    color: var(--foreground);
+  }
+  #main-content .bot-required-warning,
+  #main-content .bot-delete-warning,
+  [data-slot='dialog-content'] .confirm-error {
+    color: var(--destructive);
+  }
+  #main-content .readonly-notice > svg,
+  #main-content .maps-required-warning > svg,
+  #main-content .info-strip[data-tone='warning'] > svg {
+    color: var(--color-amber-700);
+  }
+  #main-content .form-errors > svg,
+  #main-content .state-error > svg,
+  .auth-screen .auth-error > svg {
+    color: var(--destructive);
+  }
+
+  /* Sidebar: keep its design; only apply the STC mobile scale to nav items,
+     controls, badge/card values and the caption floor. */
+  .sidebar .nav-link {
+    min-height: 48px;
+    gap: 0.75rem;
+    padding-inline: 0.75rem;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .sidebar .nav-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .sidebar .nav-icon svg {
+    width: 24px;
+    height: 24px;
+    max-width: 24px;
+    max-height: 24px;
+  }
+  .sidebar .text-\[10px\],
+  .sidebar .text-\[11px\],
+  .sidebar .text-\[0\.625rem\] {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .sidebar .sidebar-brand {
+    min-height: 44px;
+  }
+  .sidebar .sidebar-close {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    padding: 0;
+    border-radius: 12px;
+  }
+  .sidebar .sidebar-close svg {
+    width: 24px;
+    height: 24px;
+    max-width: 24px;
+    max-height: 24px;
+  }
+  .sidebar .sidebar-logout {
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    padding-inline: 1rem;
+    border-radius: 12px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .sidebar [data-slot='card'] {
+    border-radius: 16px;
+  }
+  .sidebar .stay-block {
+    padding: 1rem;
+  }
+  .sidebar [data-slot='badge'] {
+    height: auto;
+    min-height: 28px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+}

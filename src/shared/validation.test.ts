@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import {
+  containsLink,
+  isValidGoogleMapsUrl,
+  isValidLocationUrl,
+  isValidPhoneNumber,
+  isValidTimeOfDay,
+} from './validation';
+
+describe('shared validation', () => {
+  it('accepts Saudi and international phone formats', () => {
+    expect(isValidPhoneNumber('0551234567')).toBe(true);
+    expect(isValidPhoneNumber('+966 55 123 4567')).toBe(true);
+    expect(isValidPhoneNumber('+1 (555) 650-6238')).toBe(true);
+    expect(isValidPhoneNumber('12345')).toBe(false);
+    expect(isValidPhoneNumber('055-abc-1234')).toBe(false);
+  });
+
+  it('accepts only Google Maps links', () => {
+    expect(isValidGoogleMapsUrl('https://maps.google.com/?q=riyadh')).toBe(true);
+    expect(isValidGoogleMapsUrl('https://www.google.com/maps/search/?api=1&query=xyz')).toBe(true);
+    expect(isValidGoogleMapsUrl('https://maps.app.goo.gl/abc123')).toBe(true);
+    expect(isValidGoogleMapsUrl('http://maps.google.com/?q=riyadh')).toBe(false);
+    expect(isValidGoogleMapsUrl('https://example.com/maps')).toBe(false);
+    expect(isValidGoogleMapsUrl('not a url')).toBe(false);
+  });
+
+  it('accepts Google location links for apartments', () => {
+    expect(isValidLocationUrl('https://maps.google.com/?q=yasmin')).toBe(true);
+    expect(isValidLocationUrl('https://maps.app.goo.gl/abc123')).toBe(true);
+    expect(isValidLocationUrl('https://youtube.com/watch?v=1')).toBe(false);
+    expect(isValidLocationUrl('maps.google.com/?q=yasmin')).toBe(false);
+  });
+
+  it('validates 24h times and rejects free-text links', () => {
+    expect(isValidTimeOfDay('15:00')).toBe(true);
+    expect(isValidTimeOfDay('00:00')).toBe(true);
+    expect(isValidTimeOfDay('24:00')).toBe(false);
+    expect(isValidTimeOfDay('3:00')).toBe(false);
+    expect(containsLink('رابط https://example.com')).toBe(true);
+    expect(containsLink('www.example.com')).toBe(true);
+    expect(containsLink('تحويل بنكي عادي')).toBe(false);
+  });
+});

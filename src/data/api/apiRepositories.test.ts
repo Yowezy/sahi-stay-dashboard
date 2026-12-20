@@ -1,0 +1,466 @@
+import { describe, expect, it } from 'vitest';
+import { MemoryStorage } from '../../test/memoryStorage';
+import {
+  API_APARTMENTS,
+  API_BOOKINGS,
+  API_COORDINATORS,
+  API_BOT_MESSAGES,
+  API_STAY,
+  API_SUBSCRIPTION,
+  API_WHATSAPP,
+  defaultApiHandler,
+  installApiMock,
+  type MockRequest,
+  type MockReply,
+} from '../../test/apiMock';
+import { FeatureUnavailableError } from '../errors';
+import { ApiClient } from './ApiClient';
+import { ApiError, toArabicErrorMessage } from './errors';
+import {
+  blockedDatesFromRange,
+  mapApiApartment,
+  mapApiBooking,
+  mapApiCoordinator,
+  mapApiStay,
+  mapApiSubscription,
+  mapApiWhatsAppConnection,
+  toApiApartmentBody,
+  toApiCreateBookingBody,
+  toApiStayBody,
+} from './mappers';
+import { createApiRepositories } from './createApiRepositories';
+import { clearSession, readSession, writeSession } from './session';
+
+function apiClient(role?: 'owner' | 'reception' | 'platform_admin') {
+  let token: string | null = role ? 'test-token' : null;
+  const client = new ApiClient({
+    baseUrl: 'https://engine.example',
+    getToken: () => token,
+  });
+  return {
+    client,
+    repositories: createApiRepositories(client, { role }),
+    clearToken: () => {
+      token = null;
+    },
+  };
+}
+
+describe('API mappers', () => {
+  it('maps stay DTOs to domain objects', () => {
+    expect(mapApiStay(API_STAY)).toMatchObject({
+      stayId: 'stay-1',
+      stayName: 'صاحي للشقق',
+      ownerAlertNumber: '+966 55 123 4567',
+      supportPhone: '0551234567',
+      whatsappStatus: 'connected',
+    });
+    expect(mapApiApartment(API_APARTMENTS[0]!)).toMatchObject({
+      id: 'apt-yasmin',
+      pricePerNightSar: 420,
+      blockedDates: [],
+    });
+    expect(mapApiCoordinator(API_COORDINATORS[0]!)).toMatchObject({
+      id: 'coord-sara',
+      apartmentIds: ['apt-yasmin'],
+    });
+    expect(mapApiBooking(API_BOOKINGS[0]!)).toMatchObject({
+      status: 'awaiting-payment',
+      source: 'whatsapp',
+      apartmentName: 'شقة الياسمين',
+      coordinatorName: 'سارة الحربي',
+    });
+    expect(mapApiBooking({ ...API_BOOKINGS[0]!, status: 'confirmed', source: 'manual' })).toMatchObject({
+      status: 'confirmed',
+      source: 'manual',
+    });
+    expect(mapApiBooking({ ...API_BOOKINGS[0]!, status: 'cancelled' }).status).toBe('cancelled');
+    expect(mapApiWhatsAppConnection(API_WHATSAPP)).toEqual({
+      status: 'connected',
+      phoneNumber: '+1 (555) 650-6238',
+      connectedAt: '2026-12-10T08:00:00.000Z',
+      pairingCode: null,
+      qrPayload: null,
+    });
+    expect(mapApiWhatsAppConnection({ ...API_WHATSAPP, status: 'pending', pairingCode: 'SAHI-ABC123', qrPayload: 'payload' })).toMatchObject({
+      status: 'pending',
+      pairingCode: 'SAHI-ABC123',
+      qrPayload: 'payload',
+    });
+    expect(mapApiSubscription(API_SUBSCRIPTION)).toMatchObject({
+      stayId: 'stay-1',
+      planName: 'الباقة التأسيسية',
+      monthlyPriceSar: 249,
+      lockedMonths: 12,
+      upfrontMonths: 3,
+      upfrontTotalSar: 747,
+      status: 'active',
+    });
+  });
+
+  it('normalizes malformed nested values and builds clean write bodies', () => {
+    expect(
+      mapApiApartment({
+        ...API_APARTMENTS[0]!,
+        blockedDates: ['2026-12-23', ' 2026-12-23 ', '', 4 as unknown as string],
+      }).blockedDates,
+    ).toEqual(['2026-12-23']);
+    expect(
+      mapApiStay({ ...API_STAY, checkInTime: '', checkOutTime: '' }),
+    ).toMatchObject({ checkInTime: '15:00', checkOutTime: '12:00' });
+    expect(
+      toApiApartmentBody({
+        name: ' شقة ',
+        city: ' الرياض ',
+        district: ' حي ',
+        locationUrl: ' https://maps.google.com/?q=x ',
+        pricePerNightSar: 420,
+        maxGuests: 4,
+        bedrooms: 2,
+        bathrooms: 2,
+        notes: ' ملاحظة ',
+        blockedDates: ['2026-12-25', '2026-12-20', '2026-12-25'],
+      }),
+    ).toMatchObject({
+      name: 'شقة',
+      notes: 'ملاحظة',
+      blockedDates: ['2026-12-20', '2026-12-25'],
+    });
+    expect(
+      toApiCreateBookingBody({
+        guestName: ' ضيف ',
+        guestPhone: ' 0551234567 ',
+        apartmentId: 'apt-yasmin',
+        checkIn: '2026-12-20',
+        checkOut: '2026-12-22',
+        source: 'manual',
+        notes: ' ملاحظة ',
+      }),
+    ).toEqual({
+      guestName: 'ضيف',
+      guestPhone: '0551234567',
+      apartmentId: 'apt-yasmin',
+      checkIn: '2026-12-20',
+      checkOut: '2026-12-22',
+      coordinatorId: null,
+      notes: 'ملاحظة',
+    });
+    const stayBody = toApiStayBody({
+      stayName: ' صاحي ',
+      city: ' الرياض ',
+      description: ' وصف ',
+      location: ' موقع ',
+      mapsUrl: ' https://maps.google.com/?q=x ',
+      supportPhone: ' 0551234567 ',
+      checkInTime: '15:00',
+      checkOutTime: '12:00',
+      paymentInstructions: ' تعليمات ',
+    });
+    expect(stayBody).not.toHaveProperty('ownerPhone');
+    expect(stayBody).not.toHaveProperty('whatsappStatus');
+    expect(stayBody).toMatchObject({ name: 'صاحي', mapsUrl: 'https://maps.google.com/?q=x' });
+    expect(blockedDatesFromRange('2026-12-30', '2027-01-02')).toEqual([
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+    ]);
+  });
+});
+
+describe('API repositories', () => {
+  it('reads all stay collections and sends bearer auth', async () => {
+    const mock = installApiMock(defaultApiHandler());
+    const { repositories } = apiClient('owner');
+    const [apartments, coordinators, bookings, settings, subscription, whatsapp, botMessages] =
+      await Promise.all([
+        repositories.apartments.list(),
+        repositories.coordinators.list(),
+        repositories.bookings.list(),
+        repositories.settings.get(),
+        repositories.subscription.get(),
+        repositories.whatsapp.get(),
+        repositories.botMessages.list(),
+      ]);
+    expect(apartments).toHaveLength(2);
+    expect(coordinators).toHaveLength(1);
+    expect(bookings).toHaveLength(3);
+    expect(settings.stayName).toBe('صاحي للشقق');
+    expect(subscription.monthlyPriceSar).toBe(249);
+    expect(whatsapp.status).toBe('connected');
+    expect(botMessages).toHaveLength(API_BOT_MESSAGES.length);
+    expect(mock.requests.map((request) => request.path).sort()).toEqual(
+      [
+        '/api/apartments',
+        '/api/bot-messages',
+        '/api/bookings',
+        '/api/coordinators',
+        '/api/stay',
+        '/api/subscription',
+        '/api/whatsapp/connection',
+      ].sort(),
+    );
+    expect(mock.requests.every((request) => request.headers.Authorization === 'Bearer test-token')).toBe(
+      true,
+    );
+  });
+
+  it('owner writes hit the stay engine endpoints with mapped bodies', async () => {
+    let bookingStatus: 'awaiting-payment' | 'confirmed' | 'cancelled' = 'awaiting-payment';
+    const booking = { ...API_BOOKINGS[0]!, status: 'confirmed' as const };
+    const mock = installApiMock((request: MockRequest): MockReply | undefined => {
+      if (request.method === 'POST' && request.path === '/api/apartments') {
+        return { status: 201, body: { ...API_APARTMENTS[0]!, id: 'apt-new', ...(request.body as object) } };
+      }
+      if (request.method === 'PUT' && request.path === '/api/apartments/apt-yasmin') {
+        return { body: { ...API_APARTMENTS[0]!, ...(request.body as object) } };
+      }
+      if (request.method === 'DELETE' && request.path === '/api/apartments/apt-yasmin') {
+        return { body: { ok: true } };
+      }
+      if (request.method === 'GET' && request.path === '/api/bookings') {
+        return {
+          body: [
+            { ...API_BOOKINGS[0]!, id: 'booking-seed-1', status: bookingStatus },
+            API_BOOKINGS[1]!,
+          ],
+        };
+      }
+      if (request.method === 'POST' && request.path === '/api/bookings') {
+        return { status: 201, body: { ...API_BOOKINGS[0]!, ...(request.body as object), id: 'booking-new', reference: 'SS-NEW123' } };
+      }
+      if (request.method === 'POST' && request.path === '/api/bookings/booking-seed-1/confirm') {
+        bookingStatus = 'confirmed';
+        return { body: { ...booking, id: 'booking-seed-1' } };
+      }
+      if (request.method === 'POST' && request.path === '/api/bookings/booking-seed-1/cancel') {
+        bookingStatus = 'cancelled';
+        return { body: { ...booking, id: 'booking-seed-1', status: 'cancelled' } };
+      }
+      if (request.method === 'POST' && request.path === '/api/coordinators') {
+        return { status: 201, body: { ...API_COORDINATORS[0]!, ...(request.body as object), id: 'coord-new' } };
+      }
+      if (request.method === 'PUT' && request.path === '/api/coordinators/coord-sara') {
+        return { body: { ...API_COORDINATORS[0]!, ...(request.body as object) } };
+      }
+      if (request.method === 'DELETE' && request.path === '/api/coordinators/coord-sara') {
+        return { body: { ok: true } };
+      }
+      if (request.method === 'PUT' && request.path === '/api/stay') {
+        const body = request.body as { name: string };
+        return { body: { ...API_STAY, name: body.name } };
+      }
+      if (request.method === 'PUT' && request.path === '/api/bot-messages/greeting') {
+        return { body: { ok: true } };
+      }
+      if (request.method === 'DELETE' && request.path === '/api/bot-messages/greeting') {
+        return { body: { ok: true } };
+      }
+      if (request.method === 'POST' && request.path === '/api/whatsapp/pairing') {
+        return {
+          body: {
+            status: 'pending',
+            phoneNumber: API_WHATSAPP.phoneNumber,
+            connectedAt: null,
+            pairingCode: 'SAHI-NEW123',
+            qrPayload: 'sahi-stay://pair?code=SAHI-NEW123',
+          },
+        };
+      }
+      return undefined;
+    });
+
+    const { repositories } = apiClient('owner');
+    expect(repositories.capabilities).toEqual({
+      editApartments: true,
+      editCoordinators: true,
+      editSettings: true,
+      updateBookingStatus: true,
+      manageWhatsApp: false,
+    });
+
+    const aptInput = {
+      name: 'شقة جديدة',
+      city: 'الرياض',
+      district: 'حي النخيل',
+      locationUrl: 'https://maps.google.com/?q=new',
+      pricePerNightSar: 400,
+      maxGuests: 4,
+      bedrooms: 2,
+      bathrooms: 2,
+      notes: '',
+      blockedDates: [],
+    };
+    expect((await repositories.apartments.create(aptInput)).id).toBe('apt-new');
+    expect((await repositories.apartments.update('apt-yasmin', aptInput)).name).toBe('شقة جديدة');
+    await repositories.apartments.delete('apt-yasmin');
+
+    const createdBooking = await repositories.bookings.create({
+      guestName: 'ضيف جديد',
+      guestPhone: '0551111111',
+      apartmentId: 'apt-yasmin',
+      checkIn: '2026-12-20',
+      checkOut: '2026-12-22',
+      coordinatorId: 'coord-sara',
+      notes: 'ملاحظة',
+      source: 'manual',
+      status: 'awaiting-payment',
+    });
+    expect(createdBooking.reference).toBe('SS-NEW123');
+    expect((await repositories.bookings.confirm('booking-seed-1')).status).toBe('confirmed');
+    expect((await repositories.bookings.get('booking-seed-1'))?.status).toBe('confirmed');
+    expect((await repositories.bookings.cancel('booking-seed-1')).status).toBe('cancelled');
+    expect((await repositories.bookings.get('booking-seed-1'))?.status).toBe('cancelled');
+
+    const coordInput = {
+      name: 'منسق',
+      phone: '0551112233',
+      role: 'منسق',
+      apartmentIds: ['apt-yasmin'],
+      notes: '',
+    };
+    expect((await repositories.coordinators.create(coordInput)).id).toBe('coord-new');
+    expect((await repositories.coordinators.update('coord-sara', coordInput)).name).toBe('منسق');
+    await repositories.coordinators.delete('coord-sara');
+
+    const updatedStay = await repositories.settings.update({
+      stayName: 'صاحي للشقق الجديد',
+      city: 'الرياض',
+      description: '',
+      location: 'حي النخيل',
+      mapsUrl: 'https://maps.google.com/?q=stay',
+      supportPhone: '0551234567',
+      checkInTime: '15:00',
+      checkOutTime: '12:00',
+      paymentInstructions: 'حوّل المبلغ.',
+    });
+    expect(updatedStay.stayName).toBe('صاحي للشقق الجديد');
+
+    await repositories.botMessages.update('greeting', 'هلا في {{اسم_الضيف}}');
+    await repositories.botMessages.reset('greeting');
+    const pairing = await repositories.whatsapp.refreshPairing();
+    expect(pairing).toMatchObject({ status: 'pending', pairingCode: 'SAHI-NEW123' });
+
+    const stayPut = mock.requests.find(
+      (request) => request.method === 'PUT' && request.path === '/api/stay',
+    );
+    expect(stayPut?.body).not.toHaveProperty('ownerPhone');
+    expect(mock.requests.some((request) => request.path === '/api/logout')).toBe(false);
+  });
+
+  it('blocks reception writes locally with a calm forbidden error and no request', async () => {
+    const mock = installApiMock(defaultApiHandler());
+    const { repositories } = apiClient('reception');
+    expect(repositories.capabilities.editApartments).toBe(false);
+    expect(repositories.capabilities.updateBookingStatus).toBe(false);
+    await expect(repositories.bookings.confirm('booking-1')).rejects.toMatchObject({
+      status: 403,
+      code: 'forbidden',
+    });
+    await expect(
+      repositories.apartments.create({
+        name: 'x',
+        city: 'الرياض',
+        district: '',
+        locationUrl: 'https://maps.google.com/?q=x',
+        pricePerNightSar: 100,
+        maxGuests: 1,
+        bedrooms: 1,
+        bathrooms: 1,
+        notes: '',
+        blockedDates: [],
+      }),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(mock.requests).toHaveLength(0);
+    const error = await repositories.bookings.confirm('booking-1').catch((caught) => caught);
+    expect(toArabicErrorMessage(error)).toContain('صاحب حساب المنشأة');
+  });
+
+  it('surfaces API error codes and network failures as Arabic messages', async () => {
+    installApiMock((request) => {
+      if (request.path === '/api/apartments') return { status: 409, body: { error: 'apartment_blocked' } };
+      if (request.path === '/api/bookings') return { status: 401, body: { error: 'unauthorized' } };
+      if (request.path === '/api/stay') return { status: 500, body: { error: 'internal' } };
+      return undefined;
+    });
+    const { repositories } = apiClient('owner');
+    const blocked = await repositories.apartments.list().catch((caught) => caught);
+    expect(blocked).toBeInstanceOf(ApiError);
+    expect(toArabicErrorMessage(blocked)).toContain('الشقة مغلقة');
+
+    const unauthorized = await repositories.bookings.list().catch((caught) => caught);
+    expect(toArabicErrorMessage(unauthorized)).toContain('انتهت جلسة الدخول');
+
+    const server = await repositories.settings.get().catch((caught) => caught);
+    expect(toArabicErrorMessage(server)).toContain('خطأ في محرك صاحي للشقق');
+
+    const offline = new ApiClient({
+      baseUrl: 'https://engine.example',
+      getToken: () => null,
+      fetchImpl: async () => {
+        throw new TypeError('offline');
+      },
+    });
+    const networkError = await offline.get('/api/stay').catch((caught) => caught);
+    expect(networkError).toMatchObject({ code: 'network', status: 0 });
+    expect(toArabicErrorMessage(networkError)).toContain('تعذّر الاتصال');
+  });
+
+  it('keeps WhatsApp status engine-owned over the API', async () => {
+    installApiMock(defaultApiHandler());
+    const { repositories } = apiClient('owner');
+    await expect(repositories.whatsapp.setStatus('disconnected')).rejects.toBeInstanceOf(
+      FeatureUnavailableError,
+    );
+    expect(repositories.capabilities.manageWhatsApp).toBe(false);
+  });
+});
+
+describe('auth session', () => {
+  it('stores the session in the given storage and clears it', () => {
+    const storage = new MemoryStorage();
+    expect(readSession(storage)).toBeNull();
+    writeSession({ token: 'abc', role: 'owner', stayId: 'stay-1' }, storage);
+    expect(storage.getItem('sahi.stay.session.v1')).toContain('abc');
+    expect(readSession(storage)).toEqual({ token: 'abc', role: 'owner', stayId: 'stay-1' });
+    clearSession(storage);
+    expect(readSession(storage)).toBeNull();
+
+    storage.setItem('sahi.stay.session.v1', JSON.stringify({ token: 'abc', role: 'unknown_role' }));
+    expect(readSession(storage)).toBeNull();
+  });
+
+  it('normalizes unknown API error statuses and handles 401 unauthorized callback', async () => {
+    let unauthorizedCalled = false;
+    const client = new ApiClient({
+      baseUrl: 'https://engine.example/',
+      getToken: () => 'token',
+      onUnauthorized: () => {
+        unauthorizedCalled = true;
+      },
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ error: 'forbidden' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    });
+    const error = await client.get('/api/stay').catch((caught) => caught);
+    expect(error).toMatchObject({ status: 403, code: 'forbidden' });
+    expect(unauthorizedCalled).toBe(false);
+    expect(toArabicErrorMessage(error)).toContain('ما عندك صلاحية');
+
+    const unauthorizedClient = new ApiClient({
+      baseUrl: 'https://engine.example',
+      getToken: () => 'token',
+      onUnauthorized: () => {
+        unauthorizedCalled = true;
+      },
+      fetchImpl: async () => new Response('', { status: 401 }),
+    });
+    await expect(unauthorizedClient.get('/api/stay')).rejects.toMatchObject({
+      status: 401,
+      code: 'unauthorized',
+    });
+    expect(unauthorizedCalled).toBe(true);
+  });
+});

@@ -1,0 +1,254 @@
+import { vi } from 'vitest';
+import { createDefaultBotMessages } from '../data/botMessages';
+import { writeSession } from '../data/api/session';
+import type {
+  ApiApartment,
+  ApiBooking,
+  ApiBotMessage,
+  ApiCoordinator,
+  ApiStay,
+  ApiSubscription,
+  ApiWhatsAppConnection,
+} from '../data/api/types';
+
+export interface MockRequest {
+  method: string;
+  path: string;
+  body: unknown;
+  headers: Record<string, string>;
+}
+
+export interface MockReply {
+  status?: number;
+  body?: unknown;
+}
+
+export interface ApiMockHandle {
+  requests: MockRequest[];
+  fetchMock: ReturnType<typeof vi.fn>;
+}
+
+/** Stubs global fetch with a small JSON router and records every request. */
+export function installApiMock(
+  handler: (request: MockRequest) => MockReply | undefined,
+): ApiMockHandle {
+  const requests: MockRequest[] = [];
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url =
+      typeof input === 'string' ? new URL(input) : input instanceof URL ? input : new URL(input.url);
+    const method = (init?.method ?? 'GET').toUpperCase();
+    const headers: Record<string, string> = {};
+    const rawHeaders = init?.headers;
+    if (rawHeaders && !(rawHeaders instanceof Headers) && !Array.isArray(rawHeaders)) {
+      for (const [key, value] of Object.entries(rawHeaders)) headers[key] = String(value);
+    }
+    let body: unknown;
+    if (typeof init?.body === 'string') {
+      try {
+        body = JSON.parse(init.body) as unknown;
+      } catch {
+        body = init.body;
+      }
+    }
+    const request: MockRequest = { method, path: `${url.pathname}${url.search}`, body, headers };
+    requests.push(request);
+    const reply = handler(request);
+    if (!reply) {
+      return new Response(JSON.stringify({ error: 'not_found' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return new Response(JSON.stringify(reply.body ?? {}), {
+      status: reply.status ?? 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return { requests, fetchMock };
+}
+
+export const API_STAY: ApiStay = {
+  id: 'stay-1',
+  name: 'صاحي للشقق',
+  city: 'الرياض',
+  description: 'شقق مفروشة بضيافة سعودية في أحياء الرياض.',
+  location: 'حي الياسمين، طريق أنس بن مالك',
+  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=sahi-stay',
+  ownerPhone: '+966 55 123 4567',
+  supportPhone: '0551234567',
+  checkInTime: '15:00',
+  checkOutTime: '12:00',
+  paymentInstructions: 'حوّل الإجمالي على حساب صاحي للشقق وأرسل صورة الإيصال.',
+  whatsappStatus: 'connected',
+  whatsappNumber: '+1 (555) 650-6238',
+};
+
+export const API_APARTMENTS: ApiApartment[] = [
+  {
+    id: 'apt-yasmin',
+    stayId: 'stay-1',
+    name: 'شقة الياسمين',
+    city: 'الرياض',
+    district: 'حي الياسمين',
+    locationUrl: 'https://maps.google.com/?q=yasmin',
+    pricePerNightSar: 420,
+    maxGuests: 4,
+    bedrooms: 2,
+    bathrooms: 2,
+    notes: 'طابق ثاني، مواقف خاصة.',
+    blockedDates: [],
+    createdAt: '2026-11-01T08:00:00.000Z',
+  },
+  {
+    id: 'apt-narjis',
+    stayId: 'stay-1',
+    name: 'استوديو النرجس',
+    city: 'الرياض',
+    district: 'حي النرجس',
+    locationUrl: 'https://maps.google.com/?q=narjis',
+    pricePerNightSar: 260,
+    maxGuests: 2,
+    bedrooms: 1,
+    bathrooms: 1,
+    notes: 'مدخل مستقل.',
+    blockedDates: ['2026-12-23', '2026-12-24'],
+    createdAt: '2026-11-01T08:00:00.000Z',
+  },
+];
+
+export const API_COORDINATORS: ApiCoordinator[] = [
+  {
+    id: 'coord-sara',
+    stayId: 'stay-1',
+    name: 'سارة الحربي',
+    phone: '0551112233',
+    role: 'منسقة الحجوزات',
+    apartmentIds: ['apt-yasmin'],
+    notes: '',
+    createdAt: '2026-11-01T08:00:00.000Z',
+  },
+];
+
+export const API_BOOKINGS: ApiBooking[] = [
+  {
+    id: 'booking-1',
+    stayId: 'stay-1',
+    reference: 'SS-AB12CD',
+    guestName: 'خالد الشمري',
+    guestPhone: '0551001001',
+    apartmentId: 'apt-yasmin',
+    apartmentName: 'شقة الياسمين',
+    checkIn: '2026-12-19',
+    checkOut: '2026-12-21',
+    nights: 2,
+    totalSar: 840,
+    status: 'awaiting_payment',
+    paymentProofUrl: '/proofs/mock-transfer.svg',
+    source: 'whatsapp',
+    coordinatorId: 'coord-sara',
+    coordinatorName: 'سارة الحربي',
+    notes: 'وصول مسائي.',
+    createdAt: '2026-12-18T08:00:00.000Z',
+    updatedAt: '2026-12-18T08:00:00.000Z',
+  },
+  {
+    id: 'booking-2',
+    stayId: 'stay-1',
+    reference: 'SS-EF34GH',
+    guestName: 'منى العبدالله',
+    guestPhone: '0552002002',
+    apartmentId: 'apt-narjis',
+    apartmentName: 'استوديو النرجس',
+    checkIn: '2026-12-17',
+    checkOut: '2026-12-19',
+    nights: 2,
+    totalSar: 520,
+    status: 'confirmed',
+    paymentProofUrl: null,
+    source: 'manual',
+    coordinatorId: 'coord-sara',
+    coordinatorName: 'سارة الحربي',
+    notes: '',
+    createdAt: '2026-12-16T08:00:00.000Z',
+    updatedAt: '2026-12-16T08:00:00.000Z',
+  },
+  {
+    id: 'booking-3',
+    stayId: 'stay-1',
+    reference: 'SS-IJ56KL',
+    guestName: 'لطيفة الغامدي',
+    guestPhone: '0558008008',
+    apartmentId: 'apt-yasmin',
+    apartmentName: 'شقة الياسمين',
+    checkIn: '2026-12-27',
+    checkOut: '2026-12-29',
+    nights: 2,
+    totalSar: 840,
+    status: 'cancelled',
+    paymentProofUrl: null,
+    source: 'whatsapp',
+    coordinatorId: null,
+    coordinatorName: '',
+    notes: '',
+    createdAt: '2026-12-15T08:00:00.000Z',
+    updatedAt: '2026-12-16T08:00:00.000Z',
+  },
+];
+
+export const API_WHATSAPP: ApiWhatsAppConnection = {
+  status: 'connected',
+  phoneNumber: '+1 (555) 650-6238',
+  connectedAt: '2026-12-10T08:00:00.000Z',
+  pairingCode: null,
+  qrPayload: null,
+};
+
+export const API_BOT_MESSAGES: ApiBotMessage[] = createDefaultBotMessages();
+
+export const API_SUBSCRIPTION: ApiSubscription = {
+  stayId: 'stay-1',
+  status: 'active',
+  planSar: 249,
+  trialEndsAt: null,
+  priceLockedUntil: '2027-12-19T20:59:59.000Z',
+  upfrontSar: 747,
+};
+
+export function defaultApiHandler(options: {
+  bookings?: ApiBooking[];
+  apartments?: ApiApartment[];
+  coordinators?: ApiCoordinator[];
+  stay?: ApiStay;
+  whatsapp?: ApiWhatsAppConnection;
+  subscription?: ApiSubscription;
+} = {}) {
+  const bookings = options.bookings ?? API_BOOKINGS;
+  const apartments = options.apartments ?? API_APARTMENTS;
+  const coordinators = options.coordinators ?? API_COORDINATORS;
+  const stay = options.stay ?? API_STAY;
+  const whatsapp = options.whatsapp ?? API_WHATSAPP;
+  const subscription = options.subscription ?? API_SUBSCRIPTION;
+  return (request: MockRequest): MockReply | undefined => {
+    const { method, path } = request;
+    if (method === 'GET' && path === '/api/stay') return { body: stay };
+    if (method === 'GET' && path === '/api/apartments') return { body: apartments };
+    if (method === 'GET' && path === '/api/coordinators') return { body: coordinators };
+    if (method === 'GET' && path === '/api/subscription') return { body: subscription };
+    if (method === 'GET' && path === '/api/whatsapp/connection') return { body: whatsapp };
+    if (method === 'GET' && path === '/api/bot-messages') {
+      return { body: API_BOT_MESSAGES };
+    }
+    if (method === 'GET' && path.startsWith('/api/bookings')) return { body: bookings };
+    return undefined;
+  };
+}
+
+export function seedApiSession(role: 'owner' | 'reception' | 'platform_admin' = 'owner'): void {
+  writeSession({ token: 'test-token', role, stayId: role === 'platform_admin' ? null : 'stay-1' });
+}
+
+export function clearApiSession(): void {
+  window.sessionStorage.clear();
+  window.localStorage.clear();
+}
