@@ -358,9 +358,9 @@
     padding-top: 0.75rem;
   }
 
-  /* Payment confirmation stays desktop-only; mobile cards omit it. */
+  /* Payment confirmation stays visible and spans the full card width on mobile. */
   #main-content .booking-confirm-button {
-    display: none;
+    width: 100%;
   }
 }
 
@@ -626,6 +626,13 @@
   }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .input-with-icon input[data-slot='input'] {
     padding-inline-start: 2.75rem;
+  }
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) input[data-slot='input'][type='time'] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    direction: ltr;
+    text-align: left;
   }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .form-grid [data-slot='input'],
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .form-grid [data-slot='native-select'] {
