@@ -1,5 +1,9 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { App } from '../../App';
+import { ApiClient } from '../../data/api/ApiClient';
+import { createApiRepositories } from '../../data/api/createApiRepositories';
+import { defaultApiHandler, installApiMock } from '../../test/apiMock';
 import { renderApp } from '../../test/renderApp';
 
 describe('Connect WhatsApp page', () => {
@@ -66,5 +70,69 @@ describe('Connect WhatsApp page', () => {
       expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
       expect(screen.queryAllByTestId('pairing-code-box')).toHaveLength(0);
     });
+  });
+
+  it.each([404, 405, 501])(
+    'shows a clear linking unavailable state when the engine returns %i',
+    async (status) => {
+      const baseHandler = defaultApiHandler();
+      installApiMock((request) => {
+        if (request.path.startsWith('/api/whatsapp-link/')) {
+          return { status, body: { error: 'not_ready' } };
+        }
+        return baseHandler(request);
+      });
+      const client = new ApiClient({
+        baseUrl: 'https://engine.example',
+        getToken: () => 'test-token',
+      });
+      const repositories = createApiRepositories(client, { role: 'owner' });
+
+      render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
+
+      expect(await screen.findByText(/ربط واتساب غير متاح حالياً/)).toBeInTheDocument();
+      expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
+      expect(screen.queryAllByTestId('pairing-code-box')).toHaveLength(0);
+      expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    },
+  );
+
+  it('surfaces an unavailable error instead of fake QR or pairing code when link actions fail', async () => {
+    const baseHandler = defaultApiHandler({
+      whatsapp: {
+        status: 'disconnected',
+        phoneNumber: '+1 (555) 650-6238',
+        connectedAt: null,
+        pairingCode: null,
+        qrPayload: null,
+      },
+    });
+    installApiMock((request) => {
+      if (request.method === 'POST' && request.path.startsWith('/api/whatsapp-link/')) {
+        return { status: 405, body: { error: 'method_not_allowed' } };
+      }
+      return baseHandler(request);
+    });
+    const client = new ApiClient({
+      baseUrl: 'https://engine.example',
+      getToken: () => 'test-token',
+    });
+    const repositories = createApiRepositories(client, { role: 'owner' });
+
+    render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'إعادة الربط' }));
+    expect((await screen.findAllByText(/ربط واتساب غير متاح حالياً/)).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
+    expect(screen.queryAllByTestId('pairing-code-box')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'الربط برقم الهاتف' }));
+    fireEvent.change(screen.getByLabelText(/رقم الهاتف مع رمز الدولة/), {
+      target: { value: '+966 50 123 4567' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+    expect((await screen.findAllByText(/ربط واتساب غير متاح حالياً/)).length).toBeGreaterThan(0);
+    expect(screen.queryAllByTestId('pairing-code-box')).toHaveLength(0);
+    expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
   });
 });

@@ -9,57 +9,28 @@ import type { ApiWhatsAppConnection } from './types';
 const LINK_STATUS_PATH = '/api/whatsapp-link/status';
 const LINK_QR_PATH = '/api/whatsapp-link/qr';
 const LINK_PAIRING_CODE_PATH = '/api/whatsapp-link/pairing-code';
-const MOCK_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const LINK_UNAVAILABLE_MESSAGE =
+  'ربط واتساب غير متاح حالياً من محرك صاحي للشقق. حاول مرة ثانية بعد قليل.';
 
 /**
- * Engine endpoints that are not available yet (404/405/501) fall back to a
- * small in-memory mock so the WhatsApp link screen stays usable. All mock
- * behaviour lives in this single API file and can be deleted once the engine
- * endpoints are live.
+ * Engine endpoints that are not available yet (404/405/501) surface as a typed
+ * unavailable error instead of inventing a pairing code or QR payload.
  */
-function isEndpointNotReady(error: unknown): boolean {
-  return (
+function toLinkError(error: unknown): unknown {
+  if (
     error instanceof ApiError &&
     (error.status === 404 || error.status === 405 || error.status === 501)
-  );
-}
-
-function randomSuffix(length: number): string {
-  const bytes = new Uint8Array(length);
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  ) {
+    return new FeatureUnavailableError(LINK_UNAVAILABLE_MESSAGE);
   }
-  let value = '';
-  for (const byte of bytes) value += MOCK_CODE_ALPHABET[byte % MOCK_CODE_ALPHABET.length];
-  return value;
+  return error;
 }
 
 export class ApiWhatsAppRepository implements WhatsAppRepository {
   private readonly client: ApiClient;
-  private mockConnection: WhatsAppConnection | null = null;
 
   constructor(client: ApiClient) {
     this.client = client;
-  }
-
-  private mockState(): WhatsAppConnection {
-    if (!this.mockConnection) {
-      this.mockConnection = {
-        status: 'disconnected',
-        phoneNumber: '',
-        connectedAt: null,
-        pairingCode: null,
-        qrPayload: null,
-      };
-    }
-    return { ...this.mockConnection };
-  }
-
-  private setMockState(next: WhatsAppConnection): WhatsAppConnection {
-    this.mockConnection = next;
-    return { ...next };
   }
 
   async get(): Promise<WhatsAppConnection> {
@@ -67,8 +38,7 @@ export class ApiWhatsAppRepository implements WhatsAppRepository {
       const dto = await this.client.get<ApiWhatsAppConnection>(LINK_STATUS_PATH);
       return mapApiWhatsAppConnection(dto);
     } catch (error) {
-      if (!isEndpointNotReady(error)) throw error;
-      return this.mockState();
+      throw toLinkError(error);
     }
   }
 
@@ -77,15 +47,7 @@ export class ApiWhatsAppRepository implements WhatsAppRepository {
       const dto = await this.client.post<ApiWhatsAppConnection>(LINK_QR_PATH);
       return mapApiWhatsAppConnection(dto);
     } catch (error) {
-      if (!isEndpointNotReady(error)) throw error;
-      const current = this.mockState();
-      return this.setMockState({
-        status: 'pending',
-        phoneNumber: current.phoneNumber,
-        connectedAt: null,
-        pairingCode: null,
-        qrPayload: `https://web.whatsapp.com/#sahi-stay-link-${randomSuffix(20)}`,
-      });
+      throw toLinkError(error);
     }
   }
 
@@ -97,15 +59,7 @@ export class ApiWhatsAppRepository implements WhatsAppRepository {
       });
       return mapApiWhatsAppConnection(dto);
     } catch (error) {
-      if (!isEndpointNotReady(error)) throw error;
-      const current = this.mockState();
-      return this.setMockState({
-        status: 'pending',
-        phoneNumber: trimmed || current.phoneNumber,
-        connectedAt: null,
-        pairingCode: randomSuffix(8),
-        qrPayload: null,
-      });
+      throw toLinkError(error);
     }
   }
 

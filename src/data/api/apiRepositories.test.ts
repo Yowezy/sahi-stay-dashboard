@@ -274,7 +274,7 @@ describe('API repositories', () => {
             phoneNumber: API_WHATSAPP.phoneNumber,
             connectedAt: null,
             pairingCode: null,
-            qrPayload: 'https://web.whatsapp.com/#sahi-stay-link-new',
+            qrPayload: 'https://web.whatsapp.com/#engine-test-qr-new',
           },
         };
       }
@@ -366,7 +366,7 @@ describe('API repositories', () => {
     expect(qr).toMatchObject({
       status: 'pending',
       pairingCode: null,
-      qrPayload: 'https://web.whatsapp.com/#sahi-stay-link-new',
+      qrPayload: 'https://web.whatsapp.com/#engine-test-qr-new',
     });
     const pairing = await repositories.whatsapp.requestPairingCode('+966 50 123 4567');
     expect(pairing).toMatchObject({
@@ -456,29 +456,37 @@ describe('API repositories', () => {
     expect(repositories.capabilities.manageWhatsApp).toBe(false);
   });
 
-  it('falls back to an isolated in-memory WhatsApp link mock when the engine endpoints are not ready', async () => {
-    installApiMock(() => ({ status: 404, body: { error: 'not_found' } }));
+  it('surfaces API errors and never invents a WhatsApp link when endpoints are unavailable', async () => {
+    for (const status of [404, 405, 501]) {
+      installApiMock(() => ({ status, body: { error: 'not_ready' } }));
+      const { repositories } = apiClient('owner');
+
+      const statusError = await repositories.whatsapp.get().catch((caught) => caught);
+      expect(statusError).toBeInstanceOf(FeatureUnavailableError);
+      expect(toArabicErrorMessage(statusError)).toContain('ربط واتساب غير متاح');
+
+      const qrError = await repositories.whatsapp.requestQr().catch((caught) => caught);
+      expect(qrError).toBeInstanceOf(FeatureUnavailableError);
+
+      const pairingError = await repositories.whatsapp
+        .requestPairingCode('+966 50 123 4567')
+        .catch((caught) => caught);
+      expect(pairingError).toBeInstanceOf(FeatureUnavailableError);
+    }
+  });
+
+  it('propagates other WhatsApp engine errors instead of falling back to fake data', async () => {
+    installApiMock(() => ({ status: 500, body: { error: 'internal' } }));
     const { repositories } = apiClient('owner');
 
-    expect(await repositories.whatsapp.get()).toMatchObject({
-      status: 'disconnected',
-      pairingCode: null,
-      qrPayload: null,
+    await expect(repositories.whatsapp.get()).rejects.toBeInstanceOf(ApiError);
+    await expect(repositories.whatsapp.requestQr()).rejects.toMatchObject({
+      status: 500,
+      code: 'internal',
     });
-
-    const qr = await repositories.whatsapp.requestQr();
-    expect(qr.status).toBe('pending');
-    expect(qr.qrPayload).toMatch(/^https:\/\/web\.whatsapp\.com\/#sahi-stay-link-/);
-    expect(qr.pairingCode).toBeNull();
-
-    const pairing = await repositories.whatsapp.requestPairingCode('+966 50 123 4567');
-    expect(pairing).toMatchObject({
-      status: 'pending',
-      phoneNumber: '+966 50 123 4567',
-      qrPayload: null,
-    });
-    expect(pairing.pairingCode).toMatch(/^[A-Z0-9]{8}$/);
-    expect((await repositories.whatsapp.get()).pairingCode).toBe(pairing.pairingCode);
+    await expect(
+      repositories.whatsapp.requestPairingCode('+966 50 123 4567'),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 });
 

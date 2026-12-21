@@ -244,7 +244,7 @@ export function defaultApiHandler(options: {
           phoneNumber: whatsapp.phoneNumber,
           connectedAt: null,
           pairingCode: null,
-          qrPayload: 'https://web.whatsapp.com/#sahi-stay-link-qr',
+          qrPayload: 'https://web.whatsapp.com/#engine-test-qr',
         },
       };
     }
