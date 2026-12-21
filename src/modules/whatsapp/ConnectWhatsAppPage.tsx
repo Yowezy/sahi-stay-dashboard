@@ -324,7 +324,30 @@ export function ConnectWhatsAppPage() {
             </Alert>
           ) : null}
 
-          {status !== 'connected' ? (
+          {status === 'connected' ? (
+            <section aria-label="تعليمات ما بعد الربط">
+              <Card className="gap-4 py-4">
+                <CardHeader className="px-4">
+                  <h2 className="card-title font-heading text-sm font-semibold">
+                    خطوات التأكد بعد الربط
+                  </h2>
+                  <p className="card-subtitle mt-1 text-[11px] leading-5 text-muted-foreground">
+                    تأكد من عمل البوت والحجز قبل استقبال حجوزات الضيوف.
+                  </p>
+                </CardHeader>
+                <CardContent className="px-4">
+                  <ol className="flex list-decimal flex-col gap-3 ps-5 text-xs leading-6">
+                    <li>
+                      أرسل رسالة تجريبية من رقم ثاني وتأكد أن البوت يرد برسالة الترحيب ويسأل عن
+                      تاريخ الوصول والمغادرة.
+                    </li>
+                    <li>جرّب الحجز بالضغط على زر أو كتابة التاريخ وعدد الليالي.</li>
+                    <li>تأكد أن الحجز ظهر في لوحة التحكم.</li>
+                  </ol>
+                </CardContent>
+              </Card>
+            </section>
+          ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
               <section aria-label="رمز QR للربط">
                 <Card className="h-full gap-4 py-4">
@@ -546,7 +569,7 @@ export function ConnectWhatsAppPage() {
               </Card>
             </section>
             </div>
-          ) : null}
+          )}
 
           {canManageDemo ? (
             <section aria-label="أدوات العرض التجريبي">
