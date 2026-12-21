@@ -114,6 +114,8 @@ export interface StaySettings {
   /** Read-only operational status owned by the WhatsApp engine. */
   whatsappStatus: WhatsAppConnectionStatus;
   whatsappNumber: string;
+  /** Whether guest conversations are handed off to a staff member. Defaults to off. */
+  staffHandoffEnabled: boolean;
 }
 
 /** Editable settings only; owner phone / WhatsApp fields are read-only on the engine. */
@@ -128,6 +130,7 @@ export type StaySettingsUpdate = Pick<
   | 'checkInTime'
   | 'checkOutTime'
   | 'paymentInstructions'
+  | 'staffHandoffEnabled'
 >;
 
 export interface WhatsAppConnection {
@@ -135,7 +138,7 @@ export interface WhatsAppConnection {
   phoneNumber: string;
   /** ISO timestamp when the current session connected; null when not connected. */
   connectedAt: string | null;
-  /** Short pairing code shown while pending. */
+  /** 8-character pairing code shown while pending. */
   pairingCode: string | null;
   /** Payload encoded into the pairing QR (never rendered as a screenshot). */
   qrPayload: string | null;

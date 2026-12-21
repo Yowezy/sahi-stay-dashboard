@@ -326,6 +326,7 @@ function buildSettings(): StaySettings {
       'حوّل الإجمالي على حساب صاحي للشقق البنكي (IBAN SA00 0000 0000 0000 0000 0000)، ثم أرسل صورة الإيصال في نفس محادثة واتساب. يتم تأكيد الحجز بعد مراجعة التحويل من المنسق.',
     whatsappStatus: 'connected',
     whatsappNumber: '+1 (555) 650-6238',
+    staffHandoffEnabled: false,
   };
 }
 

@@ -13,6 +13,8 @@ describe('Settings page', () => {
     const checkOut = screen.getByLabelText(/وقت الخروج/);
     const supportPhone = screen.getByLabelText(/رقم التواصل مع الضيوف/);
     const paymentInstructions = screen.getByLabelText(/تعليمات الدفع/);
+    const staffHandoff = screen.getByRole('switch', { name: 'التحويل لموظف' });
+    expect(staffHandoff).toHaveAttribute('aria-checked', 'false');
 
     // WhatsApp details come from the settings panel and are display-only.
     const panel = screen.getByRole('region', { name: 'حالة اتصال واتساب' });
@@ -34,6 +36,8 @@ describe('Settings page', () => {
     fireEvent.change(checkIn, { target: { value: '16:00' } });
     fireEvent.change(checkOut, { target: { value: '11:00' } });
     fireEvent.change(supportPhone, { target: { value: 'abc' } });
+    fireEvent.click(staffHandoff);
+    expect(staffHandoff).toHaveAttribute('aria-checked', 'true');
     expect(saveButton).toBeEnabled();
 
     await user.click(saveButton);
@@ -68,6 +72,7 @@ describe('Settings page', () => {
         checkInTime: '16:00',
         checkOutTime: '11:00',
         supportPhone: '0551234567',
+        staffHandoffEnabled: true,
       });
       // Read-only fields stay untouched.
       expect(settings.ownerAlertNumber).toBe('+966 55 123 4567');
@@ -80,6 +85,7 @@ describe('Settings page', () => {
     expect(saveButton).toBeEnabled();
     fireEvent.click(resetButton);
     expect(stayName).toHaveValue('صاحي للشقق الرياض');
+    expect(staffHandoff).toHaveAttribute('aria-checked', 'true');
     expect(saveButton).toBeDisabled();
     expect((paymentInstructions as HTMLTextAreaElement).value).toContain('IBAN');
   });

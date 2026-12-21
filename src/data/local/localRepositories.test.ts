@@ -62,6 +62,7 @@ describe('local repositories', () => {
     expect(bookings).toHaveLength(10);
     expect(bookings.filter((item) => item.paymentProofUrl === '/proofs/mock-transfer.svg')).toHaveLength(3);
     expect(settings.stayName).toBe('صاحي للشقق');
+    expect(settings.staffHandoffEnabled).toBe(false);
     expect(subscription).toMatchObject({
       planName: 'الباقة التأسيسية',
       monthlyPriceSar: 249,
@@ -276,10 +277,12 @@ describe('local repositories', () => {
       checkInTime: '16:00',
       checkOutTime: '11:00',
       paymentInstructions: 'حوّل المبلغ ثم أرسل الإيصال.',
+      staffHandoffEnabled: true,
     });
     expect(updated.stayName).toBe('صاحي للشقق الرياض');
     expect(updated.checkInTime).toBe('16:00');
     expect(updated.checkOutTime).toBe('11:00');
+    expect(updated.staffHandoffEnabled).toBe(true);
     expect(updated.ownerAlertNumber).toBe(before.ownerAlertNumber);
     expect(updated.whatsappNumber).toBe(before.whatsappNumber);
     expect(updated.whatsappStatus).toBe(before.whatsappStatus);
@@ -295,6 +298,7 @@ describe('local repositories', () => {
         checkInTime: '16:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
+        staffHandoffEnabled: false,
       }),
     ).rejects.toMatchObject({ code: 'maps_url_required' });
     await expect(
@@ -308,6 +312,7 @@ describe('local repositories', () => {
         checkInTime: '16:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
+        staffHandoffEnabled: false,
       }),
     ).rejects.toMatchObject({ code: 'invalid_maps_url' });
     await expect(
@@ -321,6 +326,7 @@ describe('local repositories', () => {
         checkInTime: '25:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
+        staffHandoffEnabled: false,
       }),
     ).rejects.toMatchObject({ code: 'invalid_time' });
     await expect(
@@ -334,19 +340,29 @@ describe('local repositories', () => {
         checkInTime: '16:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
+        staffHandoffEnabled: false,
       }),
     ).rejects.toMatchObject({ code: 'invalid_phone' });
   });
 
-  it('pairs and updates the WhatsApp connection status', async () => {
+  it('pairs with QR or an 8-character code and updates the WhatsApp connection status', async () => {
     const { repositories } = setup();
     expect((await repositories.whatsapp.get()).status).toBe('connected');
 
-    const pending = await repositories.whatsapp.refreshPairing();
-    expect(pending.status).toBe('pending');
-    expect(pending.pairingCode).toMatch(/^SAHI-[A-Z0-9]{6}$/);
-    expect(pending.qrPayload).toContain(pending.pairingCode!);
+    const pendingQr = await repositories.whatsapp.requestQr();
+    expect(pendingQr.status).toBe('pending');
+    expect(pendingQr.qrPayload).toContain('sahi-stay://whatsapp-link?token=');
+    expect(pendingQr.pairingCode).toBeNull();
     expect((await repositories.settings.get()).whatsappStatus).toBe('pending');
+
+    const pendingCode = await repositories.whatsapp.requestPairingCode('+966 50 123 4567');
+    expect(pendingCode).toMatchObject({
+      status: 'pending',
+      phoneNumber: '+966 50 123 4567',
+      qrPayload: null,
+    });
+    expect(pendingCode.pairingCode).toMatch(/^[A-Z0-9]{8}$/);
+    expect((await repositories.whatsapp.get()).pairingCode).toBe(pendingCode.pairingCode);
 
     const disconnected = await repositories.whatsapp.setStatus('disconnected');
     expect(disconnected).toMatchObject({

@@ -11,7 +11,7 @@ export function PageHeader({ eyebrow, title, description, actions }: PageHeaderP
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-2xl space-y-2">
-        <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+        <p className="page-eyebrow flex items-center gap-2 text-xs font-semibold text-muted-foreground">
           <span className="size-2 shrink-0 bg-[var(--brand-lime)] ring-1 ring-foreground/15" aria-hidden="true" />
           {eyebrow}
         </p>

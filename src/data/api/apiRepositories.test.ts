@@ -54,6 +54,13 @@ describe('API mappers', () => {
       ownerAlertNumber: '+966 55 123 4567',
       supportPhone: '0551234567',
       whatsappStatus: 'connected',
+      staffHandoffEnabled: false,
+    });
+    expect(
+      mapApiStay({ ...API_STAY, staffHandoffEnabled: undefined }),
+    ).toMatchObject({ staffHandoffEnabled: false });
+    expect(mapApiStay({ ...API_STAY, staffHandoffEnabled: true })).toMatchObject({
+      staffHandoffEnabled: true,
     });
     expect(mapApiApartment(API_APARTMENTS[0]!)).toMatchObject({
       id: 'apt-yasmin',
@@ -82,9 +89,9 @@ describe('API mappers', () => {
       pairingCode: null,
       qrPayload: null,
     });
-    expect(mapApiWhatsAppConnection({ ...API_WHATSAPP, status: 'pending', pairingCode: 'SAHI-ABC123', qrPayload: 'payload' })).toMatchObject({
+    expect(mapApiWhatsAppConnection({ ...API_WHATSAPP, status: 'pending', pairingCode: 'ABCD-2345', qrPayload: 'payload' })).toMatchObject({
       status: 'pending',
-      pairingCode: 'SAHI-ABC123',
+      pairingCode: 'ABCD-2345',
       qrPayload: 'payload',
     });
     expect(mapApiSubscription(API_SUBSCRIPTION)).toMatchObject({
@@ -155,10 +162,15 @@ describe('API mappers', () => {
       checkInTime: '15:00',
       checkOutTime: '12:00',
       paymentInstructions: ' تعليمات ',
+      staffHandoffEnabled: true,
     });
     expect(stayBody).not.toHaveProperty('ownerPhone');
     expect(stayBody).not.toHaveProperty('whatsappStatus');
-    expect(stayBody).toMatchObject({ name: 'صاحي', mapsUrl: 'https://maps.google.com/?q=x' });
+    expect(stayBody).toMatchObject({
+      name: 'صاحي',
+      mapsUrl: 'https://maps.google.com/?q=x',
+      staffHandoffEnabled: true,
+    });
     expect(blockedDatesFromRange('2026-12-30', '2027-01-02')).toEqual([
       '2026-12-30',
       '2026-12-31',
@@ -197,7 +209,7 @@ describe('API repositories', () => {
         '/api/coordinators',
         '/api/stay',
         '/api/subscription',
-        '/api/whatsapp/connection',
+        '/api/whatsapp-link/status',
       ].sort(),
     );
     expect(mock.requests.every((request) => request.headers.Authorization === 'Bearer test-token')).toBe(
@@ -247,8 +259,7 @@ describe('API repositories', () => {
         return { body: { ok: true } };
       }
       if (request.method === 'PUT' && request.path === '/api/stay') {
-        const body = request.body as { name: string };
-        return { body: { ...API_STAY, name: body.name } };
+        return { body: { ...API_STAY, ...(request.body as object) } };
       }
       if (request.method === 'PUT' && request.path === '/api/bot-messages/greeting') {
         return { body: { ok: true } };
@@ -256,14 +267,25 @@ describe('API repositories', () => {
       if (request.method === 'DELETE' && request.path === '/api/bot-messages/greeting') {
         return { body: { ok: true } };
       }
-      if (request.method === 'POST' && request.path === '/api/whatsapp/pairing') {
+      if (request.method === 'POST' && request.path === '/api/whatsapp-link/qr') {
         return {
           body: {
             status: 'pending',
             phoneNumber: API_WHATSAPP.phoneNumber,
             connectedAt: null,
-            pairingCode: 'SAHI-NEW123',
-            qrPayload: 'sahi-stay://pair?code=SAHI-NEW123',
+            pairingCode: null,
+            qrPayload: 'https://web.whatsapp.com/#sahi-stay-link-new',
+          },
+        };
+      }
+      if (request.method === 'POST' && request.path === '/api/whatsapp-link/pairing-code') {
+        return {
+          body: {
+            status: 'pending',
+            phoneNumber: (request.body as { phoneNumber: string }).phoneNumber,
+            connectedAt: null,
+            pairingCode: 'WXYZ2345',
+            qrPayload: null,
           },
         };
       }
@@ -333,18 +355,37 @@ describe('API repositories', () => {
       checkInTime: '15:00',
       checkOutTime: '12:00',
       paymentInstructions: 'حوّل المبلغ.',
+      staffHandoffEnabled: true,
     });
     expect(updatedStay.stayName).toBe('صاحي للشقق الجديد');
+    expect(updatedStay.staffHandoffEnabled).toBe(true);
 
     await repositories.botMessages.update('greeting', 'هلا في {{اسم_الضيف}}');
     await repositories.botMessages.reset('greeting');
-    const pairing = await repositories.whatsapp.refreshPairing();
-    expect(pairing).toMatchObject({ status: 'pending', pairingCode: 'SAHI-NEW123' });
+    const qr = await repositories.whatsapp.requestQr();
+    expect(qr).toMatchObject({
+      status: 'pending',
+      pairingCode: null,
+      qrPayload: 'https://web.whatsapp.com/#sahi-stay-link-new',
+    });
+    const pairing = await repositories.whatsapp.requestPairingCode('+966 50 123 4567');
+    expect(pairing).toMatchObject({
+      status: 'pending',
+      phoneNumber: '+966 50 123 4567',
+      pairingCode: 'WXYZ2345',
+      qrPayload: null,
+    });
 
     const stayPut = mock.requests.find(
       (request) => request.method === 'PUT' && request.path === '/api/stay',
     );
     expect(stayPut?.body).not.toHaveProperty('ownerPhone');
+    expect(stayPut?.body).toMatchObject({ staffHandoffEnabled: true });
+    expect(
+      mock.requests.find(
+        (request) => request.method === 'POST' && request.path === '/api/whatsapp-link/pairing-code',
+      )?.body,
+    ).toEqual({ phoneNumber: '+966 50 123 4567' });
     expect(mock.requests.some((request) => request.path === '/api/logout')).toBe(false);
   });
 
@@ -413,6 +454,31 @@ describe('API repositories', () => {
       FeatureUnavailableError,
     );
     expect(repositories.capabilities.manageWhatsApp).toBe(false);
+  });
+
+  it('falls back to an isolated in-memory WhatsApp link mock when the engine endpoints are not ready', async () => {
+    installApiMock(() => ({ status: 404, body: { error: 'not_found' } }));
+    const { repositories } = apiClient('owner');
+
+    expect(await repositories.whatsapp.get()).toMatchObject({
+      status: 'disconnected',
+      pairingCode: null,
+      qrPayload: null,
+    });
+
+    const qr = await repositories.whatsapp.requestQr();
+    expect(qr.status).toBe('pending');
+    expect(qr.qrPayload).toMatch(/^https:\/\/web\.whatsapp\.com\/#sahi-stay-link-/);
+    expect(qr.pairingCode).toBeNull();
+
+    const pairing = await repositories.whatsapp.requestPairingCode('+966 50 123 4567');
+    expect(pairing).toMatchObject({
+      status: 'pending',
+      phoneNumber: '+966 50 123 4567',
+      qrPayload: null,
+    });
+    expect(pairing.pairingCode).toMatch(/^[A-Z0-9]{8}$/);
+    expect((await repositories.whatsapp.get()).pairingCode).toBe(pairing.pairingCode);
   });
 });
 

@@ -84,11 +84,11 @@
 :root {
     --heading-font-family: var(--font-sans);
     --brand-lime: #c6f135;
-    --background: oklch(1 0 0);
+    --background: #f9f9f9;
     --foreground: oklch(0.153 0.006 107.1);
-    --card: oklch(1 0 0);
+    --card: #ffffff;
     --card-foreground: oklch(0.153 0.006 107.1);
-    --popover: oklch(1 0 0);
+    --popover: #ffffff;
     --popover-foreground: oklch(0.153 0.006 107.1);
     --primary: oklch(0.228 0.013 107.4);
     --primary-foreground: oklch(0.988 0.003 106.5);
@@ -273,9 +273,20 @@
   min-width: 0;
 }
 
-/* Bookings table becomes stacked cards on narrow screens while keeping
+/* Bookings table becomes separate stacked cards on mobile while keeping
    the semantic table markup intact for tests and assistive tech. */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
+  #main-content .table-card {
+    overflow: visible;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  #main-content .table-card > .overflow-x-auto,
+  #main-content .table-card [data-slot='table-container'] {
+    overflow: visible;
+  }
+
   .bookings-table {
     display: block;
     min-width: 0;
@@ -285,29 +296,31 @@
     display: none;
   }
 
-  .bookings-table tbody {
+  #main-content .bookings-table tbody {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding: 1rem;
-    background: var(--muted);
+    padding: 0;
+    background: transparent;
   }
 
-  .bookings-table tr {
+  #main-content .bookings-table tr {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     min-height: 64px;
     border: 1px solid var(--border);
+    border-radius: 16px;
     background: var(--card);
     padding: 1rem;
   }
 
-  .bookings-table tr.row-cancelled {
-    background: color-mix(in oklch, var(--muted) 55%, var(--card));
+  #main-content .bookings-table tr.row-cancelled {
+    background: var(--card);
   }
 
-  .bookings-table td {
+  #main-content .bookings-table td {
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
@@ -316,7 +329,7 @@
     white-space: normal;
   }
 
-  .bookings-table td::before {
+  #main-content .bookings-table td::before {
     content: attr(data-label);
     margin-bottom: 0.125rem;
     font-size: 12px;
@@ -324,9 +337,30 @@
     color: var(--muted-foreground);
   }
 
-  .bookings-table td[data-label='الإجراءات'] {
+  /* Status badge sits at the top-left of each mobile booking card. */
+  #main-content .bookings-table td[data-label='الحالة'] {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 1;
+  }
+
+  #main-content .bookings-table td[data-label='الحالة']::before {
+    content: none;
+  }
+
+  #main-content .bookings-table tr > td:first-child {
+    padding-left: 8.25rem;
+  }
+
+  #main-content .bookings-table td[data-label='الإجراءات'] {
     border-top: 1px solid var(--border);
     padding-top: 0.75rem;
+  }
+
+  /* Payment confirmation stays desktop-only; mobile cards omit it. */
+  #main-content .booking-confirm-button {
+    display: none;
   }
 }
 
@@ -401,6 +435,13 @@
 .bot-preview-bubble,
 .bot-preview-text {
   overflow-wrap: anywhere;
+}
+
+.pairing-qr {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
 }
 
 /* Mobile STC Bank reference scale — applies below lg only (max-width: 1023px).
@@ -536,16 +577,16 @@
   }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='button'] svg,
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) .group\/button svg {
-    width: 20px;
-    height: 20px;
-    max-width: 20px;
-    max-height: 20px;
+    width: 18px;
+    height: 18px;
+    max-width: 18px;
+    max-height: 18px;
   }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='button'][data-size^='icon'] svg {
-    width: 24px;
-    height: 24px;
-    max-width: 24px;
-    max-height: 24px;
+    width: 18px;
+    height: 18px;
+    max-width: 18px;
+    max-height: 18px;
   }
   .mobile-topbar {
     gap: 0.75rem;
@@ -560,10 +601,10 @@
     border-radius: 12px;
   }
   .mobile-topbar [data-slot='button'] svg {
-    width: 24px;
-    height: 24px;
-    max-width: 24px;
-    max-height: 24px;
+    width: 18px;
+    height: 18px;
+    max-width: 18px;
+    max-height: 18px;
   }
   .mobile-topbar .mobile-brand {
     min-height: 44px;
@@ -656,7 +697,22 @@
     line-height: 1.5;
   }
   #main-content .day-item {
+    position: relative;
     min-height: 64px;
+  }
+  /* Status badge sits at the top-left of each mobile Today booking card. */
+  #main-content .day-item .status-badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 1;
+  }
+  #main-content .day-item .day-ref {
+    margin-top: 1.75rem;
+  }
+  /* Mobile-only: drop the duplicated Today eyebrow above the page title. */
+  #main-content .today-page .page-eyebrow {
+    display: none;
   }
   #main-content .day-item strong {
     font-size: 16px;
@@ -735,12 +791,12 @@
     line-height: 1.35;
   }
 
-  /* Icons: inline/buttons 20px, small indicators 16px; icon/nav actions 24px. */
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) svg {
-    width: 20px;
-    height: 20px;
-    max-width: 20px;
-    max-height: 20px;
+  /* Icons: 18px standard, 16px small indicators (QR graphic excluded). */
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) svg:not(.pairing-qr) {
+    width: 18px;
+    height: 18px;
+    max-width: 18px;
+    max-height: 18px;
     flex-shrink: 0;
   }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content']) [data-slot='alert'] > svg,
@@ -945,10 +1001,10 @@
     height: 32px;
   }
   .sidebar .nav-icon svg {
-    width: 24px;
-    height: 24px;
-    max-width: 24px;
-    max-height: 24px;
+    width: 18px;
+    height: 18px;
+    max-width: 18px;
+    max-height: 18px;
   }
   .sidebar .text-\[10px\],
   .sidebar .text-\[11px\],
@@ -969,10 +1025,10 @@
     border-radius: 12px;
   }
   .sidebar .sidebar-close svg {
-    width: 24px;
-    height: 24px;
-    max-width: 24px;
-    max-height: 24px;
+    width: 18px;
+    height: 18px;
+    max-width: 18px;
+    max-height: 18px;
   }
   .sidebar .sidebar-logout {
     height: 48px;

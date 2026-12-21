@@ -55,6 +55,7 @@ function normalizeSnapshot(snapshot: DatabaseSnapshot): DatabaseSnapshot {
   );
   snapshot.bookings = Array.isArray(snapshot.bookings) ? snapshot.bookings : [];
   const settings = snapshot.settings;
+  settings.staffHandoffEnabled = settings.staffHandoffEnabled === true;
   snapshot.whatsapp = snapshot.whatsapp ?? {
     status: settings.whatsappStatus ?? 'disconnected',
     phoneNumber: settings.whatsappNumber ?? '',

@@ -88,6 +88,7 @@ function DayBookingItem({ booking, canConfirm, confirming, onConfirm }: DayBooki
           <Button
             type="button"
             size="sm"
+            className="booking-confirm-button"
             onClick={() => onConfirm(booking)}
             disabled={confirming}
             aria-label={`تأكيد دفع الحجز ${booking.reference}`}
@@ -170,7 +171,7 @@ export function TodayPage() {
   ];
 
   return (
-    <div className="page flex flex-col gap-5">
+    <div className="today-page page flex flex-col gap-5">
       <PageHeader
         eyebrow="نظرة اليوم"
         title="اليوم"

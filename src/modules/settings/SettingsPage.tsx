@@ -16,6 +16,8 @@ import { Badge } from '../../components/ui/badge';
 import { Button, buttonVariants } from '../../components/ui/button';
 import { Card, CardContent, CardHeader } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
+import { Label } from '../../components/ui/label';
+import { Switch } from '../../components/ui/switch';
 import { Textarea } from '../../components/ui/textarea';
 import { isApiError, toArabicErrorMessage } from '../../data/api/errors';
 import { WHATSAPP_STATUS_LABELS } from '../../shared/labels';
@@ -41,6 +43,7 @@ const FIELD_IDS: Record<keyof SettingsFormDraft, string> = {
   checkInTime: 'settings-check-in-time',
   checkOutTime: 'settings-check-out-time',
   paymentInstructions: 'settings-payment-instructions',
+  staffHandoffEnabled: 'settings-staff-handoff',
 };
 
 export function SettingsPage() {
@@ -443,6 +446,31 @@ export function SettingsPage() {
                   </FormField>
 
                   <div className="hidden sm:block" aria-hidden="true" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="form-card gap-3 py-4">
+              <CardHeader className="form-card-head px-4">
+                <h2 className="card-title font-heading text-sm font-semibold">
+                  التحويل لموظف
+                </h2>
+                <p className="card-subtitle mt-0.5 text-[11px] leading-5 text-muted-foreground">
+                  عند التفعيل تتحول محادثة الضيف إلى موظف بدل ردود البوت التلقائية.
+                </p>
+              </CardHeader>
+              <CardContent className="px-4">
+                <div className="flex items-center justify-between gap-4 border border-border px-3 py-2.5">
+                  <Label htmlFor="settings-staff-handoff" className="text-xs font-medium">
+                    التحويل لموظف
+                  </Label>
+                  <Switch
+                    id="settings-staff-handoff"
+                    checked={draft.staffHandoffEnabled}
+                    onCheckedChange={(checked) => updateField('staffHandoffEnabled', checked)}
+                    disabled={fieldsDisabled}
+                    aria-label="التحويل لموظف"
+                  />
                 </div>
               </CardContent>
             </Card>

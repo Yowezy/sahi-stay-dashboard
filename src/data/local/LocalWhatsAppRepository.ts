@@ -1,18 +1,37 @@
 import type { WhatsAppRepository } from '../repositories/WhatsAppRepository';
 import type { WhatsAppConnection, WhatsAppConnectionStatus } from '../types';
-import type { LocalDatabase } from './LocalDatabase';
+import type { DatabaseSnapshot, LocalDatabase } from './LocalDatabase';
 
-function pairingCode(): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let suffix = '';
-  for (let i = 0; i < 6; i += 1) {
-    suffix += alphabet[Math.floor(Math.random() * alphabet.length)];
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function randomSuffix(length: number): string {
+  let value = '';
+  for (let i = 0; i < length; i += 1) {
+    value += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
   }
-  return `SAHI-${suffix}`;
+  return value;
 }
 
-function qrPayloadFor(code: string): string {
-  return `sahi-stay://pair?code=${code}`;
+/** WhatsApp Web-style 8-character pairing code (no dash, Latin uppercase letters/digits). */
+function pairingCode(): string {
+  return randomSuffix(8);
+}
+
+function qrPayload(): string {
+  return `sahi-stay://whatsapp-link?token=${randomSuffix(16)}`;
+}
+
+function pendingQrConnection(draft: DatabaseSnapshot): WhatsAppConnection {
+  const next: WhatsAppConnection = {
+    status: 'pending',
+    phoneNumber: draft.settings.whatsappNumber,
+    connectedAt: null,
+    pairingCode: null,
+    qrPayload: qrPayload(),
+  };
+  draft.whatsapp = next;
+  draft.settings = { ...draft.settings, whatsappStatus: 'pending' };
+  return next;
 }
 
 export class LocalWhatsAppRepository implements WhatsAppRepository {
@@ -29,15 +48,19 @@ export class LocalWhatsAppRepository implements WhatsAppRepository {
     }));
   }
 
-  async refreshPairing(): Promise<WhatsAppConnection> {
+  async requestQr(): Promise<WhatsAppConnection> {
+    return this.db.mutate((draft) => pendingQrConnection(draft));
+  }
+
+  async requestPairingCode(phoneNumber: string): Promise<WhatsAppConnection> {
+    const trimmed = phoneNumber.trim();
     return this.db.mutate((draft) => {
-      const code = pairingCode();
       const next: WhatsAppConnection = {
         status: 'pending',
-        phoneNumber: draft.settings.whatsappNumber,
+        phoneNumber: trimmed || draft.settings.whatsappNumber,
         connectedAt: null,
-        pairingCode: code,
-        qrPayload: qrPayloadFor(code),
+        pairingCode: pairingCode(),
+        qrPayload: null,
       };
       draft.whatsapp = next;
       draft.settings = { ...draft.settings, whatsappStatus: 'pending' };
@@ -60,17 +83,7 @@ export class LocalWhatsAppRepository implements WhatsAppRepository {
         return next;
       }
       if (status === 'pending') {
-        const code = draft.whatsapp.pairingCode ?? pairingCode();
-        const next: WhatsAppConnection = {
-          status: 'pending',
-          phoneNumber: draft.settings.whatsappNumber,
-          connectedAt: null,
-          pairingCode: code,
-          qrPayload: qrPayloadFor(code),
-        };
-        draft.whatsapp = next;
-        draft.settings = { ...draft.settings, whatsappStatus: 'pending' };
-        return next;
+        return pendingQrConnection(draft);
       }
       const next: WhatsAppConnection = {
         status: 'disconnected',

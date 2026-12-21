@@ -119,6 +119,8 @@ export interface ApiStay {
   paymentInstructions: string;
   whatsappStatus: ApiWhatsAppStatus;
   whatsappNumber: string;
+  /** Optional for older engine builds; treated as off when missing. */
+  staffHandoffEnabled?: boolean;
 }
 
 export interface ApiStayUpdateBody {
@@ -131,6 +133,7 @@ export interface ApiStayUpdateBody {
   checkInTime: string;
   checkOutTime: string;
   paymentInstructions: string;
+  staffHandoffEnabled: boolean;
 }
 
 export interface ApiWhatsAppConnection {

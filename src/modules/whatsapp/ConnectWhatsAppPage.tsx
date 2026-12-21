@@ -1,22 +1,28 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useData } from '../../app/DataProvider';
 import { useRepoQuery } from '../../app/useRepoQuery';
 import { useToast } from '../../app/ToastProvider';
 import { EmptyState, ErrorState, LoadingState } from '../../components/EmptyState';
+import { FormField } from '../../components/FormField';
 import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
-import { Alert, AlertDescription } from '../../components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
 import { toArabicErrorMessage } from '../../data/api/errors';
 import { riyadhDateAndTimeFromIso } from '../../data/time';
 import type { WhatsAppConnectionStatus } from '../../data/types';
 import { formatDateAr, formatTimeAr } from '../../shared/format';
 import { WHATSAPP_STATUS_LABELS } from '../../shared/labels';
+import { isValidPhoneNumber } from '../../shared/validation';
 import { PairingQr } from './PairingQr';
 
-const POLL_INTERVAL_MS = 15_000;
+const POLL_INTERVAL_MS = 4_000;
+const PAIRING_CODE_LENGTH = 8;
+
+type LinkingMethod = 'qr' | 'phone';
 
 function formatConnectedAt(iso: string | null): string {
   if (!iso) return 'غير متوفر';
@@ -29,9 +35,9 @@ const STATUS_DESCRIPTION: Record<WhatsAppConnectionStatus, string> = {
   connected:
     'الرقم مرتبط بمحرك صاحي للشقق ويستقبل رسائل الضيوف ويرسل تأكيدات الحجز تلقائياً.',
   pending:
-    'جلسة الربط مفتوحة وبانتظار مسح رمز QR من جوال المنشأة عبر واتساب > الأجهزة المرتبطة.',
+    'جلسة الربط مفتوحة وبانتظار إكمال الخطوة من جوال المنشأة عبر واتساب > الأجهزة المرتبطة.',
   disconnected:
-    'الرقم غير مرتبط حالياً. أنشئ رمز ربط جديد وامسحه من واتساب عشان يستقبل البوت رسائل الضيوف.',
+    'الرقم غير مرتبط حالياً. أعد الربط من جوال المنشأة عشان يستقبل البوت رسائل الضيوف.',
 };
 
 const STATUS_BADGE_CLASS: Record<WhatsAppConnectionStatus, string> = {
@@ -47,12 +53,25 @@ export function ConnectWhatsAppPage() {
   const [pollTick, setPollTick] = useState(0);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
+  const [method, setMethod] = useState<LinkingMethod>('qr');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [phonePrefilled, setPhonePrefilled] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
       setPollTick((tick) => tick + 1);
     }, POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
+    const refreshOnFocus = () => setPollTick((tick) => tick + 1);
+    const refreshOnVisible = () => {
+      if (document.visibilityState === 'visible') setPollTick((tick) => tick + 1);
+    };
+    window.addEventListener('focus', refreshOnFocus);
+    document.addEventListener('visibilitychange', refreshOnVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshOnFocus);
+      document.removeEventListener('visibilitychange', refreshOnVisible);
+    };
   }, []);
 
   const { data, loading, error, errorMessage } = useRepoQuery(
@@ -67,12 +86,32 @@ export function ConnectWhatsAppPage() {
   const settings = data?.settings ?? null;
   const status = connection?.status ?? 'disconnected';
   const phoneNumber = connection?.phoneNumber || settings?.whatsappNumber || '';
-  const qrPayload = useMemo(
-    () => connection?.qrPayload ?? connection?.pairingCode ?? 'sahi-stay-pending-pairing',
-    [connection],
-  );
 
-  async function runAction(key: string, action: () => Promise<void>, successMessage: string) {
+  useEffect(() => {
+    if (!phonePrefilled && settings?.whatsappNumber) {
+      setPhoneInput(settings.whatsappNumber);
+      setPhonePrefilled(true);
+    }
+  }, [phonePrefilled, settings?.whatsappNumber]);
+
+  useEffect(() => {
+    if (connection?.status === 'pending' && connection.pairingCode && !connection.qrPayload) {
+      setMethod('phone');
+    }
+  }, [connection?.status, connection?.pairingCode, connection?.qrPayload]);
+
+  const pairingCodeChars = Array.from({ length: PAIRING_CODE_LENGTH }, (_, index) => {
+    const cleaned = (connection?.pairingCode ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    return cleaned[index] ?? '';
+  });
+  const hasPairingCode = status === 'pending' && Boolean(connection?.pairingCode);
+  const hasQr = status === 'pending' && Boolean(connection?.qrPayload);
+
+  async function runAction(
+    key: string,
+    action: () => Promise<unknown>,
+    successMessage: string,
+  ) {
     if (busyAction) return;
     setBusyAction(key);
     setActionError('');
@@ -89,14 +128,37 @@ export function ConnectWhatsAppPage() {
     }
   }
 
-  function handleRefreshPairing() {
+  function handleStartQr() {
+    setMethod('qr');
     void runAction(
-      'pairing',
-      async () => {
-        await repositories.whatsapp.refreshPairing();
-      },
-      'تم تجهيز جلسة ربط جديدة. امسح رمز QR من جوال المنشأة.',
+      'qr',
+      () => repositories.whatsapp.requestQr(),
+      'تم تجهيز رمز QR جديد. امسحه من جوال المنشأة.',
     );
+  }
+
+  function handleRequestPairingCode(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    if (busyAction) return;
+    const trimmed = phoneInput.trim();
+    if (!isValidPhoneNumber(trimmed)) {
+      const message = 'أدخل رقم جوال صحيح مع رمز الدولة.';
+      setActionError(message);
+      toast(message, 'error');
+      return;
+    }
+    setMethod('phone');
+    void runAction(
+      'pairing-code',
+      () => repositories.whatsapp.requestPairingCode(trimmed),
+      'تم إنشاء رمز الربط. أدخله في تطبيق واتساب على الجوال.',
+    );
+  }
+
+  function handleRefreshStatus() {
+    setPollTick((tick) => tick + 1);
+    invalidate();
+    toast('تم تحديث حالة الاتصال.');
   }
 
   function handleSimulate(statusToSet: WhatsAppConnectionStatus, message: string) {
@@ -110,7 +172,7 @@ export function ConnectWhatsAppPage() {
       <PageHeader
         eyebrow="تكامل واتساب"
         title="ربط واتساب"
-        description="اربط رقم واتساب المنشأة بمحرك صاحي للشقق عبر رمز QR وتابع حالة الاتصال المباشرة."
+        description="اربط رقم واتساب المنشأة بمحرك صاحي للشقق عبر رمز QR أو رقم الهاتف وتابع حالة الاتصال المباشرة."
       />
 
       {loading && !data ? (
@@ -170,31 +232,12 @@ export function ConnectWhatsAppPage() {
                     variant="outline"
                     size="sm"
                     className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
-                    onClick={() => {
-                      invalidate();
-                      toast('تم تحديث حالة الاتصال.');
-                    }}
+                    onClick={handleRefreshStatus}
                     disabled={busyAction !== null}
                   >
                     <Icon name="refresh" size={14} />
                     تحديث الحالة
                   </Button>
-                  {status !== 'connected' ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="bg-[var(--brand-lime)] text-primary hover:bg-[var(--brand-lime)]/90"
-                      onClick={handleRefreshPairing}
-                      disabled={busyAction !== null}
-                    >
-                      <Icon name="qr" size={14} />
-                      {busyAction === 'pairing'
-                        ? 'جاري التجهيز…'
-                        : status === 'pending'
-                          ? 'إنشاء رمز ربط جديد'
-                          : 'بدء الربط بواتساب'}
-                    </Button>
-                  ) : null}
                 </div>
                 {actionError ? (
                   <Alert variant="destructive" className="border-red-300/40 bg-red-300/10 text-red-100">
@@ -206,64 +249,212 @@ export function ConnectWhatsAppPage() {
             </Card>
           </section>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+          {status === 'disconnected' ? (
+            <Alert className="whatsapp-disconnected-alert border-red-200 bg-red-50/70 text-red-950">
+              <Icon name="warning" size={16} />
+              <AlertTitle>واتساب غير متصل</AlertTitle>
+              <AlertDescription className="text-current">
+                <p>
+                  انقطع اتصال واتساب عن محرك صاحي للشقق. أعد الربط عشان توصل رسائل الضيوف للبوت
+                  من جديد.
+                </p>
+                <div className="mt-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleStartQr}
+                    disabled={busyAction !== null}
+                  >
+                    <Icon name="qr" size={14} />
+                    {busyAction === 'qr' ? 'جاري التجهيز…' : 'إعادة الربط'}
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
             <section aria-label="رمز QR للربط">
               <Card className="h-full gap-4 py-4">
-                <CardHeader className="px-4">
-                  <h2 className="card-title font-heading text-sm font-semibold">
-                    رمز QR للربط
-                  </h2>
-                  <p className="card-subtitle mt-1 text-[11px] leading-5 text-muted-foreground">
-                    {status === 'connected'
-                      ? 'الجهاز مرتبط حالياً. ما تحتاج رمز QR جديد.'
-                      : status === 'pending'
-                        ? 'امسح الرمز من تطبيق واتساب في جوال المنشأة.'
-                        : 'الرمز يظهر هنا بعد بدء جلسة الربط.'}
-                  </p>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center gap-3 px-4">
-                  {status === 'connected' ? (
-                    <div
-                      className="flex min-h-52 w-full flex-col items-center justify-center gap-2 border border-emerald-200 bg-emerald-50 px-4 py-6 text-center text-emerald-900"
-                      role="status"
-                    >
-                      <Icon name="confirm" size={36} />
-                      <strong className="font-heading text-sm font-semibold">
-                        واتساب مرتبط ويعمل
-                      </strong>
-                      <span className="text-[11px] leading-5 text-emerald-800">
-                        الرسائل الواردة تصل للبوت مباشرة.
-                      </span>
-                    </div>
-                  ) : (
-                    <>
+                {status === 'connected' ? (
+                  <>
+                    <CardHeader className="px-4">
+                      <h2 className="card-title font-heading text-sm font-semibold">
+                        ربط جهاز واتساب
+                      </h2>
+                      <p className="card-subtitle mt-1 text-[11px] leading-5 text-muted-foreground">
+                        الجهاز مرتبط حالياً. ما تحتاج رمز QR أو رمز ربط جديد.
+                      </p>
+                    </CardHeader>
+                    <CardContent className="flex flex-col items-center gap-3 px-4">
                       <div
-                        className={
-                          status === 'pending'
-                            ? 'w-full max-w-[220px] border border-border bg-white p-3'
-                            : 'w-full max-w-[220px] border border-dashed border-border bg-muted/30 p-3'
-                        }
+                        className="flex min-h-52 w-full flex-col items-center justify-center gap-2 border border-emerald-200 bg-emerald-50 px-4 py-6 text-center text-emerald-900"
+                        role="status"
                       >
-                        <PairingQr payload={qrPayload} muted={status === 'disconnected'} />
+                        <Icon name="confirm" size={36} />
+                        <strong className="font-heading text-sm font-semibold">
+                          واتساب مرتبط ويعمل
+                        </strong>
+                        <span className="text-[11px] leading-5 text-emerald-800">
+                          الرسائل الواردة تصل للبوت مباشرة.
+                        </span>
                       </div>
-                      {status === 'pending' && connection.pairingCode ? (
-                        <div className="flex flex-col items-center gap-1 text-center">
-                          <span className="text-[11px] text-muted-foreground">رمز الربط</span>
-                          <strong
-                            className="border border-border bg-muted/50 px-3 py-1 font-mono text-xs font-semibold"
-                            dir="ltr"
-                          >
-                            {connection.pairingCode}
-                          </strong>
+                    </CardContent>
+                  </>
+                ) : (
+                  <>
+                    <CardHeader className="px-4">
+                      <h2 className="card-title font-heading text-sm font-semibold">
+                        ربط جهاز واتساب
+                      </h2>
+                      <p className="card-subtitle mt-1 text-[11px] leading-5 text-muted-foreground">
+                        اختر طريقة الربط بنفس خطوات واتساب ويب: امسح رمز QR أو اربط برقم الهاتف.
+                      </p>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-4 px-4">
+                      <div
+                        className="grid grid-cols-2 gap-2"
+                        role="tablist"
+                        aria-label="طريقة الربط"
+                      >
+                        <Button
+                          type="button"
+                          role="tab"
+                          aria-selected={method === 'qr'}
+                          variant={method === 'qr' ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => setMethod('qr')}
+                        >
+                          مسح رمز QR
+                        </Button>
+                        <Button
+                          type="button"
+                          role="tab"
+                          aria-selected={method === 'phone'}
+                          variant={method === 'phone' ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => setMethod('phone')}
+                        >
+                          الربط برقم الهاتف
+                        </Button>
+                      </div>
+
+                      {method === 'qr' ? (
+                        <div
+                          className="flex flex-col items-center gap-3"
+                          role="tabpanel"
+                          aria-label="مسح رمز QR"
+                        >
+                          {hasQr ? (
+                            <>
+                              <div className="w-full max-w-[220px] border border-border bg-white p-3">
+                                <PairingQr payload={connection.qrPayload ?? ''} />
+                              </div>
+                              <p className="text-center text-[11px] leading-5 text-muted-foreground">
+                                امسح الرمز من تطبيق واتساب في جوال المنشأة عبر الأجهزة المرتبطة ←
+                                ربط جهاز.
+                              </p>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleStartQr}
+                                disabled={busyAction !== null}
+                              >
+                                <Icon name="refresh" size={14} />
+                                {busyAction === 'qr' ? 'جاري التحديث…' : 'تحديث رمز QR'}
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <div className="flex min-h-52 w-full max-w-[220px] flex-col items-center justify-center gap-2 border border-dashed border-border bg-muted/30 p-4 text-center">
+                                <Icon name="qr" size={32} />
+                                <span className="text-[11px] leading-5 text-muted-foreground">
+                                  رمز QR يظهر هنا بعد بدء جلسة الربط.
+                                </span>
+                              </div>
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={handleStartQr}
+                                disabled={busyAction !== null}
+                              >
+                                <Icon name="qr" size={14} />
+                                {busyAction === 'qr' ? 'جاري التجهيز…' : 'إنشاء رمز QR'}
+                              </Button>
+                            </>
+                          )}
                         </div>
                       ) : (
-                        <p className="text-center text-[11px] leading-5 text-muted-foreground">
-                          اضغط «بدء الربط بواتساب» لتجهيز رمز جديد.
-                        </p>
+                        <form
+                          className="flex flex-col gap-3"
+                          role="tabpanel"
+                          aria-label="الربط برقم الهاتف"
+                          noValidate
+                          onSubmit={handleRequestPairingCode}
+                        >
+                          <FormField
+                            id="whatsapp-phone"
+                            label="رقم الهاتف مع رمز الدولة"
+                            hint="اكتب رقم واتساب المنشأة بالصيغة الدولية، مثال: +966 5X XXX XXXX."
+                          >
+                            <Input
+                              id="whatsapp-phone"
+                              type="tel"
+                              className="ltr"
+                              dir="ltr"
+                              inputMode="tel"
+                              autoComplete="tel"
+                              placeholder="+966 5X XXX XXXX"
+                              value={phoneInput}
+                              disabled={busyAction !== null}
+                              onChange={(event) => {
+                                setPhoneInput(event.target.value);
+                                setPhonePrefilled(true);
+                              }}
+                            />
+                          </FormField>
+
+                          {hasPairingCode ? (
+                            <div className="flex flex-col items-center gap-2">
+                              <span className="text-[11px] font-medium text-muted-foreground">
+                                رمز الربط المكوّن من 8 خانات
+                              </span>
+                              <div
+                                className="grid w-full max-w-[19rem] grid-cols-8 gap-1.5"
+                                dir="ltr"
+                                role="group"
+                                aria-label="رمز الربط المكوّن من 8 خانات"
+                              >
+                                {pairingCodeChars.map((char, index) => (
+                                  <span
+                                    key={index}
+                                    data-testid="pairing-code-box"
+                                    className="flex h-11 min-w-0 items-center justify-center border border-border bg-muted/40 font-mono text-base font-semibold text-foreground"
+                                  >
+                                    {char}
+                                  </span>
+                                ))}
+                              </div>
+                              <p className="text-center text-[11px] leading-5 text-muted-foreground">
+                                أدخل الرمز في تطبيق واتساب على الجوال عند طلب الربط برقم الهاتف.
+                              </p>
+                            </div>
+                          ) : null}
+
+                          <Button type="submit" size="sm" disabled={busyAction !== null}>
+                            <Icon name="qr" size={14} />
+                            {busyAction === 'pairing-code'
+                              ? 'جاري إنشاء الرمز…'
+                              : hasPairingCode
+                                ? 'طلب رمز جديد'
+                                : 'متابعة'}
+                          </Button>
+                        </form>
                       )}
-                    </>
-                  )}
-                </CardContent>
+                    </CardContent>
+                  </>
+                )}
               </Card>
             </section>
 
@@ -285,12 +476,16 @@ export function ConnectWhatsAppPage() {
                       <strong>الإعدادات ← الأجهزة المرتبطة</strong>.
                     </li>
                     <li>
-                      اختر <strong>ربط جهاز</strong> ووجّه الكاميرا إلى رمز QR الظاهر في هذه
-                      الصفحة.
+                      اختر <strong>ربط جهاز</strong> ثم امسح رمز QR الظاهر في هذه الصفحة، أو اختر{' '}
+                      <strong>الربط برقم الهاتف</strong>.
+                    </li>
+                    <li>
+                      إذا اخترت الربط برقم الهاتف، أدخل رمز الربط المكوّن من 8 خانات في الخانات
+                      الظاهرة هنا.
                     </li>
                     <li>
                       انتظر ظهور رسالة تأكيد الربط في الجوال؛ راح تتحدث حالة الاتصال هنا تلقائياً
-                      خلال لحظات.
+                      خلال لحظات دون تحديث الصفحة.
                     </li>
                     <li>
                       أرسل رسالة تجريبية من رقم ثاني وتأكد أن البوت يرد برسالة الترحيب ويسأل عن
@@ -299,7 +494,7 @@ export function ConnectWhatsAppPage() {
                   </ol>
                   <p className="mt-4 border border-border bg-muted/40 px-3.5 py-2.5 text-[11px] leading-5 text-muted-foreground">
                     لا تشارك رمز QR أو رمز الربط مع أي أحد. الرمز يفتح جلسة واتساب المنشأة ويجب
-                    أن يُمسح من الجوال المسؤول فقط.
+                    أن يُدخل من الجوال المسؤول فقط.
                   </p>
                   {settings ? (
                     <dl className="mt-3 grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-2">

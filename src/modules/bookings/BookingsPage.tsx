@@ -388,6 +388,7 @@ export function BookingsPage() {
                               <Button
                                 type="button"
                                 size="sm"
+                                className="booking-confirm-button"
                                 onClick={() => handleConfirm(booking)}
                                 disabled={confirmingId === booking.id}
                                 aria-label={`تأكيد الحجز ${booking.reference}`}

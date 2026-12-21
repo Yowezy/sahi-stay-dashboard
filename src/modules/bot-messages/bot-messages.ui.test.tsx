@@ -11,6 +11,8 @@ describe('Bot messages page', () => {
     const preview = await screen.findByRole('group', { name: 'معاينة رسالة واتساب' });
     const textarea = document.getElementById('bot-template') as HTMLTextAreaElement;
     expect(textarea).toBeTruthy();
+    expect(document.querySelector('.bot-editor-key')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'استعادة الافتراضي' })).not.toBeInTheDocument();
 
     // The greeting preview resolves the stay name from seeded settings.
     await waitFor(() => {
@@ -88,6 +90,7 @@ describe('Bot messages page', () => {
     )!;
     await waitFor(() => {
       expect(textarea).toHaveValue(resetMessage.defaultTemplate);
+      expect(screen.queryByRole('button', { name: 'استعادة الافتراضي' })).not.toBeInTheDocument();
     });
   });
 });

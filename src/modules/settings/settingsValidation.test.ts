@@ -17,6 +17,7 @@ function validDraft(): SettingsFormDraft {
     checkInTime: '15:00',
     checkOutTime: '12:00',
     paymentInstructions: 'حوّل المبلغ وأرسل صورة الإيصال في واتساب.',
+    staffHandoffEnabled: false,
   };
 }
 
@@ -36,6 +37,7 @@ describe('settings validation', () => {
       checkInTime: '',
       checkOutTime: '',
       paymentInstructions: '',
+      staffHandoffEnabled: false,
     });
     expect(errors.stayName).toBeDefined();
     expect(errors.city).toBeDefined();

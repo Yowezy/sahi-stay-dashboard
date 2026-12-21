@@ -183,6 +183,7 @@ export function mapApiStay(dto: ApiStay): StaySettings {
     paymentInstructions: normalizeText(dto.paymentInstructions),
     whatsappStatus: mapWhatsAppStatus(dto.whatsappStatus),
     whatsappNumber: normalizeText(dto.whatsappNumber),
+    staffHandoffEnabled: dto.staffHandoffEnabled === true,
   };
 }
 
@@ -197,16 +198,19 @@ export function toApiStayBody(input: StaySettingsUpdate): ApiStayUpdateBody {
     checkInTime: input.checkInTime,
     checkOutTime: input.checkOutTime,
     paymentInstructions: input.paymentInstructions.trim(),
+    staffHandoffEnabled: input.staffHandoffEnabled === true,
   };
 }
 
 export function mapApiWhatsAppConnection(dto: ApiWhatsAppConnection): WhatsAppConnection {
+  const pairingCode = normalizeText(dto.pairingCode).trim();
+  const qrPayload = normalizeText(dto.qrPayload).trim();
   return {
     status: mapWhatsAppStatus(dto.status),
     phoneNumber: normalizeText(dto.phoneNumber),
     connectedAt: dto.connectedAt ?? null,
-    pairingCode: dto.pairingCode ?? null,
-    qrPayload: dto.qrPayload ?? null,
+    pairingCode: pairingCode || null,
+    qrPayload: qrPayload || null,
   };
 }
 

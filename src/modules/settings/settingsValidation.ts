@@ -29,6 +29,7 @@ export function toSettingsDraft(settings: StaySettings): SettingsFormDraft {
     checkInTime: settings.checkInTime,
     checkOutTime: settings.checkOutTime,
     paymentInstructions: settings.paymentInstructions,
+    staffHandoffEnabled: settings.staffHandoffEnabled === true,
   };
 }
 

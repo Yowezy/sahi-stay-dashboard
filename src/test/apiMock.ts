@@ -82,6 +82,7 @@ export const API_STAY: ApiStay = {
   paymentInstructions: 'حوّل الإجمالي على حساب صاحي للشقق وأرسل صورة الإيصال.',
   whatsappStatus: 'connected',
   whatsappNumber: '+1 (555) 650-6238',
+  staffHandoffEnabled: false,
 };
 
 export const API_APARTMENTS: ApiApartment[] = [
@@ -235,7 +236,30 @@ export function defaultApiHandler(options: {
     if (method === 'GET' && path === '/api/apartments') return { body: apartments };
     if (method === 'GET' && path === '/api/coordinators') return { body: coordinators };
     if (method === 'GET' && path === '/api/subscription') return { body: subscription };
-    if (method === 'GET' && path === '/api/whatsapp/connection') return { body: whatsapp };
+    if (method === 'GET' && path === '/api/whatsapp-link/status') return { body: whatsapp };
+    if (method === 'POST' && path === '/api/whatsapp-link/qr') {
+      return {
+        body: {
+          status: 'pending',
+          phoneNumber: whatsapp.phoneNumber,
+          connectedAt: null,
+          pairingCode: null,
+          qrPayload: 'https://web.whatsapp.com/#sahi-stay-link-qr',
+        },
+      };
+    }
+    if (method === 'POST' && path === '/api/whatsapp-link/pairing-code') {
+      const body = request.body as { phoneNumber?: string } | undefined;
+      return {
+        body: {
+          status: 'pending',
+          phoneNumber: body?.phoneNumber ?? whatsapp.phoneNumber,
+          connectedAt: null,
+          pairingCode: 'ABCD2345',
+          qrPayload: null,
+        },
+      };
+    }
     if (method === 'GET' && path === '/api/bot-messages') {
       return { body: API_BOT_MESSAGES };
     }

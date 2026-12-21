@@ -47,6 +47,7 @@ export class LocalSettingsRepository implements SettingsRepository {
         checkInTime: input.checkInTime,
         checkOutTime: input.checkOutTime,
         paymentInstructions: input.paymentInstructions.trim(),
+        staffHandoffEnabled: input.staffHandoffEnabled === true,
       };
       return draft.settings;
     });

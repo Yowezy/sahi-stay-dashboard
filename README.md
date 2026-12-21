@@ -57,7 +57,7 @@ Other scripts:
 
 Ten seeded bookings (`booking-seed-1..10`) cover arrivals today, departures today, guests staying now, near-future stays, one cancelled booking and one past confirmed booking. Three bookings are `awaiting-payment`; seeded payment proofs point to the placeholder `/proofs/mock-transfer.svg`. References follow `SS-XXXXXX` (Latin uppercase letters/digits).
 
-Seeded stay settings: اسم المنشأة «صاحي للشقق», الرياض, check-in `15:00`, check-out `12:00`, support phone `0551234567`, IBAN payment instructions, read-only owner alert number `+966 55 123 4567` and read-only WhatsApp number `+1 (555) 650-6238` with status `connected`.
+Seeded stay settings: اسم المنشأة «صاحي للشقق», الرياض, check-in `15:00`, check-out `12:00`, support phone `0551234567`, IBAN payment instructions, staff handoff `off`, read-only owner alert number `+966 55 123 4567` and read-only WhatsApp number `+1 (555) 650-6238` with status `connected`.
 
 Seeded subscription: **الباقة التأسيسية** — 249 ر.س/شهر, first 10 stays, 12-month price lock, 3 months upfront (`747` ر.س), setup fee waived, active.
 
@@ -72,8 +72,8 @@ Seeded subscription: **الباقة التأسيسية** — 249 ر.س/شهر, f
 | `#/apartments` | الشقق | Apartment cards with Google Maps location link and nightly price; add / edit / delete; 30-day availability calendar to block or reopen nights; delete guard while upcoming active bookings exist |
 | `#/coordinators` | المنسقون | Coordinator cards with phone link and assigned apartments; add / edit / delete; apartment assignment checkboxes; delete guard while upcoming active bookings exist |
 | `#/bot-messages` | رسائل البوت | Bot reply list, protected required variables, atomic `{{variable}}` chips, live WhatsApp preview using real stay/apartment/booking data, save and reset with confirmation |
-| `#/connect-whatsapp` | ربط واتساب | Live connection status (connected / pending / disconnected), QR pairing placeholder (no screenshots), Arabic pairing instructions, refresh and demo pairing controls |
-| `#/settings` | الإعدادات | Stay name, city, description, location, mandatory Google Maps link with validated open link, support phone, check-in/out times, payment instructions; read-only WhatsApp status panel; dirty tracking, reset and save |
+| `#/connect-whatsapp` | ربط واتساب | Live connection status (connected / pending / disconnected), real inline QR and phone-number pairing with an 8-character code, numbered Arabic instructions, disconnected alert with relink, refresh and demo pairing controls |
+| `#/settings` | الإعدادات | Stay name, city, description, location, mandatory Google Maps link with validated open link, support phone, check-in/out times, payment instructions, staff-handoff switch (default off); read-only WhatsApp status panel; dirty tracking, reset and save |
 | `#/account` | الحساب | Login/session status, founding plan details (249 ر.س/شهر, 12-month lock, 3 months upfront = 747 ر.س, setup fee waived), renewal dates and display-only payment notice |
 
 Navigation uses hash URLs so the built app can be hosted on Cloudflare Pages without server-side rewrites. All UI text is Arabic RTL with Latin digits (`NUMBER_LOCALE = 'ar-SA-u-nu-latn'`); code, identifiers and comments are English.
@@ -146,8 +146,8 @@ All stay-scoped entities carry `stayId`; the local store represents the single d
 | `Booking` | `id`, `stayId`, `reference` (`SS-XXXXXX`), `guestName`, `guestPhone`, `apartmentId` + `apartmentName` snapshot, `checkIn`, `checkOut` (exclusive), `nights`, `totalSar`, `status`, `paymentProofUrl: string \| null`, `source: 'whatsapp' \| 'manual'`, `coordinatorId` + `coordinatorName` snapshot, `notes`, `createdAt`, `updatedAt` |
 | `BookingStatus` | `awaiting-payment` (بانتظار الدفع), `confirmed` (مؤكد), `cancelled` (ملغي) |
 | `Coordinator` | `id`, `stayId`, `name`, `phone`, `role`, `apartmentIds: string[]` (empty = all apartments), `notes`, `createdAt` |
-| `StaySettings` | `stayId`, `stayName`, `city`, `description`, `location`, `mapsUrl`, `supportPhone`, `checkInTime`, `checkOutTime`, `paymentInstructions`; **read-only engine-owned:** `ownerAlertNumber`, `whatsappStatus`, `whatsappNumber` |
-| `WhatsAppConnection` | `status: 'connected' \| 'pending' \| 'disconnected'`, `phoneNumber`, `connectedAt`, `pairingCode` (`SAHI-XXXXXX`), `qrPayload` |
+| `StaySettings` | `stayId`, `stayName`, `city`, `description`, `location`, `mapsUrl`, `supportPhone`, `checkInTime`, `checkOutTime`, `paymentInstructions`, `staffHandoffEnabled` (default `false`); **read-only engine-owned:** `ownerAlertNumber`, `whatsappStatus`, `whatsappNumber` |
+| `WhatsAppConnection` | `status: 'connected' \| 'pending' \| 'disconnected'`, `phoneNumber`, `connectedAt`, `pairingCode` (8 Latin characters), `qrPayload` |
 | `BotMessage` | `key`, `label`, `defaultTemplate`, `template`, `isModified`, `variables`, `requiredVariables`, `updatedBy`, `updatedAt` |
 | `Subscription` | `stayId`, `planName`, `monthlyPriceSar` (249), `lockedMonths` (12), `upfrontMonths` (3), `upfrontTotalSar` (747), `setupFeeWaived` (true), `status`, `trialEndsAt`, `priceLockedUntil`, `startedAt`, `currentPeriodEndsAt`, `nextRenewalAt` |
 
@@ -161,11 +161,11 @@ All stay-scoped entities carry `stayId`; the local store represents the single d
 | `bookings` | `list()`, `get(id)`, `create(input)`, `confirm(id)`, `cancel(id)` |
 | `coordinators` | `list()`, `create(input)`, `update(id, input)`, `delete(id)` |
 | `settings` | `get()`, `update(StaySettingsUpdate)` |
-| `whatsapp` | `get()`, `refreshPairing()`, `setStatus(status)` |
+| `whatsapp` | `get()`, `requestQr()`, `requestPairingCode(phoneNumber)`, `setStatus(status)` |
 | `botMessages` | `list()`, `update(key, template)`, `reset(key)` |
 | `subscription` | `get()` |
 
-All methods return Promises. Every `Repositories` bundle also exposes `source` and `capabilities`: `{ editApartments, editCoordinators, editSettings, updateBookingStatus, manageWhatsApp }`. Local repositories set all five to `true`; API repositories set write capabilities for `owner` only and keep `manageWhatsApp: false` (pairing refresh is available, status simulation is a local-demo tool).
+All methods return Promises. Every `Repositories` bundle also exposes `source` and `capabilities`: `{ editApartments, editCoordinators, editSettings, updateBookingStatus, manageWhatsApp }`. Local repositories set all five to `true`; API repositories set write capabilities for `owner` only and keep `manageWhatsApp: false` (QR/phone linking is available, status simulation is a local-demo tool).
 
 ### Domain errors and rules
 
@@ -217,7 +217,7 @@ Arabic validation messages live next to each module (`apartmentValidation.ts`, `
 | `GET /api/bookings`, `POST /api/bookings`, `POST /api/bookings/:id/confirm`, `POST /api/bookings/:id/cancel` | `bookings.*` (confirm/cancel owner-only) |
 | `GET /api/coordinators`, `POST /api/coordinators`, `PUT /api/coordinators/:id`, `DELETE /api/coordinators/:id` | `coordinators.*` (owner writes) |
 | `GET /api/stay`, `PUT /api/stay` | `settings.get()` / `settings.update()` (owner-only; read-only fields never sent) |
-| `GET /api/whatsapp/connection`, `POST /api/whatsapp/pairing` | `whatsapp.get()` / `whatsapp.refreshPairing()` |
+| `GET /api/whatsapp-link/status`, `POST /api/whatsapp-link/qr`, `POST /api/whatsapp-link/pairing-code` | `whatsapp.get()`, `whatsapp.requestQr()`, `whatsapp.requestPairingCode(phoneNumber)` (404/405/501 fall back to an isolated in-memory mock inside `ApiWhatsAppRepository.ts`) |
 | `GET /api/bot-messages`, `PUT /api/bot-messages/:key`, `DELETE /api/bot-messages/:key` | `botMessages.*` (owner-only) |
 | `GET /api/subscription` | `subscription.get()` |
 
@@ -229,10 +229,10 @@ Server error codes mapped to Arabic messages include `network`, `invalid_credent
 
 See `DESIGN.md` for the full rules. Highlights:
 
-- **Tokens** (`src/index.css`): ink `#0B0B0C`, paper `#FCFCFB`, white cards with soft shadow and 16px radius, neutral grays, single lime accent `#C6F135`, refined error tones, success/warn soft tones; black hero panels (subscription, WhatsApp status, sidebar plan card) with lime numerals.
+- **Tokens** (`src/index.css`): ink `#0B0B0C`, paper `#F9F9F9`, white cards with soft shadow and 16px radius, neutral grays, single lime accent `#C6F135`, refined error tones, success/warn soft tones; black hero panels (subscription, WhatsApp status, sidebar plan card) with lime numerals.
 - **Typography**: bundled **Thmanyah Serif Display** (400/500/700) for headings and display numbers inside dashboard content, dialogs, mobile topbar and auth screens; **Space Grotesk Variable** + **IBM Plex Sans Arabic** for body, controls, bot editor/preview and sidebar. Latin digits everywhere via `formatNumber` / `NUMBER_LOCALE`.
 - **RTL**: `Direction.Provider dir="rtl"` at the root plus `<html lang="ar" dir="rtl">`; dialogs/radio groups set `dir="rtl"`.
-- **Mobile scale (`< 1024px`)**: STC Bank reference scale (page title 24, section 20, card 17, stat 30, subscription price 32, primary CTA 52, secondary 48, inputs/selects 52, chips 44, badges 28, icons 24/20/16, card/dialog radius 16, control radius 12) scoped to `#main-content`, `.mobile-topbar`, `.auth-screen` and dialog content, with sidebar drawer rules and the readable stay name. Desktop values are unchanged.
+- **Mobile scale (`< 1024px`)**: STC Bank reference scale (page title 24, section 20, card 17, stat 30, subscription price 32, primary CTA 52, secondary 48, inputs/selects 52, chips 44, badges 28, icons 16–18, card/dialog radius 16, control radius 12) scoped to `#main-content`, `.mobile-topbar`, `.auth-screen` and dialog content, with sidebar drawer rules and the readable stay name. Desktop values are unchanged except the shared `#F9F9F9` page background.
 - **Accessibility**: semantic landmarks, labelled inputs with `aria-invalid`/`aria-describedby`, `role="alert"` error summaries, focus-visible rings, skip link, keyboard-dismissible dialogs and drawer, 44px minimum touch targets, `prefers-reduced-motion` support.
 - **Code splitting**: every route screen is `React.lazy` inside a `Suspense` boundary with a shared loading state; Vite/Rolldown extracts `react-vendor` and a small `vendor` group.
 
@@ -241,7 +241,7 @@ See `DESIGN.md` for the full rules. Highlights:
 ## Tests
 
 ```bash
-npm run test        # 19 files, 76 tests
+npm run test        # 19 files, 78 tests
 npm run typecheck
 npm run build
 ```
@@ -258,7 +258,7 @@ Coverage highlights:
 - `src/modules/coordinators/coordinators.ui.test.tsx` — list, create with assignment, validation, delete guard and clean delete.
 - `src/modules/settings/settings.ui.test.tsx` — read-only WhatsApp panel, validation, save and dirty-state reset.
 - `src/modules/bot-messages/bot-messages.ui.test.tsx` — live preview with stay data, required-variable guards, save and reset.
-- `src/modules/whatsapp/connect-whatsapp.ui.test.tsx` — connected/disconnected/pending states, pairing QR placeholder, instructions and simulation controls.
+- `src/modules/whatsapp/connect-whatsapp.ui.test.tsx` — connected/disconnected/pending states, real inline QR, 8-character phone pairing code, numbered instructions and simulation controls.
 - `src/modules/account/account.ui.test.tsx` — founding plan details and display-only notice.
 - `src/modules/auth/auth.ui.test.tsx` — SAHI STAY login branding, validation/sign-in/logout API flow, invalid credentials, platform-admin exclusion.
 - `src/app/permissions.ui.test.tsx` — read-only reception capabilities across bookings, Today, apartments, coordinators, bot messages, settings and WhatsApp.
@@ -268,7 +268,7 @@ Coverage highlights:
 ## Explicitly NOT built (and why)
 
 - **Payment gateway or automatic payment detection** — no checkout, cards, wallets, unique-amount trick or bank integration. The owner reviews the guest's transfer proof manually and taps «تأكيد دفع الحجز». Subscription/billing stays display-only.
-- **Real WhatsApp engine / QR images / pairing** — the dashboard only displays and simulates connection state and renders a decorative placeholder QR from a local pattern. No WhatsApp Web session, Meta webhooks, message sending or bot runtime is implemented here, and no screenshots are stored or captured.
+- **Real WhatsApp engine runtime** — no WhatsApp Web session, Meta webhooks, message sending or bot runtime is implemented in this frontend. The connect screen calls the `/api/whatsapp-link/*` contract (with an isolated in-memory mock fallback when the engine endpoints are not ready), renders a real inline SVG QR from `qrPayload`, and never uses screenshots.
 - **Deployment** — this repository is source only; nothing is deployed to Cloudflare Pages/Workers yet.
 - **Multi-stay onboarding / registration / tenancy management** — single seeded stay in local mode; `stayId` fields prepare for the engine.
 - **Subscription management actions** — no upgrade/downgrade/cancel, invoices or payment history.

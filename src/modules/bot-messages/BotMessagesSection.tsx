@@ -549,12 +549,6 @@ export function BotMessagesSection() {
                             <h3 className="bot-editor-title font-heading text-sm font-semibold">
                               {selected.label}
                             </h3>
-                            <p
-                              className="bot-editor-key mt-0.5 text-[10px] text-muted-foreground"
-                              dir="ltr"
-                            >
-                              {selected.key}
-                            </p>
                           </div>
                           <Badge
                             variant="outline"
@@ -701,16 +695,18 @@ export function BotMessagesSection() {
                           <Button type="submit" size="sm" disabled={saving}>
                             {saving ? 'جاري الحفظ…' : 'حفظ'}
                           </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={askReset}
-                            disabled={saving || resetting}
-                          >
-                            استعادة الافتراضي
-                          </Button>
+                          {selected.isModified ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              onClick={askReset}
+                              disabled={saving || resetting}
+                            >
+                              استعادة الافتراضي
+                            </Button>
+                          ) : null}
                         </div>
                       </form>
                     ) : (

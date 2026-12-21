@@ -1,75 +1,46 @@
 import { useMemo } from 'react';
+import qrcode from 'qrcode-generator';
 
-const GRID_SIZE = 21;
+const QUIET_ZONE = 4;
 
-function finderCell(row: number, col: number, originRow: number, originCol: number): boolean | null {
-  const localRow = row - originRow;
-  const localCol = col - originCol;
-  if (localRow < 0 || localRow > 6 || localCol < 0 || localCol > 6) return null;
-  const onBorder = localRow === 0 || localRow === 6 || localCol === 0 || localCol === 6;
-  const inCenter = localRow >= 2 && localRow <= 4 && localCol >= 2 && localCol <= 4;
-  return onBorder || inCenter;
-}
-
-function buildMatrix(payload: string): boolean[][] {
-  let seed = 2166136261;
-  for (let index = 0; index < payload.length; index += 1) {
-    seed ^= payload.charCodeAt(index);
-    seed = Math.imul(seed, 16777619);
-  }
-  const nextBit = () => {
-    seed = Math.imul(seed ^ (seed >>> 15), 2246822519);
-    seed ^= seed << 13;
-    return (seed >>> 0) % 2 === 0;
-  };
-
-  const matrix: boolean[][] = Array.from({ length: GRID_SIZE }, () =>
-    Array.from({ length: GRID_SIZE }, () => false),
-  );
-
-  for (let row = 0; row < GRID_SIZE; row += 1) {
-    for (let col = 0; col < GRID_SIZE; col += 1) {
-      const topLeft = finderCell(row, col, 0, 0);
-      const topRight = finderCell(row, col, 0, GRID_SIZE - 7);
-      const bottomLeft = finderCell(row, col, GRID_SIZE - 7, 0);
-      if (topLeft !== null) matrix[row][col] = topLeft;
-      else if (topRight !== null) matrix[row][col] = topRight;
-      else if (bottomLeft !== null) matrix[row][col] = bottomLeft;
-      else if (row === 6 || col === 6) matrix[row][col] = (row + col) % 2 === 0;
-      else matrix[row][col] = nextBit();
-    }
-  }
-  return matrix;
-}
-
-/** Decorative pairing QR pattern rendered inline (never a screenshot). */
+/** Renders a real scannable QR code inline as SVG (never a screenshot). */
 export function PairingQr({ payload, muted = false }: { payload: string; muted?: boolean }) {
-  const matrix = useMemo(() => buildMatrix(payload), [payload]);
+  const { moduleCount, cells } = useMemo(() => {
+    const qr = qrcode(0, 'M');
+    qr.addData(payload || 'sahi-stay-pending-pairing');
+    qr.make();
+    const count = qr.getModuleCount();
+    const darkCells: Array<[number, number]> = [];
+    for (let row = 0; row < count; row += 1) {
+      for (let col = 0; col < count; col += 1) {
+        if (qr.isDark(row, col)) darkCells.push([row, col]);
+      }
+    }
+    return { moduleCount: count, cells: darkCells };
+  }, [payload]);
+
+  const viewSize = moduleCount + QUIET_ZONE * 2;
 
   return (
     <svg
-      viewBox={`-1 -1 ${GRID_SIZE + 2} ${GRID_SIZE + 2}`}
+      viewBox={`0 0 ${viewSize} ${viewSize}`}
       role="img"
-      aria-label="رمز QR توضيحي لربط واتساب"
+      aria-label="رمز QR لربط واتساب"
       data-testid="pairing-qr"
       className={muted ? 'pairing-qr is-muted opacity-30' : 'pairing-qr'}
       shapeRendering="crispEdges"
     >
-      <rect x={-1} y={-1} width={GRID_SIZE + 2} height={GRID_SIZE + 2} fill="#ffffff" />
-      {matrix.map((row, rowIndex) =>
-        row.map((filled, colIndex) =>
-          filled ? (
-            <rect
-              key={`${rowIndex}-${colIndex}`}
-              x={colIndex}
-              y={rowIndex}
-              width={1}
-              height={1}
-              fill="#0b0b0c"
-            />
-          ) : null,
-        ),
-      )}
+      <rect width={viewSize} height={viewSize} fill="#ffffff" />
+      {cells.map(([row, col]) => (
+        <rect
+          key={`${row}-${col}`}
+          x={col + QUIET_ZONE}
+          y={row + QUIET_ZONE}
+          width={1}
+          height={1}
+          fill="#0b0b0c"
+        />
+      ))}
     </svg>
   );
 }
