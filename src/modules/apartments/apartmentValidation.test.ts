@@ -61,6 +61,14 @@ describe('apartment validation', () => {
       bathrooms: 2,
       notes: 'قريب من المسجد',
       blockedDates: ['2026-12-20', '2026-12-25'],
+      unitNumber: '',
+      buildingOrFloor: '',
+      entryMethod: '',
+      accessCode: '',
+      parkingInstructions: '',
+      wifiNetworkName: '',
+      wifiPassword: '',
+      additionalEntryInstructions: '',
     });
     expect(apartmentPriceHint('450')).toContain('450 ر.س');
     expect(apartmentPriceHint('')).toContain('سعر الليلة');
@@ -80,10 +88,99 @@ describe('apartment validation', () => {
       bathrooms: 2,
       notes: 'ملاحظة',
       blockedDates: ['2026-12-23'],
+      unitNumber: '12A',
+      buildingOrFloor: 'الدور الثاني',
+      entryMethod: 'صندوق تجريبي',
+      accessCode: 'TEST-ONLY-1234',
+      parkingInstructions: 'موقف تجريبي',
+      wifiNetworkName: 'TEST-ONLY-WIFI',
+      wifiPassword: 'TEST-ONLY-PASS',
+      additionalEntryInstructions: 'تعليمات تجريبية',
       createdAt: '2026-11-01T08:00:00.000Z',
     });
     expect(draft.name).toBe('شقة الياسمين');
     expect(draft.pricePerNightSar).toBe('420');
     expect(draft.blockedDates).toEqual(['2026-12-23']);
+    expect(draft).toMatchObject({
+      unitNumber: '12A',
+      buildingOrFloor: 'الدور الثاني',
+      entryMethod: 'صندوق تجريبي',
+      accessCode: 'TEST-ONLY-1234',
+      parkingInstructions: 'موقف تجريبي',
+      wifiNetworkName: 'TEST-ONLY-WIFI',
+      wifiPassword: 'TEST-ONLY-PASS',
+      additionalEntryInstructions: 'تعليمات تجريبية',
+    });
+  });
+
+  it('trims entry-detail edges, keeps inner text, allows empties and names real Arabic errors', () => {
+    const draft = {
+      ...validDraft(),
+      unitNumber: '  وحدة A-101  ',
+      buildingOrFloor: '  المبنى ب — الدور 2  ',
+      entryMethod: '  TEST-ONLY: الصندوق بجانب الباب  ',
+      accessCode: '  TEST-ONLY-CODE-0000  ',
+      parkingInstructions: '  موقف 7  ',
+      wifiNetworkName: '  TEST-ONLY-WIFI  ',
+      wifiPassword: '  TEST-ONLY-PASS-0000  ',
+      additionalEntryInstructions: '  سطر أول\nTEST-ONLY-EXTRA  ',
+    };
+    expect(validateApartmentDraft(draft)).toEqual({});
+    expect(toApartmentInput(draft)).toMatchObject({
+      unitNumber: 'وحدة A-101',
+      buildingOrFloor: 'المبنى ب — الدور 2',
+      entryMethod: 'TEST-ONLY: الصندوق بجانب الباب',
+      accessCode: 'TEST-ONLY-CODE-0000',
+      parkingInstructions: 'موقف 7',
+      wifiNetworkName: 'TEST-ONLY-WIFI',
+      wifiPassword: 'TEST-ONLY-PASS-0000',
+      additionalEntryInstructions: 'سطر أول\nTEST-ONLY-EXTRA',
+    });
+
+    const empty = {
+      ...validDraft(),
+      unitNumber: '',
+      buildingOrFloor: '',
+      entryMethod: '',
+      accessCode: '',
+      parkingInstructions: '',
+      wifiNetworkName: '',
+      wifiPassword: '',
+      additionalEntryInstructions: '',
+    };
+    expect(validateApartmentDraft(empty)).toEqual({});
+
+    const tooLong = {
+      ...validDraft(),
+      unitNumber: '1'.repeat(31),
+      buildingOrFloor: 'ب'.repeat(121),
+      entryMethod: 'ط'.repeat(501),
+      accessCode: 'C'.repeat(101),
+      parkingInstructions: 'م'.repeat(501),
+      wifiNetworkName: 'W'.repeat(101),
+      wifiPassword: 'P'.repeat(101),
+      additionalEntryInstructions: 'ت'.repeat(1001),
+    };
+    const errors = validateApartmentDraft(tooLong);
+    expect(errors.unitNumber).toBe('قيمة «رقم الوحدة» طويلة جداً (الحد 30 حرفاً).');
+    expect(errors.buildingOrFloor).toBe('قيمة «المبنى أو الدور» طويلة جداً (الحد 120 حرفاً).');
+    expect(errors.entryMethod).toBe('قيمة «طريقة الدخول» طويلة جداً (الحد 500 حرفاً).');
+    expect(errors.accessCode).toBe('قيمة «رمز الدخول» طويلة جداً (الحد 100 حرفاً).');
+    expect(errors.parkingInstructions).toBe('قيمة «الموقف» طويلة جداً (الحد 500 حرفاً).');
+    expect(errors.wifiNetworkName).toBe('قيمة «اسم شبكة الواي فاي» طويلة جداً (الحد 100 حرفاً).');
+    expect(errors.wifiPassword).toBe('قيمة «كلمة مرور الواي فاي» طويلة جداً (الحد 100 حرفاً).');
+    expect(errors.additionalEntryInstructions).toBe(
+      'قيمة «تعليمات إضافية» طويلة جداً (الحد 1000 حرفاً).',
+    );
+    expect(apartmentErrorList(errors)).toEqual([
+      'قيمة «رقم الوحدة» طويلة جداً (الحد 30 حرفاً).',
+      'قيمة «المبنى أو الدور» طويلة جداً (الحد 120 حرفاً).',
+      'قيمة «طريقة الدخول» طويلة جداً (الحد 500 حرفاً).',
+      'قيمة «رمز الدخول» طويلة جداً (الحد 100 حرفاً).',
+      'قيمة «الموقف» طويلة جداً (الحد 500 حرفاً).',
+      'قيمة «اسم شبكة الواي فاي» طويلة جداً (الحد 100 حرفاً).',
+      'قيمة «كلمة مرور الواي فاي» طويلة جداً (الحد 100 حرفاً).',
+      'قيمة «تعليمات إضافية» طويلة جداً (الحد 1000 حرفاً).',
+    ]);
   });
 });

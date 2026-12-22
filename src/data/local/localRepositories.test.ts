@@ -33,6 +33,14 @@ function apartmentInput(overrides: Partial<Parameters<ReturnType<typeof createLo
     bathrooms: 1,
     notes: '',
     blockedDates: [],
+    unitNumber: '',
+    buildingOrFloor: '',
+    entryMethod: '',
+    accessCode: '',
+    parkingInstructions: '',
+    wifiNetworkName: '',
+    wifiPassword: '',
+    additionalEntryInstructions: '',
     ...overrides,
   };
 }
@@ -114,6 +122,83 @@ describe('local repositories', () => {
     await expect(
       repositories.apartments.update('apt-missing', apartmentInput()),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('persists and clears apartment entry details and fills older snapshots with empty strings', async () => {
+    const { repositories, storage } = setup();
+    const created = await repositories.apartments.create(
+      apartmentInput({
+        name: 'شقة الدخول',
+        unitNumber: '  TEST-ONLY-UNIT-101  ',
+        buildingOrFloor: '  TEST-ONLY-BUILDING / الدور 2  ',
+        entryMethod: '  TEST-ONLY-METHOD  ',
+        accessCode: '  TEST-ONLY-CODE-0000  ',
+        parkingInstructions: '  TEST-ONLY-PARKING 7  ',
+        wifiNetworkName: '  TEST-ONLY-WIFI  ',
+        wifiPassword: '  TEST-ONLY-PASS-0000  ',
+        additionalEntryInstructions: '  TEST-ONLY-EXTRA\nسطر ثاني  ',
+      }),
+    );
+    expect(created).toMatchObject({
+      unitNumber: 'TEST-ONLY-UNIT-101',
+      buildingOrFloor: 'TEST-ONLY-BUILDING / الدور 2',
+      entryMethod: 'TEST-ONLY-METHOD',
+      accessCode: 'TEST-ONLY-CODE-0000',
+      parkingInstructions: 'TEST-ONLY-PARKING 7',
+      wifiNetworkName: 'TEST-ONLY-WIFI',
+      wifiPassword: 'TEST-ONLY-PASS-0000',
+      additionalEntryInstructions: 'TEST-ONLY-EXTRA\nسطر ثاني',
+    });
+
+    const reloaded = createLocalRepositories({ storage, today: TODAY, now: () => NOW });
+    const saved = (await reloaded.apartments.list()).find((item) => item.id === created.id);
+    expect(saved).toMatchObject({
+      unitNumber: 'TEST-ONLY-UNIT-101',
+      accessCode: 'TEST-ONLY-CODE-0000',
+      wifiPassword: 'TEST-ONLY-PASS-0000',
+    });
+
+    const cleared = await reloaded.apartments.update(
+      created.id,
+      apartmentInput({
+        name: 'شقة الدخول',
+        unitNumber: 'TEST-ONLY-UNIT-101',
+        accessCode: '   ',
+        wifiPassword: '',
+        wifiNetworkName: 'TEST-ONLY-WIFI',
+      }),
+    );
+    expect(cleared.accessCode).toBe('');
+    expect(cleared.wifiPassword).toBe('');
+    expect(cleared.unitNumber).toBe('TEST-ONLY-UNIT-101');
+    expect(cleared.wifiNetworkName).toBe('TEST-ONLY-WIFI');
+
+    const raw = JSON.parse(storage.getItem(STORAGE_KEY)!) as {
+      apartments: Record<string, unknown>[];
+    };
+    for (const apartment of raw.apartments) {
+      delete apartment.unitNumber;
+      delete apartment.buildingOrFloor;
+      delete apartment.entryMethod;
+      delete apartment.accessCode;
+      delete apartment.parkingInstructions;
+      delete apartment.wifiNetworkName;
+      delete apartment.wifiPassword;
+      delete apartment.additionalEntryInstructions;
+    }
+    storage.setItem(STORAGE_KEY, JSON.stringify(raw));
+    const legacy = createLocalRepositories({ storage, today: TODAY, now: () => NOW });
+    const legacyApartment = (await legacy.apartments.list())[0];
+    expect(legacyApartment).toMatchObject({
+      unitNumber: '',
+      buildingOrFloor: '',
+      entryMethod: '',
+      accessCode: '',
+      parkingInstructions: '',
+      wifiNetworkName: '',
+      wifiPassword: '',
+      additionalEntryInstructions: '',
+    });
   });
 
   it('validates booking creation dates, references, blocked nights and overlaps', async () => {

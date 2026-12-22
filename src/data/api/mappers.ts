@@ -75,6 +75,14 @@ export function mapApiApartment(dto: ApiApartment): Apartment {
     bathrooms: normalizeNumber(dto.bathrooms),
     notes: normalizeText(dto.notes),
     blockedDates: normalizeStringList(dto.blockedDates, 366),
+    unitNumber: normalizeText(dto.unitNumber),
+    buildingOrFloor: normalizeText(dto.buildingOrFloor),
+    entryMethod: normalizeText(dto.entryMethod),
+    accessCode: normalizeText(dto.accessCode),
+    parkingInstructions: normalizeText(dto.parkingInstructions),
+    wifiNetworkName: normalizeText(dto.wifiNetworkName),
+    wifiPassword: normalizeText(dto.wifiPassword),
+    additionalEntryInstructions: normalizeText(dto.additionalEntryInstructions),
     createdAt: normalizeText(dto.createdAt),
   };
 }
@@ -91,6 +99,14 @@ export function toApiApartmentBody(input: ApartmentInput): ApiApartmentWriteBody
     bathrooms: input.bathrooms,
     notes: input.notes.trim(),
     blockedDates: [...new Set(input.blockedDates)].sort(),
+    unitNumber: input.unitNumber.trim(),
+    buildingOrFloor: input.buildingOrFloor.trim(),
+    entryMethod: input.entryMethod.trim(),
+    accessCode: input.accessCode.trim(),
+    parkingInstructions: input.parkingInstructions.trim(),
+    wifiNetworkName: input.wifiNetworkName.trim(),
+    wifiPassword: input.wifiPassword.trim(),
+    additionalEntryInstructions: input.additionalEntryInstructions.trim(),
   };
 }
 

@@ -44,6 +44,18 @@ function normalizeSnapshot(snapshot: DatabaseSnapshot): DatabaseSnapshot {
       ...apartment,
       blockedDates: Array.isArray(apartment.blockedDates) ? apartment.blockedDates : [],
       notes: typeof apartment.notes === 'string' ? apartment.notes : '',
+      unitNumber: typeof apartment.unitNumber === 'string' ? apartment.unitNumber : '',
+      buildingOrFloor: typeof apartment.buildingOrFloor === 'string' ? apartment.buildingOrFloor : '',
+      entryMethod: typeof apartment.entryMethod === 'string' ? apartment.entryMethod : '',
+      accessCode: typeof apartment.accessCode === 'string' ? apartment.accessCode : '',
+      parkingInstructions:
+        typeof apartment.parkingInstructions === 'string' ? apartment.parkingInstructions : '',
+      wifiNetworkName: typeof apartment.wifiNetworkName === 'string' ? apartment.wifiNetworkName : '',
+      wifiPassword: typeof apartment.wifiPassword === 'string' ? apartment.wifiPassword : '',
+      additionalEntryInstructions:
+        typeof apartment.additionalEntryInstructions === 'string'
+          ? apartment.additionalEntryInstructions
+          : '',
     }),
   );
   snapshot.coordinators = (Array.isArray(snapshot.coordinators) ? snapshot.coordinators : []).map(

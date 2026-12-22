@@ -33,6 +33,15 @@ export interface ApiApartment {
   bathrooms: number;
   notes: string;
   blockedDates: string[];
+  /** Entry details are optional for older engine builds; map missing to "". */
+  unitNumber?: string;
+  buildingOrFloor?: string;
+  entryMethod?: string;
+  accessCode?: string;
+  parkingInstructions?: string;
+  wifiNetworkName?: string;
+  wifiPassword?: string;
+  additionalEntryInstructions?: string;
   createdAt: string;
 }
 
@@ -47,6 +56,14 @@ export interface ApiApartmentWriteBody {
   bathrooms: number;
   notes: string;
   blockedDates: string[];
+  unitNumber: string;
+  buildingOrFloor: string;
+  entryMethod: string;
+  accessCode: string;
+  parkingInstructions: string;
+  wifiNetworkName: string;
+  wifiPassword: string;
+  additionalEntryInstructions: string;
 }
 
 export type ApiBookingStatus = 'awaiting_payment' | 'confirmed' | 'cancelled';

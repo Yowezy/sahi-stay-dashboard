@@ -20,6 +20,15 @@ export interface Apartment {
   notes: string;
   /** YYYY-MM-DD nights the owner manually closed (check-in dates). */
   blockedDates: string[];
+  /** Per-apartment entry details for confirmed guests (stored/edited only). */
+  unitNumber: string;
+  buildingOrFloor: string;
+  entryMethod: string;
+  accessCode: string;
+  parkingInstructions: string;
+  wifiNetworkName: string;
+  wifiPassword: string;
+  additionalEntryInstructions: string;
   createdAt: string;
 }
 
@@ -35,6 +44,14 @@ export type ApartmentInput = Pick<
   | 'bathrooms'
   | 'notes'
   | 'blockedDates'
+  | 'unitNumber'
+  | 'buildingOrFloor'
+  | 'entryMethod'
+  | 'accessCode'
+  | 'parkingInstructions'
+  | 'wifiNetworkName'
+  | 'wifiPassword'
+  | 'additionalEntryInstructions'
 >;
 
 export interface Booking {

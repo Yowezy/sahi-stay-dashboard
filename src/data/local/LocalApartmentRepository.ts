@@ -20,6 +20,14 @@ function normalizeInput(input: ApartmentInput) {
     bathrooms: input.bathrooms,
     notes: input.notes.trim(),
     blockedDates: [...new Set(input.blockedDates)].sort(),
+    unitNumber: input.unitNumber.trim(),
+    buildingOrFloor: input.buildingOrFloor.trim(),
+    entryMethod: input.entryMethod.trim(),
+    accessCode: input.accessCode.trim(),
+    parkingInstructions: input.parkingInstructions.trim(),
+    wifiNetworkName: input.wifiNetworkName.trim(),
+    wifiPassword: input.wifiPassword.trim(),
+    additionalEntryInstructions: input.additionalEntryInstructions.trim(),
   };
 }
 

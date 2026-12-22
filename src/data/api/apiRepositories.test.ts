@@ -66,6 +66,14 @@ describe('API mappers', () => {
       id: 'apt-yasmin',
       pricePerNightSar: 420,
       blockedDates: [],
+      unitNumber: '',
+      buildingOrFloor: '',
+      entryMethod: '',
+      accessCode: '',
+      parkingInstructions: '',
+      wifiNetworkName: '',
+      wifiPassword: '',
+      additionalEntryInstructions: '',
     });
     expect(mapApiCoordinator(API_COORDINATORS[0]!)).toMatchObject({
       id: 'coord-sara',
@@ -127,11 +135,27 @@ describe('API mappers', () => {
         bathrooms: 2,
         notes: ' ملاحظة ',
         blockedDates: ['2026-12-25', '2026-12-20', '2026-12-25'],
+        unitNumber: ' 101 ',
+        buildingOrFloor: ' الدور الثاني ',
+        entryMethod: ' صندوق تجريبي ',
+        accessCode: ' TEST-ONLY-CODE ',
+        parkingInstructions: ' موقف 7 ',
+        wifiNetworkName: ' TEST-ONLY-WIFI ',
+        wifiPassword: ' TEST-ONLY-PASS ',
+        additionalEntryInstructions: ' تعليمات ',
       }),
     ).toMatchObject({
       name: 'شقة',
       notes: 'ملاحظة',
       blockedDates: ['2026-12-20', '2026-12-25'],
+      unitNumber: '101',
+      buildingOrFloor: 'الدور الثاني',
+      entryMethod: 'صندوق تجريبي',
+      accessCode: 'TEST-ONLY-CODE',
+      parkingInstructions: 'موقف 7',
+      wifiNetworkName: 'TEST-ONLY-WIFI',
+      wifiPassword: 'TEST-ONLY-PASS',
+      additionalEntryInstructions: 'تعليمات',
     });
     expect(
       toApiCreateBookingBody({
@@ -312,6 +336,14 @@ describe('API repositories', () => {
       bathrooms: 2,
       notes: '',
       blockedDates: [],
+      unitNumber: '',
+      buildingOrFloor: '',
+      entryMethod: '',
+      accessCode: '',
+      parkingInstructions: '',
+      wifiNetworkName: '',
+      wifiPassword: '',
+      additionalEntryInstructions: '',
     };
     expect((await repositories.apartments.create(aptInput)).id).toBe('apt-new');
     expect((await repositories.apartments.update('apt-yasmin', aptInput)).name).toBe('شقة جديدة');
@@ -410,6 +442,14 @@ describe('API repositories', () => {
         bathrooms: 1,
         notes: '',
         blockedDates: [],
+        unitNumber: '',
+        buildingOrFloor: '',
+        entryMethod: '',
+        accessCode: '',
+        parkingInstructions: '',
+        wifiNetworkName: '',
+        wifiPassword: '',
+        additionalEntryInstructions: '',
       }),
     ).rejects.toBeInstanceOf(ApiError);
     expect(mock.requests).toHaveLength(0);
@@ -434,6 +474,22 @@ describe('API repositories', () => {
 
     const server = await repositories.settings.get().catch((caught) => caught);
     expect(toArabicErrorMessage(server)).toContain('خطأ في محرك صاحي للشقق');
+
+    const entryErrors: Array<[string, string]> = [
+      ['invalid_unit_number', 'رقم الوحدة'],
+      ['invalid_building_or_floor', 'المبنى أو الدور'],
+      ['invalid_entry_method', 'طريقة الدخول'],
+      ['invalid_access_code', 'رمز الدخول'],
+      ['invalid_parking_instructions', 'تعليمات الموقف'],
+      ['invalid_wifi_network_name', 'اسم شبكة الواي فاي'],
+      ['invalid_wifi_password', 'كلمة مرور الواي فاي'],
+      ['invalid_additional_entry_instructions', 'التعليمات الإضافية'],
+    ];
+    for (const [code, expected] of entryErrors) {
+      const message = toArabicErrorMessage(new ApiError(400, code));
+      expect(message).toContain(expected);
+      expect(message).not.toContain('TEST-ONLY');
+    }
 
     const offline = new ApiClient({
       baseUrl: 'https://engine.example',

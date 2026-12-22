@@ -2,6 +2,31 @@ import type { Apartment, ApartmentInput } from '../../data/types';
 import { formatSar } from '../../shared/format';
 import { containsLink, isValidLocationUrl } from '../../shared/validation';
 
+export const APARTMENT_ENTRY_LIMITS = {
+  unitNumber: 30,
+  buildingOrFloor: 120,
+  entryMethod: 500,
+  accessCode: 100,
+  parkingInstructions: 500,
+  wifiNetworkName: 100,
+  wifiPassword: 100,
+  additionalEntryInstructions: 1000,
+} as const;
+
+const ENTRY_FIELD_ERRORS: Array<{
+  key: keyof typeof APARTMENT_ENTRY_LIMITS;
+  label: string;
+}> = [
+  { key: 'unitNumber', label: 'رقم الوحدة' },
+  { key: 'buildingOrFloor', label: 'المبنى أو الدور' },
+  { key: 'entryMethod', label: 'طريقة الدخول' },
+  { key: 'accessCode', label: 'رمز الدخول' },
+  { key: 'parkingInstructions', label: 'الموقف' },
+  { key: 'wifiNetworkName', label: 'اسم شبكة الواي فاي' },
+  { key: 'wifiPassword', label: 'كلمة مرور الواي فاي' },
+  { key: 'additionalEntryInstructions', label: 'تعليمات إضافية' },
+];
+
 export interface ApartmentFormDraft {
   name: string;
   city: string;
@@ -13,6 +38,14 @@ export interface ApartmentFormDraft {
   bathrooms: string;
   notes: string;
   blockedDates: string[];
+  unitNumber: string;
+  buildingOrFloor: string;
+  entryMethod: string;
+  accessCode: string;
+  parkingInstructions: string;
+  wifiNetworkName: string;
+  wifiPassword: string;
+  additionalEntryInstructions: string;
 }
 
 export type ApartmentErrors = Partial<Record<keyof ApartmentFormDraft | 'form', string>>;
@@ -29,6 +62,14 @@ export function createApartmentDraft(apartment?: Apartment | null): ApartmentFor
     bathrooms: apartment ? String(apartment.bathrooms) : '1',
     notes: apartment?.notes ?? '',
     blockedDates: apartment ? [...apartment.blockedDates] : [],
+    unitNumber: apartment?.unitNumber ?? '',
+    buildingOrFloor: apartment?.buildingOrFloor ?? '',
+    entryMethod: apartment?.entryMethod ?? '',
+    accessCode: apartment?.accessCode ?? '',
+    parkingInstructions: apartment?.parkingInstructions ?? '',
+    wifiNetworkName: apartment?.wifiNetworkName ?? '',
+    wifiPassword: apartment?.wifiPassword ?? '',
+    additionalEntryInstructions: apartment?.additionalEntryInstructions ?? '',
   };
 }
 
@@ -89,6 +130,13 @@ export function validateApartmentDraft(draft: ApartmentFormDraft): ApartmentErro
   if (notes.length > 500) errors.notes = 'ملاحظات الشقة طويلة جداً (الحد 500 حرف).';
   else if (containsLink(notes)) errors.notes = 'حط رابط الموقع في حقل رابط الموقع بدل الملاحظات.';
 
+  for (const { key, label } of ENTRY_FIELD_ERRORS) {
+    const max = APARTMENT_ENTRY_LIMITS[key];
+    if (draft[key].trim().length > max) {
+      errors[key] = `قيمة «${label}» طويلة جداً (الحد ${max} حرفاً).`;
+    }
+  }
+
   return errors;
 }
 
@@ -103,6 +151,14 @@ export function apartmentErrorList(errors: ApartmentErrors): string[] {
     'bedrooms',
     'bathrooms',
     'notes',
+    'unitNumber',
+    'buildingOrFloor',
+    'entryMethod',
+    'accessCode',
+    'parkingInstructions',
+    'wifiNetworkName',
+    'wifiPassword',
+    'additionalEntryInstructions',
     'form',
   ];
   const messages: string[] = [];
@@ -129,6 +185,14 @@ export function toApartmentInput(draft: ApartmentFormDraft): ApartmentInput {
     bathrooms: Number(draft.bathrooms.trim()),
     notes: draft.notes.trim(),
     blockedDates: [...new Set(draft.blockedDates)].sort(),
+    unitNumber: draft.unitNumber.trim(),
+    buildingOrFloor: draft.buildingOrFloor.trim(),
+    entryMethod: draft.entryMethod.trim(),
+    accessCode: draft.accessCode.trim(),
+    parkingInstructions: draft.parkingInstructions.trim(),
+    wifiNetworkName: draft.wifiNetworkName.trim(),
+    wifiPassword: draft.wifiPassword.trim(),
+    additionalEntryInstructions: draft.additionalEntryInstructions.trim(),
   };
 }
 

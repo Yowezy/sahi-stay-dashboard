@@ -11,6 +11,7 @@ import { todayRiyadh } from '../../data/time';
 import type { Apartment, Booking } from '../../data/types';
 import { ApartmentCalendar } from './ApartmentCalendar';
 import {
+  APARTMENT_ENTRY_LIMITS,
   apartmentErrorList,
   apartmentPriceHint,
   createApartmentDraft,
@@ -36,6 +37,14 @@ const FIELD_ORDER: Array<keyof ApartmentFormDraft> = [
   'bedrooms',
   'bathrooms',
   'notes',
+  'unitNumber',
+  'buildingOrFloor',
+  'entryMethod',
+  'accessCode',
+  'parkingInstructions',
+  'wifiNetworkName',
+  'wifiPassword',
+  'additionalEntryInstructions',
 ];
 
 export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFormModalProps) {
@@ -285,6 +294,148 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
             disabled={saving}
             onChange={(event) => updateField('notes', event.target.value)}
             aria-invalid={errors.notes ? true : undefined}
+          />
+        </FormField>
+
+        <div className="flex flex-col gap-1 border-t pt-4 sm:col-span-2">
+          <h3 className="font-heading text-sm font-semibold">تفاصيل الدخول</h3>
+          <p className="card-subtitle text-[11px] leading-5 text-muted-foreground">
+            تُرسل تفاصيل الدخول للضيف بعد تأكيد الحجز فقط.
+          </p>
+        </div>
+
+        <FormField id="apartment-unitNumber" label="رقم الوحدة" error={errors.unitNumber}>
+          <Input
+            id="apartment-unitNumber"
+            type="text"
+            value={draft.unitNumber}
+            maxLength={APARTMENT_ENTRY_LIMITS.unitNumber}
+            disabled={saving}
+            autoComplete="off"
+            onChange={(event) => updateField('unitNumber', event.target.value)}
+            aria-invalid={errors.unitNumber ? true : undefined}
+          />
+        </FormField>
+
+        <FormField
+          id="apartment-buildingOrFloor"
+          label="المبنى أو الدور"
+          error={errors.buildingOrFloor}
+        >
+          <Input
+            id="apartment-buildingOrFloor"
+            type="text"
+            value={draft.buildingOrFloor}
+            maxLength={APARTMENT_ENTRY_LIMITS.buildingOrFloor}
+            disabled={saving}
+            autoComplete="off"
+            onChange={(event) => updateField('buildingOrFloor', event.target.value)}
+            aria-invalid={errors.buildingOrFloor ? true : undefined}
+          />
+        </FormField>
+
+        <FormField
+          id="apartment-entryMethod"
+          label="طريقة الدخول"
+          error={errors.entryMethod}
+          className="sm:col-span-2"
+        >
+          <Textarea
+            id="apartment-entryMethod"
+            rows={2}
+            value={draft.entryMethod}
+            maxLength={APARTMENT_ENTRY_LIMITS.entryMethod}
+            disabled={saving}
+            onChange={(event) => updateField('entryMethod', event.target.value)}
+            aria-invalid={errors.entryMethod ? true : undefined}
+          />
+        </FormField>
+
+        <FormField id="apartment-accessCode" label="رمز الدخول" error={errors.accessCode}>
+          <Input
+            id="apartment-accessCode"
+            type="text"
+            className="ltr"
+            dir="ltr"
+            value={draft.accessCode}
+            maxLength={APARTMENT_ENTRY_LIMITS.accessCode}
+            disabled={saving}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            onChange={(event) => updateField('accessCode', event.target.value)}
+            aria-invalid={errors.accessCode ? true : undefined}
+          />
+        </FormField>
+
+        <FormField
+          id="apartment-parkingInstructions"
+          label="الموقف"
+          error={errors.parkingInstructions}
+        >
+          <Textarea
+            id="apartment-parkingInstructions"
+            rows={2}
+            value={draft.parkingInstructions}
+            maxLength={APARTMENT_ENTRY_LIMITS.parkingInstructions}
+            disabled={saving}
+            onChange={(event) => updateField('parkingInstructions', event.target.value)}
+            aria-invalid={errors.parkingInstructions ? true : undefined}
+          />
+        </FormField>
+
+        <FormField
+          id="apartment-wifiNetworkName"
+          label="اسم شبكة الواي فاي"
+          error={errors.wifiNetworkName}
+        >
+          <Input
+            id="apartment-wifiNetworkName"
+            type="text"
+            value={draft.wifiNetworkName}
+            maxLength={APARTMENT_ENTRY_LIMITS.wifiNetworkName}
+            disabled={saving}
+            autoComplete="off"
+            onChange={(event) => updateField('wifiNetworkName', event.target.value)}
+            aria-invalid={errors.wifiNetworkName ? true : undefined}
+          />
+        </FormField>
+
+        <FormField
+          id="apartment-wifiPassword"
+          label="كلمة مرور الواي فاي"
+          error={errors.wifiPassword}
+        >
+          <Input
+            id="apartment-wifiPassword"
+            type="text"
+            className="ltr"
+            dir="ltr"
+            value={draft.wifiPassword}
+            maxLength={APARTMENT_ENTRY_LIMITS.wifiPassword}
+            disabled={saving}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            onChange={(event) => updateField('wifiPassword', event.target.value)}
+            aria-invalid={errors.wifiPassword ? true : undefined}
+          />
+        </FormField>
+
+        <FormField
+          id="apartment-additionalEntryInstructions"
+          label="تعليمات إضافية"
+          error={errors.additionalEntryInstructions}
+          className="sm:col-span-2"
+        >
+          <Textarea
+            id="apartment-additionalEntryInstructions"
+            rows={2}
+            value={draft.additionalEntryInstructions}
+            maxLength={APARTMENT_ENTRY_LIMITS.additionalEntryInstructions}
+            disabled={saving}
+            onChange={(event) => updateField('additionalEntryInstructions', event.target.value)}
+            aria-invalid={errors.additionalEntryInstructions ? true : undefined}
           />
         </FormField>
 

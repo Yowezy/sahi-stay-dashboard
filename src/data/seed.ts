@@ -17,7 +17,21 @@ export const SCHEMA_VERSION = 1;
 export const MOCK_PAYMENT_PROOF_URL = '/proofs/mock-transfer.svg';
 
 const APARTMENT_SEEDS: Array<
-  Omit<Apartment, 'stayId' | 'createdAt' | 'locationUrl' | 'blockedDates'> & { locationQuery: string }
+  Omit<
+    Apartment,
+    | 'stayId'
+    | 'createdAt'
+    | 'locationUrl'
+    | 'blockedDates'
+    | 'unitNumber'
+    | 'buildingOrFloor'
+    | 'entryMethod'
+    | 'accessCode'
+    | 'parkingInstructions'
+    | 'wifiNetworkName'
+    | 'wifiPassword'
+    | 'additionalEntryInstructions'
+  > & { locationQuery: string }
 > = [
   {
     id: 'apt-yasmin',
@@ -257,6 +271,14 @@ function buildApartments(today: string): Apartment[] {
     bathrooms: seed.bathrooms,
     notes: seed.notes,
     blockedDates: [],
+    unitNumber: '',
+    buildingOrFloor: '',
+    entryMethod: '',
+    accessCode: '',
+    parkingInstructions: '',
+    wifiNetworkName: '',
+    wifiPassword: '',
+    additionalEntryInstructions: '',
     createdAt: created,
   }));
 }

@@ -97,6 +97,33 @@ export function toArabicErrorMessage(error: unknown): string {
   if (error.code === 'invalid_body') {
     return 'بيانات الطلب غير صحيحة. تأكد من الحقول وحاول مرة ثانية.';
   }
+  if (error.code === 'invalid_unit_number') {
+    return 'رقم الوحدة غير صحيح. تأكد من نوعه وألا يتجاوز 30 حرفاً.';
+  }
+  if (error.code === 'invalid_building_or_floor') {
+    return 'المبنى أو الدور غير صحيح. تأكد من نوعه وألا يتجاوز 120 حرفاً.';
+  }
+  if (error.code === 'invalid_entry_method') {
+    return 'طريقة الدخول غير صحيحة. تأكد من نوعها وألا تتجاوز 500 حرف.';
+  }
+  if (error.code === 'invalid_access_code') {
+    return 'رمز الدخول غير صحيح. تأكد من نوعه وألا يتجاوز 100 حرف.';
+  }
+  if (error.code === 'invalid_parking_instructions') {
+    return 'تعليمات الموقف غير صحيحة. تأكد من نوعها وألا تتجاوز 500 حرف.';
+  }
+  if (error.code === 'invalid_wifi_network_name') {
+    return 'اسم شبكة الواي فاي غير صحيح. تأكد من نوعه وألا يتجاوز 100 حرف.';
+  }
+  if (error.code === 'invalid_wifi_password') {
+    return 'كلمة مرور الواي فاي غير صحيحة. تأكد من نوعها وألا تتجاوز 100 حرف.';
+  }
+  if (error.code === 'invalid_additional_entry_instructions') {
+    return 'التعليمات الإضافية غير صحيحة. تأكد من نوعها وألا تتجاوز 1000 حرف.';
+  }
+  if (error.code === 'invalid_apartment') {
+    return 'بيانات الشقة غير صحيحة. تأكد من الحقول وحاول مرة ثانية.';
+  }
   if (error.code === 'apartment_blocked') {
     return 'الشقة مغلقة في أحد التواريخ المختارة. اختر تواريخ ثانية.';
   }

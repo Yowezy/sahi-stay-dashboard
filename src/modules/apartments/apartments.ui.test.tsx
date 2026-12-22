@@ -121,4 +121,113 @@ describe('Apartments page', () => {
       await screen.findByRole('article', { name: 'شقة الياسمين' }),
     ).toHaveTextContent('430 ر.س / ليلة');
   });
+
+  it('creates, reloads, edits and clears apartment entry details without showing them on cards', async () => {
+    const { repositories, user } = renderApp('/apartments');
+    await screen.findByRole('heading', { name: 'الشقق', level: 1 });
+
+    await user.click(screen.getByRole('button', { name: 'شقة جديدة' }));
+    const dialog = await screen.findByRole('dialog', { name: 'شقة جديدة' });
+    expect(
+      within(dialog).getByText('تُرسل تفاصيل الدخول للضيف بعد تأكيد الحجز فقط.'),
+    ).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText(/اسم الشقة/), {
+      target: { value: 'شقة الدخول' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/الحي/), {
+      target: { value: 'حي الاختبار' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/رابط الموقع/), {
+      target: { value: 'https://maps.google.com/?q=entry-test' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/سعر الليلة/), {
+      target: { value: '450' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('رقم الوحدة'), {
+      target: { value: '  TEST-ONLY-UNIT-101  ' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('المبنى أو الدور'), {
+      target: { value: '  TEST-ONLY-BUILDING / الدور 2  ' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('طريقة الدخول'), {
+      target: { value: '  TEST-ONLY-METHOD بجانب الباب  ' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('رمز الدخول'), {
+      target: { value: '  TEST-ONLY-CODE-0000  ' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('الموقف'), {
+      target: { value: '  TEST-ONLY-PARKING 7  ' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('اسم شبكة الواي فاي'), {
+      target: { value: '  TEST-ONLY-WIFI  ' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('كلمة مرور الواي فاي'), {
+      target: { value: '  TEST-ONLY-PASS-0000  ' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('تعليمات إضافية'), {
+      target: { value: '  TEST-ONLY-EXTRA\nسطر ثاني  ' },
+    });
+
+    await user.click(within(dialog).getByRole('button', { name: 'إضافة الشقة' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'شقة جديدة' })).not.toBeInTheDocument();
+    });
+
+    const created = (await repositories.apartments.list()).find(
+      (item) => item.name === 'شقة الدخول',
+    );
+    expect(created).toMatchObject({
+      unitNumber: 'TEST-ONLY-UNIT-101',
+      buildingOrFloor: 'TEST-ONLY-BUILDING / الدور 2',
+      entryMethod: 'TEST-ONLY-METHOD بجانب الباب',
+      accessCode: 'TEST-ONLY-CODE-0000',
+      parkingInstructions: 'TEST-ONLY-PARKING 7',
+      wifiNetworkName: 'TEST-ONLY-WIFI',
+      wifiPassword: 'TEST-ONLY-PASS-0000',
+      additionalEntryInstructions: 'TEST-ONLY-EXTRA\nسطر ثاني',
+    });
+
+    const card = await screen.findByRole('article', { name: 'شقة الدخول' });
+    expect(card).not.toHaveTextContent('TEST-ONLY-CODE-0000');
+    expect(card).not.toHaveTextContent('TEST-ONLY-PASS-0000');
+
+    // Edit reloads saved values, then clears two fields while keeping the rest.
+    fireEvent.click(screen.getByRole('button', { name: 'تعديل شقة الدخول' }));
+    const editDialog = await screen.findByRole('dialog', { name: 'تعديل الشقة' });
+    expect(within(editDialog).getByLabelText('رقم الوحدة')).toHaveValue('TEST-ONLY-UNIT-101');
+    expect(within(editDialog).getByLabelText('رمز الدخول')).toHaveValue('TEST-ONLY-CODE-0000');
+    expect(within(editDialog).getByLabelText('كلمة مرور الواي فاي')).toHaveValue(
+      'TEST-ONLY-PASS-0000',
+    );
+    fireEvent.change(within(editDialog).getByLabelText('رمز الدخول'), {
+      target: { value: '   ' },
+    });
+    fireEvent.change(within(editDialog).getByLabelText('كلمة مرور الواي فاي'), {
+      target: { value: '' },
+    });
+    await user.click(within(editDialog).getByRole('button', { name: 'حفظ التعديلات' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'تعديل الشقة' })).not.toBeInTheDocument();
+    });
+    const updated = (await repositories.apartments.list()).find(
+      (item) => item.id === created?.id,
+    );
+    expect(updated).toMatchObject({
+      unitNumber: 'TEST-ONLY-UNIT-101',
+      buildingOrFloor: 'TEST-ONLY-BUILDING / الدور 2',
+      accessCode: '',
+      wifiPassword: '',
+      wifiNetworkName: 'TEST-ONLY-WIFI',
+    });
+
+    // Reopening shows the cleared fields empty and unrelated screens never display values.
+    fireEvent.click(screen.getByRole('button', { name: 'تعديل شقة الدخول' }));
+    const reopened = await screen.findByRole('dialog', { name: 'تعديل الشقة' });
+    expect(within(reopened).getByLabelText('رمز الدخول')).toHaveValue('');
+    expect(within(reopened).getByLabelText('كلمة مرور الواي فاي')).toHaveValue('');
+    expect(screen.queryByText('TEST-ONLY-CODE-0000')).not.toBeInTheDocument();
+    expect(screen.queryByText('TEST-ONLY-PASS-0000')).not.toBeInTheDocument();
+    await user.click(within(reopened).getByRole('button', { name: 'إلغاء' }));
+  });
 });
