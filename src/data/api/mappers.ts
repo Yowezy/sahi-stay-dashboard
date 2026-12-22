@@ -164,7 +164,7 @@ export function toApiCreateBookingBody(input: CreateBookingInput): ApiCreateBook
 }
 
 function mapWhatsAppStatus(status: ApiWhatsAppStatus): WhatsAppConnectionStatus {
-  if (status === 'connected' || status === 'pending') return status;
+  if (status === 'connected' || status === 'connecting' || status === 'pending') return status;
   return 'disconnected';
 }
 

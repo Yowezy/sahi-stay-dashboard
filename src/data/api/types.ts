@@ -103,7 +103,7 @@ export interface ApiCoordinatorWriteBody {
   notes: string;
 }
 
-export type ApiWhatsAppStatus = 'connected' | 'pending' | 'disconnected';
+export type ApiWhatsAppStatus = 'connected' | 'connecting' | 'pending' | 'disconnected';
 
 export interface ApiStay {
   id: string;

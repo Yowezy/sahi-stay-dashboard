@@ -24,6 +24,7 @@ export const BOOKING_SOURCE_LABELS: Record<BookingSource, string> = {
 
 export const WHATSAPP_STATUS_LABELS: Record<WhatsAppConnectionStatus, string> = {
   connected: 'متصل',
+  connecting: 'قيد الربط',
   pending: 'قيد الربط',
   disconnected: 'غير متصل',
 };

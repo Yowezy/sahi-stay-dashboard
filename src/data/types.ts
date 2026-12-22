@@ -93,7 +93,11 @@ export type CoordinatorInput = Pick<
   'name' | 'phone' | 'role' | 'apartmentIds' | 'notes'
 >;
 
-export type WhatsAppConnectionStatus = 'connected' | 'pending' | 'disconnected';
+export type WhatsAppConnectionStatus =
+  | 'connected'
+  | 'connecting'
+  | 'pending'
+  | 'disconnected';
 
 export interface StaySettings {
   stayId: string;

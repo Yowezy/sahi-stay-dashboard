@@ -20,6 +20,7 @@ import { isValidPhoneNumber } from '../../shared/validation';
 import { PairingQr } from './PairingQr';
 
 const POLL_INTERVAL_MS = 4_000;
+const CONNECTING_TIMEOUT_MS = 120_000;
 const PAIRING_CODE_LENGTH = 8;
 
 type LinkingMethod = 'qr' | 'phone';
@@ -43,6 +44,7 @@ function formatConnectedAt(iso: string | null): string {
 const STATUS_DESCRIPTION: Record<WhatsAppConnectionStatus, string> = {
   connected:
     'الرقم مرتبط بمحرك صاحي للشقق ويستقبل رسائل الضيوف ويرسل تأكيدات الحجز تلقائياً.',
+  connecting: 'قيد الربط… لحظات ويصير الرقم نشط',
   pending:
     'جلسة الربط مفتوحة وبانتظار إكمال الخطوة من جوال المنشأة عبر واتساب > الأجهزة المرتبطة.',
   disconnected:
@@ -51,6 +53,7 @@ const STATUS_DESCRIPTION: Record<WhatsAppConnectionStatus, string> = {
 
 const STATUS_BADGE_CLASS: Record<WhatsAppConnectionStatus, string> = {
   connected: 'border-[var(--brand-lime)]/40 bg-[var(--brand-lime)]/15 text-[var(--brand-lime)]',
+  connecting: 'border-primary-foreground/25 bg-primary-foreground/10 text-primary-foreground',
   pending: 'border-amber-200/40 bg-amber-200/10 text-amber-100',
   disconnected: 'border-red-200/40 bg-red-200/10 text-red-100',
 };
@@ -68,8 +71,35 @@ export function ConnectWhatsAppPage() {
   const [requestedPairingCode, setRequestedPairingCode] = useState<string | null>(
     null,
   );
+  const [connectingTimedOut, setConnectingTimedOut] = useState(false);
+  const [preferLinking, setPreferLinking] = useState(false);
+
+  const { data, loading, error, errorMessage } = useRepoQuery(
+    () =>
+      Promise.all([repositories.whatsapp.get(), repositories.settings.get()]).then(
+        ([connection, settings]) => ({ connection, settings }),
+      ),
+    [pollTick],
+  );
+
+  const connection = data?.connection ?? null;
+  const settings = data?.settings ?? null;
+  const serverStatus = connection?.status ?? 'disconnected';
+  const status: WhatsAppConnectionStatus =
+    serverStatus === 'connecting' && preferLinking
+      ? 'pending'
+      : serverStatus === 'disconnected' &&
+          requestedPairingCode &&
+          connection?.status !== 'connected'
+        ? 'pending'
+        : serverStatus;
+  const phoneNumber = connection?.phoneNumber || settings?.whatsappNumber || '';
+
+  const pollingEnabled =
+    Boolean(data) && connection?.status !== 'connected' && !error && !connectingTimedOut;
 
   useEffect(() => {
+    if (!pollingEnabled) return;
     const timer = window.setInterval(() => {
       setPollTick((tick) => tick + 1);
     }, POLL_INTERVAL_MS);
@@ -84,26 +114,19 @@ export function ConnectWhatsAppPage() {
       window.removeEventListener('focus', refreshOnFocus);
       document.removeEventListener('visibilitychange', refreshOnVisible);
     };
-  }, []);
+  }, [pollingEnabled]);
 
-  const { data, loading, error, errorMessage } = useRepoQuery(
-    () =>
-      Promise.all([repositories.whatsapp.get(), repositories.settings.get()]).then(
-        ([connection, settings]) => ({ connection, settings }),
-      ),
-    [pollTick],
-  );
-
-  const connection = data?.connection ?? null;
-  const settings = data?.settings ?? null;
-  const serverStatus = connection?.status ?? 'disconnected';
-  const status: WhatsAppConnectionStatus =
-    serverStatus === 'disconnected' &&
-    requestedPairingCode &&
-    connection?.status !== 'connected'
-      ? 'pending'
-      : serverStatus;
-  const phoneNumber = connection?.phoneNumber || settings?.whatsappNumber || '';
+  useEffect(() => {
+    if (connection?.status !== 'connecting' || preferLinking) {
+      setConnectingTimedOut(false);
+      if (connection?.status !== 'connecting') setPreferLinking(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setConnectingTimedOut(true);
+    }, CONNECTING_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [connection?.status, preferLinking]);
 
   useEffect(() => {
     if (connection?.status === 'connected') {
@@ -205,6 +228,13 @@ export function ConnectWhatsAppPage() {
     setPollTick((tick) => tick + 1);
     invalidate();
     toast('تم تحديث حالة الاتصال.');
+  }
+
+  function handleRetryConnecting() {
+    setConnectingTimedOut(false);
+    setPreferLinking(true);
+    setPollTick((tick) => tick + 1);
+    invalidate();
   }
 
   function handleSimulate(statusToSet: WhatsAppConnectionStatus, message: string) {
@@ -324,7 +354,44 @@ export function ConnectWhatsAppPage() {
             </Alert>
           ) : null}
 
-          {status === 'connected' ? (
+          {status === 'connecting' && connectingTimedOut ? (
+            <Alert
+              variant="destructive"
+              data-testid="whatsapp-connecting-error"
+              className="border-destructive/30 bg-destructive/5 p-4"
+            >
+              <Icon name="warning" size={16} />
+              <AlertTitle>تعذّر إكمال ربط واتساب</AlertTitle>
+              <AlertDescription className="text-current">
+                <p>
+                  انتهت مهلة الربط (120 ثانية) ولم يكتمل اتصال واتساب بعد. أعد المحاولة لعرض
+                  رمز QR من جديد.
+                </p>
+                <div className="mt-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleRetryConnecting}
+                    disabled={busyAction !== null}
+                  >
+                    <Icon name="refresh" size={14} />
+                    إعادة المحاولة
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          ) : status === 'connecting' ? (
+            <section aria-label="جاري ربط واتساب" data-testid="whatsapp-connecting-state">
+              <Card className="gap-4 py-4">
+                <CardContent className="flex flex-col gap-3 px-4">
+                  <LoadingState label="يتم الآن استكمال الربط…" />
+                  <p className="text-center text-[11px] leading-5 text-muted-foreground">
+                    لا تغلق الصفحة. تتحدث حالة الاتصال هنا تلقائياً بعد اكتمال الربط.
+                  </p>
+                </CardContent>
+              </Card>
+            </section>
+          ) : status === 'connected' ? (
             <section aria-label="تعليمات ما بعد الربط">
               <Card className="gap-4 py-4">
                 <CardHeader className="px-4">

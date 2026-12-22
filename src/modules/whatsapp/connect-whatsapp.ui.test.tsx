@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { ApiClient } from '../../data/api/ApiClient';
@@ -369,5 +369,158 @@ describe('Connect WhatsApp page', () => {
     expect((await screen.findAllByText(/ربط واتساب غير متاح حالياً/)).length).toBeGreaterThan(0);
     expect(screen.queryByTestId('pairing-code')).not.toBeInTheDocument();
     expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
+  });
+
+  it('shows the explicit connecting state without QR or disconnected styling', async () => {
+    const baseHandler = defaultApiHandler({
+      whatsapp: {
+        status: 'connecting',
+        phoneNumber: '+966 50 123 4567',
+        connectedAt: null,
+        pairingCode: null,
+        qrPayload: 'https://web.whatsapp.com/#hidden-during-connecting',
+      },
+    });
+    installApiMock((request) => baseHandler(request));
+    const client = new ApiClient({
+      baseUrl: 'https://engine.example',
+      getToken: () => 'test-token',
+    });
+    const repositories = createApiRepositories(client, { role: 'owner' });
+
+    render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
+
+    const badge = await screen.findByTestId('whatsapp-status-badge');
+    expect(badge).toHaveTextContent('قيد الربط');
+    expect(badge.className).not.toMatch(/red/);
+    expect(
+      await screen.findByText('قيد الربط… لحظات ويصير الرقم نشط'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('whatsapp-connecting-state')).toBeInTheDocument();
+    expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'رمز QR للربط' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'تعليمات الربط' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'تعليمات ما بعد الربط' })).not.toBeInTheDocument();
+    expect(screen.queryByText('واتساب غير متصل')).not.toBeInTheDocument();
+    expect(document.querySelector('.whatsapp-disconnected-alert')).toBeNull();
+    expect(screen.queryByText('واتساب مرتبط ويعمل')).not.toBeInTheDocument();
+  });
+
+  it('stops polling once WhatsApp reports connected', async () => {
+    vi.useFakeTimers();
+    const baseHandler = defaultApiHandler();
+    const mock = installApiMock((request) => baseHandler(request));
+    const client = new ApiClient({
+      baseUrl: 'https://engine.example',
+      getToken: () => 'test-token',
+    });
+    const repositories = createApiRepositories(client, { role: 'owner' });
+
+    render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByTestId('whatsapp-status-badge')).toHaveTextContent('متصل');
+    const statusRequests = () =>
+      mock.requests.filter(
+        (request) => request.method === 'GET' && request.path === '/api/whatsapp-link/status',
+      ).length;
+    const before = statusRequests();
+    expect(before).toBeGreaterThan(0);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(statusRequests()).toBe(before);
+  });
+
+  it('shows an honest error after the 120s connecting timeout and returns to QR display on retry', async () => {
+    vi.useFakeTimers();
+    const baseHandler = defaultApiHandler({
+      whatsapp: {
+        status: 'connecting',
+        phoneNumber: '+966 50 123 4567',
+        connectedAt: null,
+        pairingCode: null,
+        qrPayload: null,
+      },
+    });
+    installApiMock((request) => baseHandler(request));
+    const client = new ApiClient({
+      baseUrl: 'https://engine.example',
+      getToken: () => 'test-token',
+    });
+    const repositories = createApiRepositories(client, { role: 'owner' });
+
+    render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByTestId('whatsapp-status-badge')).toHaveTextContent('قيد الربط');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(119_999);
+    });
+    expect(screen.queryByTestId('whatsapp-connecting-error')).not.toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    const connectingError = screen.getByTestId('whatsapp-connecting-error');
+    expect(connectingError).toHaveTextContent('تعذّر إكمال ربط واتساب');
+    expect(connectingError).toHaveTextContent('120');
+    expect(screen.queryByTestId('whatsapp-connecting-state')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.queryByTestId('whatsapp-connecting-error')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'رمز QR للربط' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إنشاء رمز QR' })).toBeInTheDocument();
+    expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
+  });
+
+  it('shows an honest error with retry returning to QR display when status fails while connecting', async () => {
+    let failing = false;
+    let currentStatus: 'connecting' | 'disconnected' = 'connecting';
+    const baseHandler = defaultApiHandler();
+    installApiMock((request) => {
+      if (request.method === 'GET' && request.path === '/api/whatsapp-link/status') {
+        if (failing) return { status: 502, body: { error: 'bad_gateway' } };
+        return {
+          body: {
+            status: currentStatus,
+            phoneNumber: '+966 50 123 4567',
+            connectedAt: null,
+            pairingCode: null,
+            qrPayload: null,
+          },
+        };
+      }
+      return baseHandler(request);
+    });
+    const client = new ApiClient({
+      baseUrl: 'https://engine.example',
+      getToken: () => 'test-token',
+    });
+    const repositories = createApiRepositories(client, { role: 'owner' });
+
+    render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
+    expect(await screen.findByTestId('whatsapp-connecting-state')).toBeInTheDocument();
+
+    failing = true;
+    fireEvent.click(screen.getByRole('button', { name: 'تحديث الحالة' }));
+    expect(await screen.findByText(/صار خطأ في محرك صاحي للشقق/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    expect(screen.queryByTestId('whatsapp-connecting-state')).not.toBeInTheDocument();
+    expect(screen.queryByText('واتساب غير متصل')).not.toBeInTheDocument();
+
+    failing = false;
+    currentStatus = 'disconnected';
+    fireEvent.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByRole('region', { name: 'رمز QR للربط' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إنشاء رمز QR' })).toBeInTheDocument();
+    expect(screen.queryByTestId('whatsapp-connecting-state')).not.toBeInTheDocument();
   });
 });
