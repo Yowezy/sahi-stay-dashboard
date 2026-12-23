@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  coordinatePinUrl,
   containsLink,
+  isValidCoordinatePair,
+  isValidIban,
+  normalizeIban,
+  samePhoneNumber,
   isValidGoogleMapsUrl,
   isValidLocationUrl,
   isValidPhoneNumber,
@@ -40,5 +45,38 @@ describe('shared validation', () => {
     expect(containsLink('رابط https://example.com')).toBe(true);
     expect(containsLink('www.example.com')).toBe(true);
     expect(containsLink('تحويل بنكي عادي')).toBe(false);
+  });
+
+  it('validates IBAN values and normalizes spaces/dashes/case', () => {
+    expect(normalizeIban(' sa00 0000 0000 0000 0000 0000 ')).toBe(
+      'SA0000000000000000000000',
+    );
+    expect(isValidIban('SA0000000000000000000000')).toBe(true);
+    expect(isValidIban('SA00 0000 0000 0000 0000 0000')).toBe(true);
+    expect(isValidIban('NOT-AN-IBAN')).toBe(false);
+    expect(isValidIban('')).toBe(false);
+  });
+
+  it('validates coordinate pairs and only emits pin links for complete in-range pairs', () => {
+    expect(isValidCoordinatePair(12.3456, 45.6789)).toBe(true);
+    expect(isValidCoordinatePair(-90, -180)).toBe(true);
+    expect(isValidCoordinatePair(90, 180)).toBe(true);
+    expect(isValidCoordinatePair(91, 45)).toBe(false);
+    expect(isValidCoordinatePair(12, 181)).toBe(false);
+    expect(isValidCoordinatePair(null, 45)).toBe(false);
+    expect(isValidCoordinatePair(Number.NaN, 45)).toBe(false);
+    expect(coordinatePinUrl(12.3456, 45.6789)).toBe(
+      'https://maps.google.com/?q=12.3456,45.6789',
+    );
+    expect(coordinatePinUrl(null, null)).toBeNull();
+    expect(coordinatePinUrl(12, null)).toBeNull();
+    expect(coordinatePinUrl(91, 45)).toBeNull();
+  });
+
+  it('compares Saudi and international formatting variants of the same alert number', () => {
+    expect(samePhoneNumber('0500000001', '+966 50 000 0001')).toBe(true);
+    expect(samePhoneNumber('0500000001', '+966500000001')).toBe(true);
+    expect(samePhoneNumber('0500000001', '0500000002')).toBe(false);
+    expect(samePhoneNumber('', '')).toBe(false);
   });
 });

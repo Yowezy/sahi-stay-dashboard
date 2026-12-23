@@ -3,8 +3,10 @@ import type { SettingsRepository } from '../repositories/SettingsRepository';
 import type { StaySettings, StaySettingsUpdate } from '../types';
 import {
   isValidGoogleMapsUrl,
+  isValidIban,
   isValidPhoneNumber,
   isValidTimeOfDay,
+  normalizeIban,
 } from '../../shared/validation';
 import type { LocalDatabase } from './LocalDatabase';
 
@@ -32,6 +34,16 @@ export class LocalSettingsRepository implements SettingsRepository {
     if (supportPhone && !isValidPhoneNumber(supportPhone)) {
       throw new ApiError(400, 'invalid_phone');
     }
+    const ownerAlertNumber = input.ownerAlertNumber.trim();
+    if (ownerAlertNumber && !isValidPhoneNumber(ownerAlertNumber)) {
+      throw new ApiError(400, 'invalid_phone');
+    }
+    const bankName = input.bankName.trim();
+    if (bankName.length > 120) throw new ApiError(400, 'invalid_bank_name');
+    const accountName = input.accountName.trim();
+    if (accountName.length > 120) throw new ApiError(400, 'invalid_account_name');
+    const iban = normalizeIban(input.iban);
+    if (iban && !isValidIban(iban)) throw new ApiError(400, 'invalid_iban');
 
     return this.db.mutate((draft) => {
       const current = draft.settings;
@@ -44,9 +56,14 @@ export class LocalSettingsRepository implements SettingsRepository {
         location: input.location.trim(),
         mapsUrl,
         supportPhone,
+        ownerAlertNumber,
+        alertPhoneConfigured: ownerAlertNumber.length > 0,
         checkInTime: input.checkInTime,
         checkOutTime: input.checkOutTime,
         paymentInstructions: input.paymentInstructions.trim(),
+        bankName,
+        accountName,
+        iban,
         staffHandoffEnabled: input.staffHandoffEnabled === true,
       };
       return draft.settings;

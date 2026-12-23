@@ -1,0 +1,275 @@
+import { describe, expect, it } from 'vitest';
+import {
+  toApiCreateBookingBody,
+  mapApiApartment,
+  mapApiBooking,
+  mapApiStay,
+  mapApiSubscription,
+  mapApiWhatsAppConnection,
+  toApiApartmentBody,
+} from './mappers';
+import type {
+  ApiApartment,
+  ApiBooking,
+  ApiStay,
+  ApiSubscription,
+  ApiWhatsAppConnection,
+} from './types';
+
+const stayDto: ApiStay = {
+  id: 'stay-1',
+  name: 'صاحي للشقق',
+  city: 'الرياض',
+  description: '',
+  location: 'حي الاختبار',
+  mapsUrl: 'https://maps.google.com/?q=stay',
+  ownerPhone: '+966 50 000 0000',
+  ownerAlertNumber: '0500000001',
+  alertPhoneConfigured: true,
+  supportPhone: '',
+  checkInTime: '15:00',
+  checkOutTime: '12:00',
+  paymentInstructions: 'حوّل المبلغ ثم أرسل الإيصال.',
+  bankName: 'بنك تجريبي',
+  accountName: 'صاحي للشقق',
+  iban: 'SA0000000000000000000000',
+  whatsappStatus: 'connected',
+  whatsappNumber: '+966 50 000 0002',
+  staffHandoffEnabled: false,
+};
+
+const bookingDto: ApiBooking = {
+  id: 'booking-1',
+  stayId: 'stay-1',
+  reference: 'SS-ABC123',
+  guestName: 'ضيف اختبار',
+  guestPhone: '0500000003',
+  apartmentId: 'apt-1',
+  apartmentName: 'شقة اختبار',
+  checkIn: '2026-12-20',
+  checkOut: '2026-12-22',
+  nights: 2,
+  totalSar: 600,
+  status: 'awaiting_payment',
+  paymentStatus: 'unpaid',
+  holdExpiresAt: '2026-12-19T12:00:00.000Z',
+  confirmationDelivery: null,
+  paymentProofUrl: null,
+  source: 'whatsapp',
+  coordinatorId: null,
+  coordinatorName: '',
+  notes: '',
+  createdAt: '2026-12-19T08:00:00.000Z',
+  updatedAt: '2026-12-19T08:00:00.000Z',
+};
+
+const apartmentDto: ApiApartment = {
+  id: 'apt-1',
+  stayId: 'stay-1',
+  name: 'شقة اختبار',
+  city: 'الرياض',
+  district: 'حي الاختبار',
+  locationUrl: 'https://maps.google.com/?q=apt',
+  pricePerNightSar: 300,
+  maxGuests: 4,
+  bedrooms: 2,
+  bathrooms: 2,
+  notes: '',
+  blockedDates: [],
+  latitude: 12.3456,
+  longitude: 45.6789,
+  unitNumber: 'TEST-ONLY-UNIT',
+  buildingOrFloor: 'TEST-ONLY-FLOOR',
+  entryMethod: 'TEST-ONLY-METHOD',
+  accessCode: 'TEST-ONLY-CODE',
+  parkingInstructions: 'TEST-ONLY-PARKING',
+  wifiNetworkName: 'TEST-ONLY-WIFI',
+  wifiPassword: 'TEST-ONLY-PASS',
+  additionalEntryInstructions: 'TEST-ONLY-EXTRA',
+  createdAt: '2026-12-01T08:00:00.000Z',
+};
+
+const whatsappDto: ApiWhatsAppConnection = {
+  status: 'unknown',
+  phoneNumber: '',
+  connectedAt: null,
+  pairingCode: null,
+  qrPayload: null,
+  qrStatus: 'unknown',
+};
+
+describe('frozen engine/dashboard contract fields', () => {
+  it('maps stay alert, payment, and structured transfer fields', () => {
+    expect(mapApiStay(stayDto)).toMatchObject({
+      ownerAlertNumber: '0500000001',
+      alertPhoneConfigured: true,
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'SA0000000000000000000000',
+    });
+    expect(
+      mapApiStay({
+        ...stayDto,
+        ownerAlertNumber: '',
+        ownerPhone: '+966 50 000 0000',
+        alertPhoneConfigured: false,
+      }),
+    ).toMatchObject({
+      ownerAlertNumber: '+966 50 000 0000',
+      alertPhoneConfigured: false,
+    });
+  });
+
+  it('maps booking status, paymentState, hold expiry, and confirmation delivery', () => {
+    const awaiting = mapApiBooking(bookingDto);
+    expect(awaiting).toMatchObject({
+      status: 'awaiting-payment',
+      paymentStatus: 'unpaid',
+      holdExpiresAt: '2026-12-19T12:00:00.000Z',
+      confirmationDelivery: null,
+    });
+    expect(
+      mapApiBooking({
+        ...bookingDto,
+        status: 'expired',
+        paymentStatus: 'unpaid',
+        holdExpiresAt: null,
+      }),
+    ).toMatchObject({ status: 'expired', paymentStatus: 'unpaid', holdExpiresAt: null });
+    expect(
+      mapApiBooking({
+        ...bookingDto,
+        status: 'confirmed',
+        paymentStatus: 'paid',
+        holdExpiresAt: null,
+        confirmationDelivery: 'sent',
+      }),
+    ).toMatchObject({
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      holdExpiresAt: null,
+      confirmationDelivery: 'sent',
+    });
+    expect(
+      mapApiBooking({
+        ...bookingDto,
+        status: 'cancelled',
+        paymentStatus: 'unpaid',
+        holdExpiresAt: null,
+        confirmationDelivery: 'pending',
+      }),
+    ).toMatchObject({
+      status: 'cancelled',
+      confirmationDelivery: 'pending',
+    });
+  });
+
+  it('accepts only complete in-range coordinates and never invents a pin', () => {
+    expect(mapApiApartment(apartmentDto)).toMatchObject({
+      latitude: 12.3456,
+      longitude: 45.6789,
+    });
+    for (const [latitude, longitude] of [
+      [null, null],
+      [12.3456, null],
+      [null, 45.6789],
+      [91, 45.6789],
+      [12.3456, 181],
+      [Number.NaN, 45.6789],
+    ] as Array<[number | null, number | null]>) {
+      expect(mapApiApartment({ ...apartmentDto, latitude, longitude })).toMatchObject({
+        latitude: null,
+        longitude: null,
+      });
+    }
+    const writeBody = toApiApartmentBody({
+      ...mapApiApartment(apartmentDto),
+      name: apartmentDto.name,
+      city: apartmentDto.city,
+      district: apartmentDto.district,
+      locationUrl: apartmentDto.locationUrl,
+      pricePerNightSar: apartmentDto.pricePerNightSar,
+      maxGuests: apartmentDto.maxGuests,
+      bedrooms: apartmentDto.bedrooms,
+      bathrooms: apartmentDto.bathrooms,
+      notes: apartmentDto.notes,
+      blockedDates: apartmentDto.blockedDates,
+    });
+    expect(writeBody).toMatchObject({ latitude: 12.3456, longitude: 45.6789 });
+  });
+
+  it('preserves unknown QR state and never maps it to disconnected', () => {
+    expect(mapApiWhatsAppConnection(whatsappDto)).toMatchObject({
+      status: 'unknown',
+      qrStatus: 'unknown',
+    });
+    expect(
+      mapApiWhatsAppConnection({
+        ...whatsappDto,
+        status: 'disconnected',
+        qrStatus: 'unknown',
+      }),
+    ).toMatchObject({ status: 'disconnected', qrStatus: 'unknown' });
+    expect(
+      mapApiWhatsAppConnection({
+        ...whatsappDto,
+        status: 'pending',
+        qrStatus: 'preparing',
+      }),
+    ).toMatchObject({ status: 'pending', qrStatus: 'preparing' });
+    expect(
+      mapApiWhatsAppConnection({
+        ...whatsappDto,
+        status: 'pending',
+        qrStatus: 'waiting',
+      }),
+    ).toMatchObject({ status: 'pending', qrStatus: 'waiting' });
+    expect(
+      mapApiWhatsAppConnection({
+        ...whatsappDto,
+        status: 'mystery' as unknown as ApiWhatsAppConnection['status'],
+        qrStatus: undefined,
+      }),
+    ).toMatchObject({ status: 'unknown', qrStatus: 'unknown' });
+  });
+
+  it('sends explicit manual confirmed status while keeping awaiting-payment default optional', () => {
+    const base = {
+      guestName: ' ضيف اختبار ',
+      guestPhone: ' 0500000003 ',
+      apartmentId: 'apt-1',
+      checkIn: '2026-12-20',
+      checkOut: '2026-12-22',
+      source: 'manual' as const,
+    };
+    expect(toApiCreateBookingBody({ ...base, status: 'confirmed' })).toMatchObject({
+      status: 'confirmed',
+      guestName: 'ضيف اختبار',
+    });
+    expect(toApiCreateBookingBody({ ...base, status: 'awaiting-payment' })).toMatchObject({
+      status: 'awaiting-payment',
+    });
+    expect(toApiCreateBookingBody(base)).not.toHaveProperty('status');
+  });
+
+  it('does not invent Stay subscription pricing when the engine leaves it undecided', () => {
+    const undecided: ApiSubscription = {
+      stayId: 'stay-1',
+      status: 'active',
+      planSar: 0,
+      trialEndsAt: null,
+      priceLockedUntil: null,
+      upfrontSar: 0,
+    };
+    expect(mapApiSubscription(undecided)).toMatchObject({
+      monthlyPriceSar: null,
+      lockedMonths: null,
+      upfrontMonths: null,
+      upfrontTotalSar: null,
+      setupFeeWaived: null,
+    });
+    expect(
+      mapApiSubscription({ ...undecided, planSar: 321, upfrontSar: 654 }),
+    ).toMatchObject({ monthlyPriceSar: 321, upfrontTotalSar: 654, lockedMonths: null });
+  });
+});

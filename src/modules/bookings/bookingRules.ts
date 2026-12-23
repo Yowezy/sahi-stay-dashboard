@@ -6,6 +6,7 @@ import { isValidPhoneNumber } from '../../shared/validation';
 
 export interface BookingDraft {
   guestName: string;
+  status: 'awaiting-payment' | 'confirmed';
   guestPhone: string;
   apartmentId: string;
   checkIn: string;
@@ -19,6 +20,7 @@ export type BookingErrors = Partial<Record<keyof BookingDraft | 'form', string>>
 export function createEmptyBookingDraft(apartmentId = ''): BookingDraft {
   return {
     guestName: '',
+    status: 'awaiting-payment',
     guestPhone: '',
     apartmentId,
     checkIn: '',
@@ -141,6 +143,7 @@ export function bookingErrorList(errors: BookingErrors): string[] {
     'guestName',
     'guestPhone',
     'apartmentId',
+    'status',
     'checkIn',
     'checkOut',
     'notes',

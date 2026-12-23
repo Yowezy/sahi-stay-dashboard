@@ -97,6 +97,33 @@ export function toArabicErrorMessage(error: unknown): string {
   if (error.code === 'invalid_body') {
     return 'بيانات الطلب غير صحيحة. تأكد من الحقول وحاول مرة ثانية.';
   }
+  if (error.code === 'invalid_coordinates') {
+    return 'إحداثيات الموقع غير صحيحة. أدخل خط العرض وخط الطول معاً ضمن النطاق الصحيح.';
+  }
+  if (error.code === 'invalid_bank_name') {
+    return 'اسم البنك غير صحيح. تأكد من طوله (الحد 120 حرفاً).';
+  }
+  if (error.code === 'invalid_account_name') {
+    return 'اسم الحساب غير صحيح. تأكد من طوله (الحد 120 حرفاً).';
+  }
+  if (error.code === 'invalid_iban') {
+    return 'رقم الآيبان غير صحيح. تأكد من الصيغة الدولية.';
+  }
+  if (error.code === 'hold_expired') {
+    return 'انتهت مدة تثبيت الحجز المؤقت. اطلب من الضيف اختيار تاريخ من جديد.';
+  }
+  if (error.code === 'not_confirmed') {
+    return 'إعادة إرسال التأكيد متاحة للحجوزات المؤكدة فقط.';
+  }
+  if (error.code === 'not_confirmable') {
+    return 'لا يمكن تأكيد هذا الحجز في حالته الحالية.';
+  }
+  if (error.code === 'not_cancellable') {
+    return 'لا يمكن إلغاء هذا الحجز في حالته الحالية.';
+  }
+  if (error.code === 'invalid_booking') {
+    return 'بيانات الحجز غير صحيحة. تحقق من الحقول وحاول مرة أخرى.';
+  }
   if (error.code === 'invalid_unit_number') {
     return 'رقم الوحدة غير صحيح. تأكد من نوعه وألا يتجاوز 30 حرفاً.';
   }

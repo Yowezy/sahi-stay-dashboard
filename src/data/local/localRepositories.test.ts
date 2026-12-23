@@ -10,6 +10,7 @@ import {
 } from '../errors';
 import { toArabicErrorMessage } from '../api/errors';
 import { MemoryStorage } from '../../test/memoryStorage';
+import { createSeedData } from '../seed';
 
 const TODAY = '2026-12-19';
 const NOW = new Date('2026-12-19T07:00:00.000Z');
@@ -32,6 +33,8 @@ function apartmentInput(overrides: Partial<Parameters<ReturnType<typeof createLo
     bedrooms: 1,
     bathrooms: 1,
     notes: '',
+    latitude: null,
+    longitude: null,
     blockedDates: [],
     unitNumber: '',
     buildingOrFloor: '',
@@ -72,11 +75,12 @@ describe('local repositories', () => {
     expect(settings.stayName).toBe('صاحي للشقق');
     expect(settings.staffHandoffEnabled).toBe(false);
     expect(subscription).toMatchObject({
-      planName: 'الباقة التأسيسية',
-      monthlyPriceSar: 249,
-      lockedMonths: 12,
-      upfrontMonths: 3,
-      upfrontTotalSar: 747,
+      planName: 'اشتراك Stay',
+      monthlyPriceSar: null,
+      lockedMonths: null,
+      upfrontMonths: null,
+      upfrontTotalSar: null,
+      setupFeeWaived: null,
       status: 'active',
     });
     expect(whatsapp.status).toBe('connected');
@@ -87,6 +91,7 @@ describe('local repositories', () => {
       editSettings: true,
       updateBookingStatus: true,
       manageWhatsApp: true,
+      manageWhatsAppLinking: true,
     });
   });
 
@@ -359,16 +364,22 @@ describe('local repositories', () => {
       location: 'حي الملقا',
       mapsUrl: 'https://maps.app.goo.gl/new-location',
       supportPhone: '0550000000',
+      ownerAlertNumber: '0500000009',
       checkInTime: '16:00',
       checkOutTime: '11:00',
       paymentInstructions: 'حوّل المبلغ ثم أرسل الإيصال.',
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'SA 0000-0000 0000 0000 0000 00',
       staffHandoffEnabled: true,
     });
     expect(updated.stayName).toBe('صاحي للشقق الرياض');
     expect(updated.checkInTime).toBe('16:00');
     expect(updated.checkOutTime).toBe('11:00');
     expect(updated.staffHandoffEnabled).toBe(true);
-    expect(updated.ownerAlertNumber).toBe(before.ownerAlertNumber);
+    expect(updated.ownerAlertNumber).toBe('0500000009');
+    expect(updated.alertPhoneConfigured).toBe(true);
+    expect(updated.iban).toBe('SA0000000000000000000000');
     expect(updated.whatsappNumber).toBe(before.whatsappNumber);
     expect(updated.whatsappStatus).toBe(before.whatsappStatus);
 
@@ -380,9 +391,13 @@ describe('local repositories', () => {
         location: 'حي الملقا',
         mapsUrl: '',
         supportPhone: '',
+        ownerAlertNumber: '',
         checkInTime: '16:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
+        bankName: '',
+        accountName: '',
+        iban: '',
         staffHandoffEnabled: false,
       }),
     ).rejects.toMatchObject({ code: 'maps_url_required' });
@@ -394,9 +409,13 @@ describe('local repositories', () => {
         location: 'حي الملقا',
         mapsUrl: 'https://example.com/maps',
         supportPhone: '',
+        ownerAlertNumber: '',
         checkInTime: '16:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
+        bankName: '',
+        accountName: '',
+        iban: '',
         staffHandoffEnabled: false,
       }),
     ).rejects.toMatchObject({ code: 'invalid_maps_url' });
@@ -408,9 +427,13 @@ describe('local repositories', () => {
         location: 'حي الملقا',
         mapsUrl: 'https://maps.google.com/?q=stay',
         supportPhone: '',
+        ownerAlertNumber: '',
         checkInTime: '25:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
+        bankName: '',
+        accountName: '',
+        iban: '',
         staffHandoffEnabled: false,
       }),
     ).rejects.toMatchObject({ code: 'invalid_time' });
@@ -422,9 +445,13 @@ describe('local repositories', () => {
         location: 'حي الملقا',
         mapsUrl: 'https://maps.google.com/?q=stay',
         supportPhone: 'abc',
+        ownerAlertNumber: '',
         checkInTime: '16:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
+        bankName: '',
+        accountName: '',
+        iban: '',
         staffHandoffEnabled: false,
       }),
     ).rejects.toMatchObject({ code: 'invalid_phone' });
@@ -486,9 +513,12 @@ describe('local repositories', () => {
     await expect(
       repositories.botMessages.update('greeting', 'هلا في {{اسم_المدينة}}'),
     ).rejects.toMatchObject({ code: 'unknown_variable' });
-    await expect(repositories.botMessages.update('greeting', 'هلا بك')).rejects.toMatchObject({
-      code: 'required_variable_missing',
-    });
+    await expect(
+      repositories.botMessages.update('booking_received', 'نص بدون متغير الحجز'),
+    ).rejects.toMatchObject({ code: 'required_variable_missing' });
+    await expect(
+      repositories.botMessages.update('payment_reminder', 'حجز {{رقم_الحجز}} بدون بيانات تحويل'),
+    ).rejects.toMatchObject({ code: 'required_variable_missing' });
     await expect(
       repositories.botMessages.update('greeting', 'هلا في {{اسم_الضيف}} https://x.com'),
     ).rejects.toMatchObject({ code: 'links_not_allowed' });
@@ -514,6 +544,164 @@ describe('local repositories', () => {
       updatedAt: null,
     });
     expect(reset?.template).toBe(reset?.defaultTemplate);
+  });
+
+  it('persists coordinates and rejects invalid coordinate pairs', async () => {
+    const { repositories, storage } = setup();
+    const created = await repositories.apartments.create(
+      apartmentInput({ name: 'شقة الإحداثيات', latitude: 12.3456, longitude: 45.6789 }),
+    );
+    expect(created).toMatchObject({ latitude: 12.3456, longitude: 45.6789 });
+    const reloaded = createLocalRepositories({ storage, today: TODAY, now: () => NOW });
+    expect((await reloaded.apartments.list()).find((item) => item.id === created.id)).toMatchObject({
+      latitude: 12.3456,
+      longitude: 45.6789,
+    });
+    await expect(
+      repositories.apartments.create(apartmentInput({ name: 'شقة غلط', latitude: 91, longitude: 45 })),
+    ).rejects.toMatchObject({ code: 'invalid_coordinates' });
+    await expect(
+      repositories.apartments.create(apartmentInput({ name: 'شقة ناقصة', latitude: 12, longitude: null })),
+    ).rejects.toMatchObject({ code: 'invalid_coordinates' });
+  });
+
+  it('persists owner alert and structured transfer fields across reload with validation', async () => {
+    const storage = new MemoryStorage();
+    const { repositories } = setup(storage);
+    const updated = await repositories.settings.update({
+      stayName: 'صاحي للشقق',
+      city: 'الرياض',
+      description: '',
+      location: 'حي الاختبار',
+      mapsUrl: 'https://maps.google.com/?q=stay',
+      supportPhone: '',
+      ownerAlertNumber: ' 0500000009 ',
+      checkInTime: '15:00',
+      checkOutTime: '12:00',
+      paymentInstructions: '',
+      bankName: ' بنك تجريبي ',
+      accountName: ' صاحي للشقق ',
+      iban: ' sa00 0000 0000 0000 0000 0000 ',
+      staffHandoffEnabled: false,
+    });
+    expect(updated).toMatchObject({
+      ownerAlertNumber: '0500000009',
+      alertPhoneConfigured: true,
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'SA0000000000000000000000',
+    });
+    const reloaded = createLocalRepositories({ storage, today: TODAY, now: () => NOW });
+    expect(await reloaded.settings.get()).toMatchObject({
+      ownerAlertNumber: '0500000009',
+      alertPhoneConfigured: true,
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'SA0000000000000000000000',
+    });
+    await expect(
+      repositories.settings.update({
+        ...updated,
+        ownerAlertNumber: '12',
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_phone' });
+    await expect(
+      repositories.settings.update({ ...updated, iban: 'NOT-AN-IBAN' }),
+    ).rejects.toMatchObject({ code: 'invalid_iban' });
+    await expect(
+      repositories.settings.update({ ...updated, bankName: 'ب'.repeat(121) }),
+    ).rejects.toMatchObject({ code: 'invalid_bank_name' });
+  });
+
+  it('supports manual confirmed and awaiting-payment fields plus resend delivery state', async () => {
+    const { repositories } = setup();
+    const apartment = await repositories.apartments.create(
+      apartmentInput({ name: 'شقة الحالات' }),
+    );
+    const confirmed = await repositories.bookings.create({
+      guestName: 'ضيف مؤكد',
+      guestPhone: '0500000010',
+      apartmentId: apartment.id,
+      checkIn: '2026-12-20',
+      checkOut: '2026-12-22',
+      source: 'manual',
+      status: 'confirmed',
+    });
+    expect(confirmed).toMatchObject({
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      holdExpiresAt: null,
+      confirmationDelivery: 'sent',
+    });
+    const awaiting = await repositories.bookings.create({
+      guestName: 'ضيف انتظار',
+      guestPhone: '0500000011',
+      apartmentId: apartment.id,
+      checkIn: '2026-12-22',
+      checkOut: '2026-12-24',
+      source: 'manual',
+    });
+    expect(awaiting.status).toBe('awaiting-payment');
+    expect(awaiting.paymentStatus).toBe('unpaid');
+    expect(awaiting.holdExpiresAt).toBe('2026-12-19T09:00:00.000Z');
+    expect(awaiting.confirmationDelivery).toBeNull();
+    expect((await repositories.bookings.resendConfirmation(confirmed.id)).confirmationDelivery).toBe(
+      'sent',
+    );
+    await expect(repositories.bookings.resendConfirmation(awaiting.id)).rejects.toMatchObject({
+      code: 'not_confirmed',
+    });
+    expect((await repositories.bookings.confirm(awaiting.id))).toMatchObject({
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      holdExpiresAt: null,
+      confirmationDelivery: 'sent',
+    });
+  });
+
+  it('migrates stored bot templates, preserving valid owner text and resetting invalid overrides', async () => {
+    const storage = new MemoryStorage();
+    const seed = createSeedData(TODAY);
+    seed.botMessages = seed.botMessages.map((message) => {
+      if (message.key === 'greeting') {
+        return {
+          ...message,
+          template: 'هلا في {{اسم_الضيف}}',
+          isModified: true,
+          updatedBy: 'owner',
+          updatedAt: NOW.toISOString(),
+        };
+      }
+      if (message.key === 'payment_reminder') {
+        return {
+          ...message,
+          template: 'حجز {{رقم_الحجز}} فقط',
+          isModified: true,
+          updatedBy: 'owner',
+          updatedAt: NOW.toISOString(),
+        };
+      }
+      if (message.key === 'thanks_goodbye') {
+        return { ...message, template: 'نص افتراضي قديم', isModified: false };
+      }
+      return message;
+    });
+    storage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ schemaVersion: 1, seedDate: TODAY, ...seed }),
+    );
+    const repositories = createLocalRepositories({ storage, today: TODAY, now: () => NOW });
+    const messages = await repositories.botMessages.list();
+    const greeting = messages.find((message) => message.key === 'greeting')!;
+    expect(greeting).toMatchObject({ template: 'هلا في {{اسم_الضيف}}', isModified: true });
+    expect(greeting.defaultTemplate).toContain('يا هلا فيك');
+    const payment = messages.find((message) => message.key === 'payment_reminder')!;
+    expect(payment).toMatchObject({ isModified: false, updatedBy: null });
+    expect(payment.template).toBe(payment.defaultTemplate);
+    expect(payment.template).toContain('{{المبلغ_المطلوب}}');
+    const thanks = messages.find((message) => message.key === 'thanks_goodbye')!;
+    expect(thanks.template).toBe(thanks.defaultTemplate);
+    expect(thanks.template).toContain('الله يعافيك');
   });
 
   it('keeps unrelated collections intact when a mutation fails', async () => {

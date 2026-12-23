@@ -3,6 +3,7 @@ import {
   formatBookingRange,
   formatDateAr,
   formatDateRangeAr,
+  formatDateTimeAr,
   formatNights,
   formatNumber,
   formatPricePerNight,
@@ -37,6 +38,13 @@ describe('shared Arabic formatting', () => {
     expect(formatTimeAr('15:00')).toBe('3:00 م');
     expect(formatTimeAr('00:05')).toBe('12:05 ص');
     expect(formatTimeAr('12:30')).toBe('12:30 م');
+  });
+
+  it('formats ISO instants in Asia/Riyadh with Latin digits', () => {
+    expect(formatDateTimeAr('2026-12-19T10:00:00.000Z')).toContain('19 ديسمبر 2026');
+    expect(formatDateTimeAr('2026-12-19T10:00:00.000Z')).toContain('1:00 م');
+    expect(formatDateTimeAr(null)).toBe('');
+    expect(formatDateTimeAr('invalid')).toBe('');
   });
 
   it('uses correct Arabic night plurals with Latin digits', () => {

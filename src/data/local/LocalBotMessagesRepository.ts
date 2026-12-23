@@ -7,7 +7,6 @@ import {
   MAX_BOT_TEMPLATE_LENGTH,
   missingRequiredVariables,
   normalizeVariableName,
-  variableToken,
 } from '../../shared/botMessages';
 import type { LocalDatabase } from './LocalDatabase';
 
@@ -21,15 +20,13 @@ function validateLocalTemplate(message: BotMessage, template: string): void {
 
   const allowed = new Set(message.variables.map(normalizeVariableName));
   for (const name of extractTemplateVariables(template)) {
-    if (!allowed.has(name) && name !== 'رابط_الموقع') {
-      throw new ApiError(400, 'unknown_variable');
-    }
+    if (!allowed.has(name)) throw new ApiError(400, 'unknown_variable');
   }
   if (missingRequiredVariables(template, message.requiredVariables).length > 0) {
     throw new ApiError(400, 'required_variable_missing');
   }
-  const withoutAllowedLinkVariable = template.replaceAll(variableToken('رابط_الموقع'), '');
-  if (/(https?:\/\/|www\.|[a-z0-9-]+\.(?:com|net|org|sa|gl|me)(?:\/|\b))/i.test(withoutAllowedLinkVariable)) {
+  const withoutVars = template.replaceAll(/\{\{[^{}]*\}\}/g, '');
+  if (/(https?:\/\/|www\.)/i.test(withoutVars)) {
     throw new ApiError(400, 'links_not_allowed');
   }
 }

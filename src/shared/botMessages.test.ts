@@ -76,15 +76,46 @@ describe('shared bot message helpers', () => {
 
   it('ships the 11 apartment-rental bot messages with filled Najdi previews', () => {
     expect(BOT_MESSAGE_DEFINITIONS).toHaveLength(11);
+    expect(BOT_MESSAGE_DEFINITIONS.map((item) => item.key)).toEqual([
+      'greeting',
+      'ask_dates',
+      'booking_received',
+      'booking_confirmed',
+      'payment_reminder',
+      'payment_received',
+      'check_in_instructions',
+      'cancelled',
+      'no_availability',
+      'staff_handoff',
+      'thanks_goodbye',
+    ]);
     const allowedVariables = new Set([
       'اسم_الضيف',
+      'اسم_المنشأة',
       'اسم_الشقة',
+      'الشقة',
+      'رقم_الحجز',
       'تاريخ_الوصول',
       'تاريخ_المغادرة',
+      'تاريخ_الدخول',
+      'تاريخ_الخروج',
       'عدد_الليالي',
+      'الليالي',
       'المبلغ_الإجمالي',
-      'رقم_الحجز',
+      'المجموع',
+      'المبلغ_المطلوب',
+      'مبلغ_الدفع',
+      'مهلة_الدفع',
+      'مهلة_تثبيت_الحجز',
+      'بيانات_التحويل',
+      'البنك',
+      'اسم_الحساب',
+      'الآيبان',
+      'تعليمات_الدفع',
+      'تعليمات_بعد_الدفع',
       'رابط_الموقع',
+      'وقت_الدخول',
+      'وقت_الخروج',
     ]);
     const clinicTerms = /طبيب|أطباء|دكتور|عيادة|خدمة|خدمات|حضور|تخصص/;
 
@@ -104,6 +135,13 @@ describe('shared bot message helpers', () => {
       expect(preview).not.toContain('—');
       expect(preview).not.toMatch(/[٠-٩]/);
       expect(preview).not.toMatch(clinicTerms);
+    }
+    const payment = BOT_MESSAGE_DEFINITIONS.find((item) => item.key === 'payment_reminder')!;
+    expect(payment.requiredVariables).toEqual(
+      expect.arrayContaining(['المبلغ_المطلوب', 'مهلة_الدفع', 'بيانات_التحويل']),
+    );
+    for (const required of payment.requiredVariables) {
+      expect(payment.defaultTemplate).toContain(`{{${required}}}`);
     }
   });
 
@@ -137,6 +175,23 @@ describe('shared bot message helpers', () => {
     expect(preview).toContain('3:00 م');
     expect(preview).toContain('12:00 م');
     expect(preview).not.toContain('{{');
+
+    const paymentPreview = renderBotMessagePreview(
+      'المبلغ {{المبلغ_المطلوب}} · المهلة {{مهلة_الدفع}} · {{بيانات_التحويل}}',
+      {
+        totalSar: 840,
+        holdExpiresAt: '2026-12-19T10:00:00.000Z',
+        bankName: 'بنك تجريبي',
+        accountName: 'صاحي للشقق',
+        iban: 'SA0000000000000000000000',
+      },
+    );
+    expect(paymentPreview).toContain('840 ر.س');
+    expect(paymentPreview).toContain('19 ديسمبر 2026');
+    expect(paymentPreview).toContain('البنك: بنك تجريبي');
+    expect(paymentPreview).toContain('اسم الحساب: صاحي للشقق');
+    expect(paymentPreview).toContain('SA0000000000000000000000');
+    expect(paymentPreview).not.toContain('{{');
 
     const fallback = renderBotMessagePreview('ترحيب في {{اسم_المنشأة}} — {{متغير_غير_معروف}}');
     expect(fallback).toContain('صاحي للشقق');

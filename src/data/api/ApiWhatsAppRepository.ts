@@ -5,6 +5,7 @@ import type { ApiClient } from './ApiClient';
 import { ApiError } from './errors';
 import { mapApiWhatsAppConnection } from './mappers';
 import type { ApiWhatsAppConnection } from './types';
+import { assertOwnerWrite } from './writeAccess';
 
 const LINK_STATUS_PATH = '/api/whatsapp-link/status';
 const LINK_QR_PATH = '/api/whatsapp-link/qr';
@@ -28,21 +29,26 @@ function toLinkError(error: unknown): unknown {
 
 export class ApiWhatsAppRepository implements WhatsAppRepository {
   private readonly client: ApiClient;
+  private readonly canWrite: boolean;
 
-  constructor(client: ApiClient) {
+  constructor(client: ApiClient, canWrite = false) {
     this.client = client;
+    this.canWrite = canWrite;
   }
 
   async get(): Promise<WhatsAppConnection> {
     try {
       const dto = await this.client.get<ApiWhatsAppConnection>(LINK_STATUS_PATH);
-      return mapApiWhatsAppConnection(dto);
+      const connection = mapApiWhatsAppConnection(dto);
+      if (this.canWrite) return connection;
+      return { ...connection, qrPayload: null, pairingCode: null };
     } catch (error) {
       throw toLinkError(error);
     }
   }
 
   async requestQr(): Promise<WhatsAppConnection> {
+    assertOwnerWrite(this.canWrite);
     try {
       const dto = await this.client.post<ApiWhatsAppConnection>(LINK_QR_PATH);
       return mapApiWhatsAppConnection(dto);
@@ -52,6 +58,7 @@ export class ApiWhatsAppRepository implements WhatsAppRepository {
   }
 
   async requestPairingCode(phoneNumber: string): Promise<WhatsAppConnection> {
+    assertOwnerWrite(this.canWrite);
     const trimmed = phoneNumber.trim();
     try {
       const dto = await this.client.post<ApiWhatsAppConnection>(LINK_PAIRING_CODE_PATH, {

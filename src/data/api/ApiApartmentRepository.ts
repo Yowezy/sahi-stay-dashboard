@@ -14,9 +14,25 @@ export class ApiApartmentRepository implements ApartmentRepository {
     this.canWrite = canWrite;
   }
 
+  private mapWithRole(dto: ApiApartment): Apartment {
+    const apartment = mapApiApartment(dto);
+    if (this.canWrite) return apartment;
+    return {
+      ...apartment,
+      unitNumber: '',
+      buildingOrFloor: '',
+      entryMethod: '',
+      accessCode: '',
+      parkingInstructions: '',
+      wifiNetworkName: '',
+      wifiPassword: '',
+      additionalEntryInstructions: '',
+    };
+  }
+
   async list(): Promise<Apartment[]> {
     const dtos = await this.client.get<ApiApartment[]>('/api/apartments');
-    return (Array.isArray(dtos) ? dtos : []).map(mapApiApartment);
+    return (Array.isArray(dtos) ? dtos : []).map((dto) => this.mapWithRole(dto));
   }
 
   async create(input: ApartmentInput): Promise<Apartment> {
@@ -25,7 +41,7 @@ export class ApiApartmentRepository implements ApartmentRepository {
       '/api/apartments',
       toApiApartmentBody(input),
     );
-    return mapApiApartment(dto);
+    return this.mapWithRole(dto);
   }
 
   async update(id: string, input: ApartmentInput): Promise<Apartment> {
@@ -34,7 +50,7 @@ export class ApiApartmentRepository implements ApartmentRepository {
       `/api/apartments/${encodeURIComponent(id)}`,
       toApiApartmentBody(input),
     );
-    return mapApiApartment(dto);
+    return this.mapWithRole(dto);
   }
 
   async delete(id: string): Promise<void> {

@@ -3,19 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/renderApp';
 
 describe('Account page', () => {
-  it('shows the display-only founding plan and account session state', async () => {
+  it('shows neutral subscription pricing until the engine provides decided values', async () => {
     renderApp('/account');
     await screen.findByRole('heading', { name: 'الحساب', level: 1 });
 
-    const plan = await screen.findByRole('region', { name: 'الباقة التأسيسية' });
-    expect(within(plan).getByText('الباقة التأسيسية')).toBeInTheDocument();
-    expect(within(plan).getByText(/أول 10 منشآت/)).toBeInTheDocument();
-    expect(within(plan).getByText('249')).toBeInTheDocument();
-    expect(within(plan).getByText(/747/)).toBeInTheDocument();
+    const plan = await screen.findByRole('region', { name: 'تفاصيل الاشتراك' });
+    expect(within(plan).getByText('اشتراك Stay')).toBeInTheDocument();
+    expect(within(plan).getByText('السعر غير محدد')).toBeInTheDocument();
     expect(within(plan).getByText('نشطة')).toBeInTheDocument();
-    expect(within(plan).getByText(/السعر مثبت حتى/)).toHaveTextContent(/19 ديسمبر 2027/);
-    expect(within(plan).getByText(/12 شهراً بسعر ثابت/)).toBeInTheDocument();
-    expect(within(plan).getByText(/ملغاة ضمن العرض التأسيسي/)).toBeInTheDocument();
+    expect(within(plan).getAllByText(/مدة التثبيت غير محددة/).length).toBeGreaterThan(0);
+    expect(within(plan).getAllByText(/غير محددة/).length).toBeGreaterThan(0);
+    expect(within(plan).queryByText('249')).not.toBeInTheDocument();
+    expect(within(plan).queryByText(/747/)).not.toBeInTheDocument();
+    expect(within(plan).queryByText(/أول 10 منشآت/)).not.toBeInTheDocument();
 
     const login = screen.getByRole('region', { name: 'تسجيل الدخول' });
     expect(within(login).getByText(/وضع البيانات التجريبية/)).toBeInTheDocument();

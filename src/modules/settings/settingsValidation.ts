@@ -2,8 +2,10 @@ import type { StaySettings, StaySettingsUpdate } from '../../data/types';
 import {
   containsLink,
   isValidGoogleMapsUrl,
+  isValidIban,
   isValidPhoneNumber,
   isValidTimeOfDay,
+  normalizeIban,
 } from '../../shared/validation';
 
 export const MAPS_URL_REQUIRED_MESSAGE = 'حط رابط خرائط Google صحيح';
@@ -17,6 +19,13 @@ const MAX_CITY_LENGTH = 80;
 const MAX_LOCATION_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 500;
 const MAX_PAYMENT_INSTRUCTIONS_LENGTH = 500;
+const MAX_TRANSFER_FIELD_LENGTH = 120;
+
+export const TRANSFER_FIELD_LABELS: Record<'bankName' | 'accountName' | 'iban', string> = {
+  bankName: 'اسم البنك',
+  accountName: 'اسم الحساب',
+  iban: 'رقم الآيبان (IBAN)',
+};
 
 export function toSettingsDraft(settings: StaySettings): SettingsFormDraft {
   return {
@@ -26,9 +35,13 @@ export function toSettingsDraft(settings: StaySettings): SettingsFormDraft {
     location: settings.location,
     mapsUrl: settings.mapsUrl,
     supportPhone: settings.supportPhone,
+    ownerAlertNumber: settings.ownerAlertNumber,
     checkInTime: settings.checkInTime,
     checkOutTime: settings.checkOutTime,
     paymentInstructions: settings.paymentInstructions,
+    bankName: settings.bankName,
+    accountName: settings.accountName,
+    iban: settings.iban,
     staffHandoffEnabled: settings.staffHandoffEnabled === true,
   };
 }
@@ -74,6 +87,11 @@ export function validateSettingsDraft(draft: SettingsFormDraft): SettingsErrors 
     errors.supportPhone = 'رقم التواصل غير صحيح. تأكد من الرقم.';
   }
 
+  const ownerAlertNumber = draft.ownerAlertNumber.trim();
+  if (ownerAlertNumber && !isValidPhoneNumber(ownerAlertNumber)) {
+    errors.ownerAlertNumber = 'رقم جوال تنبيهات المالك غير صحيح. تأكد من الرقم.';
+  }
+
   const checkInTime = draft.checkInTime.trim();
   if (!checkInTime) errors.checkInTime = 'وقت الدخول مطلوب.';
   else if (!isValidTimeOfDay(checkInTime)) {
@@ -86,8 +104,22 @@ export function validateSettingsDraft(draft: SettingsFormDraft): SettingsErrors 
     errors.checkOutTime = 'وقت الخروج غير صحيح. استخدم صيغة 24 ساعة مثل 12:00.';
   }
 
+  const bankName = draft.bankName.trim();
+  if (bankName.length > MAX_TRANSFER_FIELD_LENGTH) {
+    errors.bankName = `اسم البنك طويل جداً (الحد ${MAX_TRANSFER_FIELD_LENGTH} حرف).`;
+  }
+  const accountName = draft.accountName.trim();
+  if (accountName.length > MAX_TRANSFER_FIELD_LENGTH) {
+    errors.accountName = `اسم الحساب طويل جداً (الحد ${MAX_TRANSFER_FIELD_LENGTH} حرف).`;
+  }
+  const iban = normalizeIban(draft.iban);
+  if (iban && !isValidIban(iban)) {
+    errors.iban = 'رقم الآيبان غير صحيح. تأكد من الصيغة الدولية (مثال: SA...).';
+  }
+  const hasStructuredTransfer = Boolean(bankName || accountName || iban);
+
   const paymentInstructions = draft.paymentInstructions.trim();
-  if (!paymentInstructions) {
+  if (!paymentInstructions && !hasStructuredTransfer) {
     errors.paymentInstructions = 'تعليمات الدفع مطلوبة عشان البوت يرسلها للضيف.';
   } else if (paymentInstructions.length > MAX_PAYMENT_INSTRUCTIONS_LENGTH) {
     errors.paymentInstructions = `تعليمات الدفع طويلة جداً (الحد ${MAX_PAYMENT_INSTRUCTIONS_LENGTH} حرف).`;
@@ -98,6 +130,14 @@ export function validateSettingsDraft(draft: SettingsFormDraft): SettingsErrors 
   return errors;
 }
 
+export function missingTransferFields(
+  fields: Pick<SettingsFormDraft, 'bankName' | 'accountName' | 'iban'>,
+): Array<keyof typeof TRANSFER_FIELD_LABELS> {
+  return (['bankName', 'accountName', 'iban'] as const).filter(
+    (key) => !fields[key].trim(),
+  );
+}
+
 export function settingsErrorList(errors: SettingsErrors): string[] {
   const order: Array<keyof SettingsErrors> = [
     'stayName',
@@ -106,9 +146,13 @@ export function settingsErrorList(errors: SettingsErrors): string[] {
     'mapsUrl',
     'description',
     'supportPhone',
+    'ownerAlertNumber',
     'checkInTime',
     'checkOutTime',
     'paymentInstructions',
+    'bankName',
+    'accountName',
+    'iban',
     'form',
   ];
   const messages: string[] = [];

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAPS_URL_REQUIRED_MESSAGE,
+  missingTransferFields,
   settingsErrorList,
+  toSettingsDraft,
   validateSettingsDraft,
   type SettingsFormDraft,
 } from './settingsValidation';
@@ -14,9 +16,13 @@ function validDraft(): SettingsFormDraft {
     location: 'حي الياسمين، طريق أنس بن مالك',
     mapsUrl: 'https://maps.google.com/?q=sahi-stay',
     supportPhone: '0551234567',
+    ownerAlertNumber: '0500000001',
     checkInTime: '15:00',
     checkOutTime: '12:00',
     paymentInstructions: 'حوّل المبلغ وأرسل صورة الإيصال في واتساب.',
+    bankName: 'بنك تجريبي',
+    accountName: 'صاحي للشقق',
+    iban: 'SA0000000000000000000000',
     staffHandoffEnabled: false,
   };
 }
@@ -34,9 +40,13 @@ describe('settings validation', () => {
       location: '',
       mapsUrl: '',
       supportPhone: '',
+      ownerAlertNumber: '',
       checkInTime: '',
       checkOutTime: '',
       paymentInstructions: '',
+      bankName: '',
+      accountName: '',
+      iban: '',
       staffHandoffEnabled: false,
     });
     expect(errors.stayName).toBeDefined();
@@ -82,5 +92,64 @@ describe('settings validation', () => {
     const message = 'خطأ';
     const list = settingsErrorList({ stayName: message, city: message, form: message });
     expect(list).toEqual([message]);
+  });
+
+  it('validates structured transfer fields, owner alert phone, and IBAN normalization', () => {
+    const invalid = validateSettingsDraft({
+      ...validDraft(),
+      ownerAlertNumber: '12',
+      bankName: 'ب'.repeat(121),
+      accountName: 'ح'.repeat(121),
+      iban: 'NOT-AN-IBAN',
+    });
+    expect(invalid.ownerAlertNumber).toContain('تنبيهات المالك');
+    expect(invalid.bankName).toContain('اسم البنك طويل');
+    expect(invalid.accountName).toContain('اسم الحساب طويل');
+    expect(invalid.iban).toContain('الآيبان');
+
+    const structuredOnly = {
+      ...validDraft(),
+      paymentInstructions: '',
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'sa 0000-0000-0000-0000-0000-00',
+    };
+    expect(validateSettingsDraft(structuredOnly)).toEqual({});
+    expect(
+      validateSettingsDraft({ ...validDraft(), ownerAlertNumber: '' }).ownerAlertNumber,
+    ).toBeUndefined();
+    expect(missingTransferFields(structuredOnly)).toEqual([]);
+    expect(
+      missingTransferFields({ ...structuredOnly, bankName: '', iban: '   ' }),
+    ).toEqual(['bankName', 'iban']);
+  });
+
+  it('prefills all editable settings fields including structured transfer data', () => {
+    const draft = toSettingsDraft({
+      stayId: 'stay-1',
+      stayName: 'صاحي للشقق',
+      city: 'الرياض',
+      description: '',
+      location: 'حي الاختبار',
+      mapsUrl: 'https://maps.google.com/?q=stay',
+      ownerAlertNumber: '0500000001',
+      alertPhoneConfigured: true,
+      supportPhone: '',
+      checkInTime: '15:00',
+      checkOutTime: '12:00',
+      paymentInstructions: 'حوّل المبلغ.',
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'SA0000000000000000000000',
+      whatsappStatus: 'connected',
+      whatsappNumber: '',
+      staffHandoffEnabled: false,
+    });
+    expect(draft).toMatchObject({
+      ownerAlertNumber: '0500000001',
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'SA0000000000000000000000',
+    });
   });
 });

@@ -23,8 +23,14 @@ import {
 } from '../../components/ui/table';
 import { toArabicErrorMessage } from '../../data/api/errors';
 import type { Booking, BookingStatus } from '../../data/types';
-import { BOOKING_SOURCE_LABELS, BOOKING_STATUS_LABELS, BOOKING_STATUS_ORDER } from '../../shared/labels';
-import { formatDateRangeAr, formatNights, formatSar } from '../../shared/format';
+import {
+  BOOKING_SOURCE_LABELS,
+  BOOKING_STATUS_LABELS,
+  BOOKING_STATUS_ORDER,
+  CONFIRMATION_DELIVERY_LABELS,
+  PAYMENT_STATUS_LABELS,
+} from '../../shared/labels';
+import { formatDateRangeAr, formatDateTimeAr, formatNights, formatSar } from '../../shared/format';
 import { cn } from '@/lib/utils';
 
 const BookingFormModal = lazy(() =>
@@ -34,7 +40,10 @@ const BookingFormModal = lazy(() =>
 type StatusFilter = 'all' | BookingStatus;
 type ApartmentFilter = 'all' | string;
 
-function PaymentProofCell({ booking }: { booking: Booking }) {
+function PaymentProofCell({ booking, canView }: { booking: Booking; canView: boolean }) {
+  if (!canView) {
+    return <span className="text-[11px] text-muted-foreground">غير متاح</span>;
+  }
   if (!booking.paymentProofUrl) {
     return <span className="text-[11px] text-muted-foreground">بدون إثبات</span>;
   }
@@ -72,6 +81,10 @@ export function BookingsPage() {
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
+  const [resendingId, setResendingId] = useState<string | null>(null);
+  const [deliveryById, setDeliveryById] = useState<
+    Record<string, Booking['confirmationDelivery']>
+  >({});
 
   const { data, loading, error, errorMessage } = useRepoQuery(
     () =>
@@ -92,6 +105,7 @@ export function BookingsPage() {
       'awaiting-payment': 0,
       confirmed: 0,
       cancelled: 0,
+      expired: 0,
     };
     for (const booking of bookings) byStatus[booking.status] += 1;
     return { total: bookings.length, ...byStatus };
@@ -134,7 +148,13 @@ export function BookingsPage() {
     if (!canWrite || confirmingId) return;
     setConfirmingId(booking.id);
     try {
-      await repositories.bookings.confirm(booking.id);
+      const confirmed = await repositories.bookings.confirm(booking.id);
+      if (confirmed.confirmationDelivery) {
+        setDeliveryById((previous) => ({
+          ...previous,
+          [booking.id]: confirmed.confirmationDelivery,
+        }));
+      }
       toast(`تم تأكيد دفع الحجز ${booking.reference} — الحجز مؤكد الآن.`);
       invalidate();
     } catch (caught) {
@@ -144,8 +164,28 @@ export function BookingsPage() {
     }
   }
 
+  async function handleResend(booking: Booking) {
+    if (!canWrite || resendingId) return;
+    setResendingId(booking.id);
+    try {
+      const resent = await repositories.bookings.resendConfirmation(booking.id);
+      const delivery = resent.confirmationDelivery ?? 'pending';
+      setDeliveryById((previous) => ({ ...previous, [booking.id]: delivery }));
+      toast(
+        delivery === 'sent'
+          ? `تم إعادة إرسال تأكيد الحجز ${booking.reference}.`
+          : `إعادة إرسال تأكيد الحجز ${booking.reference} قيد الإرسال.`,
+      );
+      invalidate();
+    } catch (caught) {
+      toast(toArabicErrorMessage(caught), 'error');
+    } finally {
+      setResendingId(null);
+    }
+  }
+
   function askCancel(booking: Booking) {
-    if (!canWrite || booking.status === 'cancelled') return;
+    if (!canWrite || booking.status === 'cancelled' || booking.status === 'expired') return;
     setCancelError('');
     setCancelTarget(booking);
   }
@@ -191,7 +231,7 @@ export function BookingsPage() {
         <ErrorState onRetry={() => invalidate()} message={errorMessage ?? undefined} />
       ) : (
         <>
-          <section className="stat-grid grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="ملخص الحجوزات">
+          <section className="stat-grid grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="ملخص الحجوزات">
             <Card className="stat-card py-4">
               <CardContent>
                 <span className="card-subtitle block text-[11px] text-muted-foreground">كل الحجوزات</span>
@@ -227,6 +267,16 @@ export function BookingsPage() {
                 </span>
                 <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">
                   {counts.cancelled}
+                </strong>
+              </CardContent>
+            </Card>
+            <Card className="stat-card py-4">
+              <CardContent>
+                <span className="card-subtitle block text-[11px] text-muted-foreground">
+                  {BOOKING_STATUS_LABELS.expired}
+                </span>
+                <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">
+                  {counts.expired}
                 </strong>
               </CardContent>
             </Card>
@@ -377,10 +427,30 @@ export function BookingsPage() {
                           </strong>
                         </TableCell>
                         <TableCell data-label="الحالة">
-                          <StatusBadge status={booking.status} />
+                          <div className="cell-stack flex min-w-0 flex-col items-start gap-1">
+                            <StatusBadge status={booking.status} />
+                            <span className="text-[11px] text-muted-foreground">
+                              الدفع: {PAYMENT_STATUS_LABELS[booking.paymentStatus]}
+                            </span>
+                            {booking.status === 'awaiting-payment' && booking.holdExpiresAt ? (
+                              <span className="text-[11px] text-muted-foreground">
+                                ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}
+                              </span>
+                            ) : null}
+                            {(deliveryById[booking.id] ?? booking.confirmationDelivery) ? (
+                              <span className="text-[11px] text-muted-foreground">
+                                {
+                                  CONFIRMATION_DELIVERY_LABELS[
+                                    (deliveryById[booking.id] ??
+                                      booking.confirmationDelivery)!
+                                  ]
+                                }
+                              </span>
+                            ) : null}
+                          </div>
                         </TableCell>
                         <TableCell data-label="إثبات الدفع">
-                          <PaymentProofCell booking={booking} />
+                          <PaymentProofCell booking={booking} canView={canWrite} />
                         </TableCell>
                         <TableCell data-label="الإجراءات">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -397,7 +467,24 @@ export function BookingsPage() {
                                 {confirmingId === booking.id ? 'جاري التأكيد…' : 'تأكيد'}
                               </Button>
                             ) : null}
-                            {booking.status !== 'cancelled' && canWrite ? (
+                            {booking.status === 'confirmed' && canWrite ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleResend(booking)}
+                                disabled={resendingId === booking.id}
+                                aria-label={`إعادة إرسال تأكيد الحجز ${booking.reference}`}
+                              >
+                                <Icon name="refresh" size={14} />
+                                {resendingId === booking.id
+                                  ? 'جاري الإرسال…'
+                                  : 'إعادة إرسال التأكيد'}
+                              </Button>
+                            ) : null}
+                            {booking.status !== 'cancelled' &&
+                            booking.status !== 'expired' &&
+                            canWrite ? (
                               <Button
                                 type="button"
                                 variant="outline"

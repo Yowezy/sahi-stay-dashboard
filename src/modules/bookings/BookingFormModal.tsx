@@ -33,6 +33,7 @@ const FIELD_ORDER: Array<keyof BookingDraft> = [
   'guestName',
   'guestPhone',
   'apartmentId',
+  'status',
   'checkIn',
   'checkOut',
   'coordinatorId',
@@ -108,9 +109,13 @@ export function BookingFormModal({
         coordinatorId: draft.coordinatorId || null,
         notes: draft.notes.trim(),
         source: 'manual',
-        status: 'awaiting-payment',
+        status: draft.status,
       });
-      toast(`تم إنشاء الحجز ${created.reference} بانتظار تأكيد الدفع.`);
+      toast(
+        created.status === 'confirmed'
+          ? `تم إنشاء الحجز ${created.reference} مؤكداً.`
+          : `تم إنشاء الحجز ${created.reference} بانتظار تأكيد الدفع.`,
+      );
       invalidate();
       onCreated?.(created);
       onClose();
@@ -209,6 +214,35 @@ export function BookingFormModal({
                 {item.name} — {formatSar(item.pricePerNightSar)} / ليلة
               </NativeSelectOption>
             ))}
+          </NativeSelect>
+        </FormField>
+
+        <FormField
+          id="booking-status"
+          label="حالة الحجز عند الإنشاء"
+          error={errors.status}
+          hint="الافتراضي بانتظار الدفع. اختر «مؤكد فوراً» فقط عند استلام الدفع يدوياً."
+          className="sm:col-span-2"
+        >
+          <NativeSelect
+            id="booking-status"
+            className="w-full"
+            value={draft.status}
+            disabled={saving}
+            onChange={(event) =>
+              updateField(
+                'status',
+                event.target.value === 'confirmed' ? 'confirmed' : 'awaiting-payment',
+              )
+            }
+            aria-invalid={errors.status ? true : undefined}
+          >
+            <NativeSelectOption value="awaiting-payment">
+              بانتظار الدفع (افتراضي)
+            </NativeSelectOption>
+            <NativeSelectOption value="confirmed">
+              مؤكد فوراً — دفع يدوي
+            </NativeSelectOption>
           </NativeSelect>
         </FormField>
 

@@ -28,6 +28,7 @@ function pendingQrConnection(draft: DatabaseSnapshot): WhatsAppConnection {
     connectedAt: null,
     pairingCode: null,
     qrPayload: qrPayload(),
+    qrStatus: 'waiting',
   };
   draft.whatsapp = next;
   draft.settings = { ...draft.settings, whatsappStatus: 'pending' };
@@ -61,6 +62,7 @@ export class LocalWhatsAppRepository implements WhatsAppRepository {
         connectedAt: null,
         pairingCode: pairingCode(),
         qrPayload: null,
+        qrStatus: 'waiting',
       };
       draft.whatsapp = next;
       draft.settings = { ...draft.settings, whatsappStatus: 'pending' };
@@ -77,6 +79,7 @@ export class LocalWhatsAppRepository implements WhatsAppRepository {
           connectedAt: this.db.nowIso(),
           pairingCode: null,
           qrPayload: null,
+          qrStatus: 'connected',
         };
         draft.whatsapp = next;
         draft.settings = { ...draft.settings, whatsappStatus: 'connected' };
@@ -85,12 +88,26 @@ export class LocalWhatsAppRepository implements WhatsAppRepository {
       if (status === 'pending') {
         return pendingQrConnection(draft);
       }
+      if (status === 'unknown') {
+        const next: WhatsAppConnection = {
+          status: 'unknown',
+          phoneNumber: draft.settings.whatsappNumber,
+          connectedAt: null,
+          pairingCode: null,
+          qrPayload: null,
+          qrStatus: 'unknown',
+        };
+        draft.whatsapp = next;
+        draft.settings = { ...draft.settings, whatsappStatus: 'unknown' };
+        return next;
+      }
       const next: WhatsAppConnection = {
         status: 'disconnected',
         phoneNumber: draft.settings.whatsappNumber,
         connectedAt: null,
         pairingCode: null,
         qrPayload: null,
+        qrStatus: 'disconnected',
       };
       draft.whatsapp = next;
       draft.settings = { ...draft.settings, whatsappStatus: 'disconnected' };

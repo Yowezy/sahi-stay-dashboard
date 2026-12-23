@@ -66,7 +66,7 @@ export function AccountPage() {
       <PageHeader
         eyebrow="الحساب والباقة"
         title="الحساب"
-        description="بيانات الحساب والباقة التأسيسية. العرض للاطلاع فقط، والدفع يتم خارج المنصة."
+        description="بيانات الحساب والاشتراك. العرض للاطلاع فقط، والدفع يتم خارج المنصة."
       />
 
       {loading && !subscription ? (
@@ -101,7 +101,7 @@ export function AccountPage() {
             </Card>
           </section>
 
-          <section aria-label="الباقة التأسيسية">
+          <section aria-label="تفاصيل الاشتراك">
             <Card className="sub-hero gap-5 border-0 bg-primary py-5 text-primary-foreground ring-0 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3 px-4 sm:px-0">
                 <div className="min-w-0">
@@ -110,7 +110,7 @@ export function AccountPage() {
                       className="size-2 shrink-0 bg-[var(--brand-lime)]"
                       aria-hidden="true"
                     />
-                    عرض تأسيسي · أول 10 منشآت
+                    تفاصيل الاشتراك
                   </p>
                   <h2 className="sub-plan-name mt-2 font-heading text-2xl font-bold leading-tight sm:text-3xl">
                     {subscription.planName}
@@ -134,17 +134,27 @@ export function AccountPage() {
 
               <div className="flex flex-col gap-2 px-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:px-0">
                 <div className="sub-price flex items-baseline gap-2">
-                  <strong className="sub-amount font-heading text-4xl font-bold leading-none text-[var(--brand-lime)] sm:text-5xl">
-                    {formatNumber(subscription.monthlyPriceSar)}
-                  </strong>
-                  <span className="sub-currency text-xs text-primary-foreground/80">
-                    ر.س / شهرياً
-                  </span>
+                  {subscription.monthlyPriceSar !== null ? (
+                    <>
+                      <strong className="sub-amount font-heading text-4xl font-bold leading-none text-[var(--brand-lime)] sm:text-5xl">
+                        {formatNumber(subscription.monthlyPriceSar)}
+                      </strong>
+                      <span className="sub-currency text-xs text-primary-foreground/80">
+                        ر.س / شهرياً
+                      </span>
+                    </>
+                  ) : (
+                    <strong className="sub-amount font-heading text-2xl font-bold leading-none text-[var(--brand-lime)] sm:text-3xl">
+                      السعر غير محدد
+                    </strong>
+                  )}
                 </div>
                 <p className="sub-price-note max-w-xs text-[11px] leading-5 text-primary-foreground/70">
                   {lockEndDate
                     ? `السعر مثبت حتى ${formatDateAr(lockEndDate)}.`
-                    : `السعر مثبت لمدة ${formatNumber(subscription.lockedMonths)} شهراً.`}
+                    : subscription.lockedMonths !== null
+                      ? `مدة التثبيت ${formatNumber(subscription.lockedMonths)} شهراً.`
+                      : 'مدة التثبيت غير محددة.'}
                 </p>
               </div>
 
@@ -152,25 +162,32 @@ export function AccountPage() {
                 <div className="sub-term px-3.5 py-3">
                   <dt className="text-[10px] text-primary-foreground/60">الدفع المقدّم</dt>
                   <dd className="mt-1.5 text-xs font-semibold leading-6">
-                    {formatNumber(subscription.upfrontMonths)} أشهر مقدماً ·{' '}
-                    <span className="font-heading leading-none">
-                      {formatNumber(subscription.upfrontTotalSar)}
-                    </span>{' '}
-                    ر.س
+                    {subscription.upfrontMonths !== null &&
+                    subscription.upfrontTotalSar !== null
+                      ? `${formatNumber(subscription.upfrontMonths)} أشهر مقدماً · ${formatNumber(subscription.upfrontTotalSar)} ر.س`
+                      : subscription.upfrontTotalSar !== null
+                        ? `${formatNumber(subscription.upfrontTotalSar)} ر.س`
+                        : subscription.upfrontMonths !== null
+                          ? `${formatNumber(subscription.upfrontMonths)} أشهر مقدماً`
+                          : 'غير محدد'}
                   </dd>
                 </div>
                 <div className="sub-term px-3.5 py-3">
                   <dt className="text-[10px] text-primary-foreground/60">رسوم التأسيس</dt>
                   <dd className="mt-1.5 text-xs font-semibold leading-6">
-                    {subscription.setupFeeWaived
+                    {subscription.setupFeeWaived === true
                       ? 'ملغاة ضمن العرض التأسيسي'
-                      : 'تُحتسب حسب الاتفاق'}
+                      : subscription.setupFeeWaived === false
+                        ? 'تُحتسب حسب الاتفاق'
+                        : 'غير محددة'}
                   </dd>
                 </div>
                 <div className="sub-term px-3.5 py-3">
                   <dt className="text-[10px] text-primary-foreground/60">مدة التثبيت</dt>
                   <dd className="mt-1.5 text-xs font-semibold leading-6">
-                    {formatNumber(subscription.lockedMonths)} شهراً بسعر ثابت
+                    {subscription.lockedMonths !== null
+                      ? `${formatNumber(subscription.lockedMonths)} شهراً بسعر ثابت`
+                      : 'غير محددة'}
                     {subscription.nextRenewalAt
                       ? ` · التجديد ${formatDateAr(subscription.nextRenewalAt, { weekday: false })}`
                       : ''}
@@ -269,7 +286,9 @@ export function AccountPage() {
                   <strong className="sub-detail-value middle mt-0.5 block break-words text-xs font-semibold">
                     {lockEndDate
                       ? `مثبت حتى ${formatDateAr(lockEndDate)}`
-                      : `مثبت ${formatNumber(subscription.lockedMonths)} شهراً`}
+                      : subscription.lockedMonths !== null
+                        ? `مثبت ${formatNumber(subscription.lockedMonths)} شهراً`
+                        : 'غير محدد'}
                   </strong>
                 </div>
               </CardContent>

@@ -1,6 +1,6 @@
 import type { Apartment, ApartmentInput } from '../../data/types';
 import { formatSar } from '../../shared/format';
-import { containsLink, isValidLocationUrl } from '../../shared/validation';
+import { containsLink, isValidCoordinatePair, isValidLocationUrl } from '../../shared/validation';
 
 export const APARTMENT_ENTRY_LIMITS = {
   unitNumber: 30,
@@ -32,6 +32,8 @@ export interface ApartmentFormDraft {
   city: string;
   district: string;
   locationUrl: string;
+  latitude: string;
+  longitude: string;
   pricePerNightSar: string;
   maxGuests: string;
   bedrooms: string;
@@ -56,6 +58,8 @@ export function createApartmentDraft(apartment?: Apartment | null): ApartmentFor
     city: apartment?.city ?? 'الرياض',
     district: apartment?.district ?? '',
     locationUrl: apartment?.locationUrl ?? '',
+    latitude: apartment?.latitude != null ? String(apartment.latitude) : '',
+    longitude: apartment?.longitude != null ? String(apartment.longitude) : '',
     pricePerNightSar: apartment ? String(apartment.pricePerNightSar) : '',
     maxGuests: apartment ? String(apartment.maxGuests) : '2',
     bedrooms: apartment ? String(apartment.bedrooms) : '1',
@@ -99,6 +103,25 @@ export function validateApartmentDraft(draft: ApartmentFormDraft): ApartmentErro
   if (!locationUrl) errors.locationUrl = 'رابط موقع الشقة مطلوب.';
   else if (!isValidLocationUrl(locationUrl)) {
     errors.locationUrl = 'رابط الموقع غير صحيح. حط رابط خرائط Google يبدأ بـ https://.';
+  }
+
+  const latitudeRaw = draft.latitude.trim();
+  const longitudeRaw = draft.longitude.trim();
+  if (latitudeRaw || longitudeRaw) {
+    if (!latitudeRaw) errors.latitude = 'خط العرض مطلوب مع خط الطول.';
+    if (!longitudeRaw) errors.longitude = 'خط الطول مطلوب مع خط العرض.';
+    if (latitudeRaw) {
+      const latitude = Number(latitudeRaw);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+        errors.latitude = 'خط العرض يجب أن يكون رقماً بين -90 و90.';
+      }
+    }
+    if (longitudeRaw) {
+      const longitude = Number(longitudeRaw);
+      if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        errors.longitude = 'خط الطول يجب أن يكون رقماً بين -180 و180.';
+      }
+    }
   }
 
   const price = Number(draft.pricePerNightSar.trim());
@@ -146,6 +169,8 @@ export function apartmentErrorList(errors: ApartmentErrors): string[] {
     'city',
     'district',
     'locationUrl',
+    'latitude',
+    'longitude',
     'pricePerNightSar',
     'maxGuests',
     'bedrooms',
@@ -173,12 +198,29 @@ export function apartmentErrorList(errors: ApartmentErrors): string[] {
   return messages;
 }
 
+export function draftCoordinates(draft: Pick<ApartmentFormDraft, 'latitude' | 'longitude'>): {
+  latitude: number | null;
+  longitude: number | null;
+} {
+  const latitudeRaw = draft.latitude.trim();
+  const longitudeRaw = draft.longitude.trim();
+  if (!latitudeRaw || !longitudeRaw) return { latitude: null, longitude: null };
+  const latitude = Number(latitudeRaw);
+  const longitude = Number(longitudeRaw);
+  return isValidCoordinatePair(latitude, longitude)
+    ? { latitude, longitude }
+    : { latitude: null, longitude: null };
+}
+
 export function toApartmentInput(draft: ApartmentFormDraft): ApartmentInput {
+  const coordinates = draftCoordinates(draft);
   return {
     name: draft.name.trim(),
     city: draft.city.trim(),
     district: draft.district.trim(),
     locationUrl: draft.locationUrl.trim(),
+    latitude: coordinates.latitude,
+    longitude: coordinates.longitude,
     pricePerNightSar: Number(draft.pricePerNightSar.trim()),
     maxGuests: Number(draft.maxGuests.trim()),
     bedrooms: Number(draft.bedrooms.trim()),

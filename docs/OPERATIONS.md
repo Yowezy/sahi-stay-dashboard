@@ -114,8 +114,10 @@ Never publish `.env` files, tokens, session data, entry codes, Wi-Fi passwords, 
 ## Known-good baseline and rollback
 
 - Application version: `0.3.0` (`package.json`).
-- Known-good behavior baseline: commit `6609370053344dba5a8eaeec31254dc97346a644` on `main` (includes apartment entry-detail storage/editing and the shared mobile icon scale). This documentation/CI run adds no production behavior changes.
-- Record the approved release commit and deploy identifier in the release process whenever a new known-good stamp is promoted. Do not rewrite or force-push published history.
+- Previous known-good baseline: commit `6609370053344dba5a8eaeec31254dc97346a644` on `main` (apartment entry-detail storage/editing and the shared mobile icon scale).
+- Rollback head before the dashboard/engine contract-alignment run: commit `b7ced4bcd3f739f0142af4d14204b77f587690f5` on `main` (the documentation/CI/test-resilience baseline with the same production behavior as the previous baseline).
+- A new commit becomes the known-good stamp only after CI is green and live smoke checks pass. Record the approved release commit and deploy identifier whenever a new stamp is promoted. Do not rewrite or force-push published history.
+- Stay subscription pricing remains undecided unless the engine returns decided amounts; documentation and UI must not state hardcoded prices or plan terms as decided.
 
 Rollback procedure:
 

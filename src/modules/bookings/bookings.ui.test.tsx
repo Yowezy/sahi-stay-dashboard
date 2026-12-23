@@ -1,4 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { createSeedData } from '../../data/seed';
+import { STORAGE_KEY } from '../../data/local/LocalDatabase';
+import { MemoryStorage } from '../../test/memoryStorage';
+import { FIXED_TODAY } from '../../test/renderApp';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/renderApp';
 
@@ -93,10 +97,52 @@ describe('Today page', () => {
       nights: 2,
       totalSar: 1300,
       status: 'awaiting-payment',
+      paymentStatus: 'unpaid',
+      confirmationDelivery: null,
       source: 'manual',
       notes: 'وصول مبكر',
     });
+    expect(created?.holdExpiresAt).toBeTruthy();
     expect(created?.reference).toMatch(/^SS-[A-Z0-9]{6}$/);
+  });
+
+  it('creates a confirmed manual booking only when explicitly selected', async () => {
+    const { repositories, user } = renderApp('/today');
+    await screen.findByRole('heading', { name: 'اليوم', level: 1 });
+    await user.click(screen.getByRole('button', { name: 'حجز جديد' }));
+    const dialog = await screen.findByRole('dialog', { name: 'حجز جديد' });
+    const status = within(dialog).getByLabelText(/حالة الحجز عند الإنشاء/);
+    expect(status).toHaveValue('awaiting-payment');
+    fireEvent.change(within(dialog).getByLabelText(/اسم الضيف/), {
+      target: { value: 'ضيف مؤكد يدويًا' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/رقم جوال الضيف/), {
+      target: { value: '0500000020' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/^الشقة/), {
+      target: { value: 'apt-malqa' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/تاريخ الوصول/), {
+      target: { value: '2026-12-29' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/تاريخ المغادرة/), {
+      target: { value: '2026-12-31' },
+    });
+    fireEvent.change(status, { target: { value: 'confirmed' } });
+    await user.click(within(dialog).getByRole('button', { name: 'حفظ الحجز' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'حجز جديد' })).not.toBeInTheDocument();
+    });
+    const created = (await repositories.bookings.list()).find(
+      (item) => item.guestName === 'ضيف مؤكد يدويًا',
+    );
+    expect(created).toMatchObject({
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      holdExpiresAt: null,
+      confirmationDelivery: 'sent',
+      source: 'manual',
+    });
   });
 
   it('rejects blocked apartment dates in the booking modal', async () => {
@@ -190,5 +236,67 @@ describe('Bookings page', () => {
       const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
       expect(within(currentTable).getByText('منى العبدالله')).toBeInTheDocument();
     });
+  });
+
+  it('shows expired separately from cancelled, payment/delivery state, and owner resend confirmation', async () => {
+    const storage = new MemoryStorage();
+    const seed = createSeedData(FIXED_TODAY);
+    const confirmed = seed.bookings.find((item) => item.status === 'confirmed')!;
+    confirmed.confirmationDelivery = 'pending';
+    const expired = {
+      ...confirmed,
+      id: 'booking-expired',
+      reference: 'SS-EXP123',
+      guestName: 'ضيف منتهي',
+      status: 'expired' as const,
+      paymentStatus: 'unpaid' as const,
+      holdExpiresAt: null,
+      confirmationDelivery: null,
+      createdAt: '2026-12-18T08:00:00.000Z',
+      updatedAt: '2026-12-18T08:00:00.000Z',
+    };
+    seed.bookings.push(expired);
+    storage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ schemaVersion: 1, seedDate: FIXED_TODAY, ...seed }),
+    );
+    const { repositories, user } = renderApp('/bookings', storage);
+    await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
+    const table = await screen.findByRole('table', { name: 'جدول الحجوزات' });
+
+    const expiredRow = within(table).getByText('SS-EXP123').closest('tr')!;
+    expect(within(expiredRow).getByText('منتهي')).toBeInTheDocument();
+    expect(within(expiredRow).queryByText('ملغي')).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('الحالة'), 'expired');
+    await waitFor(() => {
+      const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
+      expect(within(currentTable).getByText('SS-EXP123')).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
+    await waitFor(async () => {
+      const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
+      expect(within(currentTable).getByText('منى العبدالله')).toBeInTheDocument();
+    });
+
+    const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
+    const confirmedRow = within(currentTable).getByText('منى العبدالله').closest('tr')!;
+    expect(within(confirmedRow).getByText('الدفع: مدفوع')).toBeInTheDocument();
+    expect(within(confirmedRow).getByText('التأكيد قيد الإرسال')).toBeInTheDocument();
+    const resend = within(confirmedRow).getByRole('button', {
+      name: `إعادة إرسال تأكيد الحجز ${confirmed.reference}`,
+    });
+    await user.click(resend);
+    await waitFor(async () => {
+      const saved = (await repositories.bookings.get(confirmed.id))!;
+      expect(saved.confirmationDelivery).toBe('sent');
+    });
+    await waitFor(() => {
+      const refreshed = screen.getByRole('table', { name: 'جدول الحجوزات' });
+      const refreshedRow = within(refreshed).getByText(confirmed.reference).closest('tr')!;
+      expect(within(refreshedRow).getByText('تم إرسال التأكيد')).toBeInTheDocument();
+    });
+    const waitingRow = within(currentTable).getByText('خالد الشمري').closest('tr')!;
+    expect(within(waitingRow).getByText(/ينتهي التثبيت/)).toBeInTheDocument();
   });
 });

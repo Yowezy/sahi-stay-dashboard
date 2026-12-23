@@ -52,10 +52,22 @@ describe('API mappers', () => {
       stayId: 'stay-1',
       stayName: 'صاحي للشقق',
       ownerAlertNumber: '+966 55 123 4567',
+      alertPhoneConfigured: true,
       supportPhone: '0551234567',
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'SA0000000000000000000000',
       whatsappStatus: 'connected',
       staffHandoffEnabled: false,
     });
+    expect(
+      mapApiStay({
+        ...API_STAY,
+        ownerAlertNumber: '',
+        ownerPhone: '+966 55 000 0000',
+        alertPhoneConfigured: false,
+      }),
+    ).toMatchObject({ ownerAlertNumber: '+966 55 000 0000', alertPhoneConfigured: false });
     expect(
       mapApiStay({ ...API_STAY, staffHandoffEnabled: undefined }),
     ).toMatchObject({ staffHandoffEnabled: false });
@@ -66,6 +78,8 @@ describe('API mappers', () => {
       id: 'apt-yasmin',
       pricePerNightSar: 420,
       blockedDates: [],
+      latitude: null,
+      longitude: null,
       unitNumber: '',
       buildingOrFloor: '',
       entryMethod: '',
@@ -81,9 +95,18 @@ describe('API mappers', () => {
     });
     expect(mapApiBooking(API_BOOKINGS[0]!)).toMatchObject({
       status: 'awaiting-payment',
+      paymentStatus: 'claimed',
+      holdExpiresAt: '2026-12-19T12:00:00.000Z',
+      confirmationDelivery: null,
       source: 'whatsapp',
       apartmentName: 'شقة الياسمين',
       coordinatorName: 'سارة الحربي',
+    });
+    expect(
+      mapApiBooking({ ...API_BOOKINGS[1]!, status: 'expired', paymentStatus: 'unpaid' }),
+    ).toMatchObject({
+      status: 'expired',
+      paymentStatus: 'unpaid',
     });
     expect(mapApiBooking({ ...API_BOOKINGS[0]!, status: 'confirmed', source: 'manual' })).toMatchObject({
       status: 'confirmed',
@@ -96,20 +119,42 @@ describe('API mappers', () => {
       connectedAt: '2026-12-10T08:00:00.000Z',
       pairingCode: null,
       qrPayload: null,
+      qrStatus: 'connected',
     });
-    expect(mapApiWhatsAppConnection({ ...API_WHATSAPP, status: 'pending', pairingCode: 'ABCD-2345', qrPayload: 'payload' })).toMatchObject({
+    expect(mapApiWhatsAppConnection({ ...API_WHATSAPP, status: 'pending', qrStatus: undefined, pairingCode: 'ABCD-2345', qrPayload: 'payload' })).toMatchObject({
       status: 'pending',
       pairingCode: 'ABCD-2345',
       qrPayload: 'payload',
+      qrStatus: 'waiting',
     });
+    expect(
+      mapApiWhatsAppConnection({ ...API_WHATSAPP, status: 'unknown', qrStatus: 'unknown' }),
+    ).toMatchObject({ status: 'unknown', qrStatus: 'unknown' });
+    expect(
+      mapApiWhatsAppConnection({ ...API_WHATSAPP, status: 'disconnected', qrStatus: 'unknown' }),
+    ).toMatchObject({ status: 'disconnected', qrStatus: 'unknown' });
     expect(mapApiSubscription(API_SUBSCRIPTION)).toMatchObject({
       stayId: 'stay-1',
-      planName: 'الباقة التأسيسية',
-      monthlyPriceSar: 249,
-      lockedMonths: 12,
-      upfrontMonths: 3,
-      upfrontTotalSar: 747,
+      planName: 'اشتراك Stay',
+      monthlyPriceSar: null,
+      lockedMonths: null,
+      upfrontMonths: null,
+      upfrontTotalSar: null,
+      setupFeeWaived: null,
       status: 'active',
+    });
+    expect(
+      mapApiSubscription({
+        stayId: 'stay-2',
+        status: 'active',
+        planSar: 321,
+        upfrontSar: 654,
+        trialEndsAt: null,
+        priceLockedUntil: null,
+      }),
+    ).toMatchObject({
+      monthlyPriceSar: 321,
+      upfrontTotalSar: 654,
     });
   });
 
@@ -135,6 +180,8 @@ describe('API mappers', () => {
         bathrooms: 2,
         notes: ' ملاحظة ',
         blockedDates: ['2026-12-25', '2026-12-20', '2026-12-25'],
+        latitude: 12.3456,
+        longitude: 45.6789,
         unitNumber: ' 101 ',
         buildingOrFloor: ' الدور الثاني ',
         entryMethod: ' صندوق تجريبي ',
@@ -148,6 +195,8 @@ describe('API mappers', () => {
       name: 'شقة',
       notes: 'ملاحظة',
       blockedDates: ['2026-12-20', '2026-12-25'],
+      latitude: 12.3456,
+      longitude: 45.6789,
       unitNumber: '101',
       buildingOrFloor: 'الدور الثاني',
       entryMethod: 'صندوق تجريبي',
@@ -183,9 +232,13 @@ describe('API mappers', () => {
       location: ' موقع ',
       mapsUrl: ' https://maps.google.com/?q=x ',
       supportPhone: ' 0551234567 ',
+      ownerAlertNumber: ' 0500000001 ',
       checkInTime: '15:00',
       checkOutTime: '12:00',
       paymentInstructions: ' تعليمات ',
+      bankName: ' بنك تجريبي ',
+      accountName: ' صاحي للشقق ',
+      iban: ' sa00 0000 0000 0000 0000 0000 ',
       staffHandoffEnabled: true,
     });
     expect(stayBody).not.toHaveProperty('ownerPhone');
@@ -193,6 +246,10 @@ describe('API mappers', () => {
     expect(stayBody).toMatchObject({
       name: 'صاحي',
       mapsUrl: 'https://maps.google.com/?q=x',
+      ownerAlertNumber: '0500000001',
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'SA0000000000000000000000',
       staffHandoffEnabled: true,
     });
     expect(blockedDatesFromRange('2026-12-30', '2027-01-02')).toEqual([
@@ -222,7 +279,7 @@ describe('API repositories', () => {
     expect(coordinators).toHaveLength(1);
     expect(bookings).toHaveLength(3);
     expect(settings.stayName).toBe('صاحي للشقق');
-    expect(subscription.monthlyPriceSar).toBe(249);
+    expect(subscription.monthlyPriceSar).toBeNull();
     expect(whatsapp.status).toBe('connected');
     expect(botMessages).toHaveLength(API_BOT_MESSAGES.length);
     expect(mock.requests.map((request) => request.path).sort()).toEqual(
@@ -272,6 +329,12 @@ describe('API repositories', () => {
       if (request.method === 'POST' && request.path === '/api/bookings/booking-seed-1/cancel') {
         bookingStatus = 'cancelled';
         return { body: { ...booking, id: 'booking-seed-1', status: 'cancelled' } };
+      }
+      if (
+        request.method === 'POST' &&
+        request.path === '/api/bookings/booking-seed-1/resend-confirmation'
+      ) {
+        return { body: { ...booking, id: 'booking-seed-1', confirmationDelivery: 'sent' } };
       }
       if (request.method === 'POST' && request.path === '/api/coordinators') {
         return { status: 201, body: { ...API_COORDINATORS[0]!, ...(request.body as object), id: 'coord-new' } };
@@ -323,6 +386,7 @@ describe('API repositories', () => {
       editSettings: true,
       updateBookingStatus: true,
       manageWhatsApp: false,
+      manageWhatsAppLinking: true,
     });
 
     const aptInput = {
@@ -336,6 +400,8 @@ describe('API repositories', () => {
       bathrooms: 2,
       notes: '',
       blockedDates: [],
+      latitude: 12.3456,
+      longitude: 45.6789,
       unitNumber: '',
       buildingOrFloor: '',
       entryMethod: '',
@@ -365,6 +431,7 @@ describe('API repositories', () => {
     expect((await repositories.bookings.get('booking-seed-1'))?.status).toBe('confirmed');
     expect((await repositories.bookings.cancel('booking-seed-1')).status).toBe('cancelled');
     expect((await repositories.bookings.get('booking-seed-1'))?.status).toBe('cancelled');
+    expect((await repositories.bookings.resendConfirmation('booking-seed-1')).confirmationDelivery).toBe('sent');
 
     const coordInput = {
       name: 'منسق',
@@ -384,12 +451,19 @@ describe('API repositories', () => {
       location: 'حي النخيل',
       mapsUrl: 'https://maps.google.com/?q=stay',
       supportPhone: '0551234567',
+      ownerAlertNumber: '0500000001',
       checkInTime: '15:00',
       checkOutTime: '12:00',
       paymentInstructions: 'حوّل المبلغ.',
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'SA0000000000000000000000',
       staffHandoffEnabled: true,
     });
     expect(updatedStay.stayName).toBe('صاحي للشقق الجديد');
+    expect(updatedStay.ownerAlertNumber).toBe('0500000001');
+    expect(updatedStay.bankName).toBe('بنك تجريبي');
+    expect(updatedStay.iban).toBe('SA0000000000000000000000');
     expect(updatedStay.staffHandoffEnabled).toBe(true);
 
     await repositories.botMessages.update('greeting', 'هلا في {{اسم_الضيف}}');
@@ -408,11 +482,21 @@ describe('API repositories', () => {
       qrPayload: null,
     });
 
+    const apartmentPut = mock.requests.find(
+      (request) => request.method === 'PUT' && request.path === '/api/apartments/apt-yasmin',
+    );
+    expect(apartmentPut?.body).toMatchObject({ latitude: 12.3456, longitude: 45.6789 });
     const stayPut = mock.requests.find(
       (request) => request.method === 'PUT' && request.path === '/api/stay',
     );
     expect(stayPut?.body).not.toHaveProperty('ownerPhone');
-    expect(stayPut?.body).toMatchObject({ staffHandoffEnabled: true });
+    expect(stayPut?.body).toMatchObject({
+      staffHandoffEnabled: true,
+      ownerAlertNumber: '0500000001',
+      bankName: 'بنك تجريبي',
+      accountName: 'صاحي للشقق',
+      iban: 'SA0000000000000000000000',
+    });
     expect(
       mock.requests.find(
         (request) => request.method === 'POST' && request.path === '/api/whatsapp-link/pairing-code',
@@ -421,15 +505,80 @@ describe('API repositories', () => {
     expect(mock.requests.some((request) => request.path === '/api/logout')).toBe(false);
   });
 
-  it('blocks reception writes locally with a calm forbidden error and no request', async () => {
-    const mock = installApiMock(defaultApiHandler());
+  it('blocks reception writes and entry-secret access with no network call', async () => {
+    const mock = installApiMock((request) => {
+      if (request.method === 'GET' && request.path === '/api/apartments') {
+        return {
+          body: [{ ...API_APARTMENTS[0]!, unitNumber: 'TEST-ONLY-UNIT', accessCode: 'TEST-ONLY-CODE', wifiPassword: 'TEST-ONLY-PASS' }],
+        };
+      }
+      if (request.method === 'GET' && request.path === '/api/whatsapp-link/status') {
+        return {
+          body: {
+            status: 'pending',
+            qrStatus: 'waiting',
+            phoneNumber: '',
+            connectedAt: null,
+            pairingCode: 'TEST-ONLY-CODE',
+            qrPayload: 'TEST-ONLY-QR',
+          },
+        };
+      }
+      return defaultApiHandler()(request);
+    });
     const { repositories } = apiClient('reception');
     expect(repositories.capabilities.editApartments).toBe(false);
     expect(repositories.capabilities.updateBookingStatus).toBe(false);
-    await expect(repositories.bookings.confirm('booking-1')).rejects.toMatchObject({
+    expect(repositories.capabilities.manageWhatsAppLinking).toBe(false);
+    const listed = await repositories.apartments.list();
+    expect(listed[0]).toMatchObject({
+      unitNumber: '',
+      buildingOrFloor: '',
+      entryMethod: '',
+      accessCode: '',
+      parkingInstructions: '',
+      wifiNetworkName: '',
+      wifiPassword: '',
+      additionalEntryInstructions: '',
+    });
+    expect(JSON.stringify(listed)).not.toContain('TEST-ONLY-CODE');
+    const connection = await repositories.whatsapp.get();
+    expect(connection).toMatchObject({ status: 'pending', qrStatus: 'waiting' });
+    expect(connection.qrPayload).toBeNull();
+    expect(connection.pairingCode).toBeNull();
+    const callsBeforeWrites = mock.requests.length;
+    await expect(
+      repositories.bookings.create({
+        guestName: 'ضيف',
+        guestPhone: '0500000000',
+        apartmentId: 'apt-yasmin',
+        checkIn: '2026-12-26',
+        checkOut: '2026-12-27',
+        source: 'manual',
+        status: 'confirmed',
+      }),
+    ).rejects.toMatchObject({ status: 403, code: 'forbidden' });
+    await expect(repositories.bookings.confirm('booking-2')).rejects.toMatchObject({
       status: 403,
       code: 'forbidden',
     });
+    await expect(repositories.bookings.cancel('booking-2')).rejects.toMatchObject({
+      status: 403,
+      code: 'forbidden',
+    });
+    await expect(repositories.bookings.resendConfirmation('booking-2')).rejects.toMatchObject({
+      status: 403,
+      code: 'forbidden',
+    });
+    await expect(repositories.whatsapp.requestQr()).rejects.toMatchObject({
+      status: 403,
+      code: 'forbidden',
+    });
+    await expect(repositories.whatsapp.requestPairingCode('0500000000')).rejects.toMatchObject({
+      status: 403,
+      code: 'forbidden',
+    });
+    expect(mock.requests).toHaveLength(callsBeforeWrites);
     await expect(
       repositories.apartments.create({
         name: 'x',
@@ -442,6 +591,8 @@ describe('API repositories', () => {
         bathrooms: 1,
         notes: '',
         blockedDates: [],
+        latitude: null,
+        longitude: null,
         unitNumber: '',
         buildingOrFloor: '',
         entryMethod: '',
@@ -452,7 +603,11 @@ describe('API repositories', () => {
         additionalEntryInstructions: '',
       }),
     ).rejects.toBeInstanceOf(ApiError);
-    expect(mock.requests).toHaveLength(0);
+    await expect(repositories.bookings.confirm('booking-1')).rejects.toMatchObject({
+      status: 403,
+      code: 'forbidden',
+    });
+    expect(mock.requests).toHaveLength(callsBeforeWrites);
     const error = await repositories.bookings.confirm('booking-1').catch((caught) => caught);
     expect(toArabicErrorMessage(error)).toContain('صاحب حساب المنشأة');
   });
@@ -484,6 +639,10 @@ describe('API repositories', () => {
       ['invalid_wifi_network_name', 'اسم شبكة الواي فاي'],
       ['invalid_wifi_password', 'كلمة مرور الواي فاي'],
       ['invalid_additional_entry_instructions', 'التعليمات الإضافية'],
+      ['invalid_coordinates', 'إحداثيات الموقع'],
+      ['invalid_bank_name', 'اسم البنك'],
+      ['invalid_account_name', 'اسم الحساب'],
+      ['invalid_iban', 'رقم الآيبان'],
     ];
     for (const [code, expected] of entryErrors) {
       const message = toArabicErrorMessage(new ApiError(400, code));

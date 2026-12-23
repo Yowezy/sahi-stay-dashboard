@@ -6,4 +6,5 @@ export interface BookingRepository {
   create(input: CreateBookingInput): Promise<Booking>;
   confirm(id: string): Promise<Booking>;
   cancel(id: string): Promise<Booking>;
+  resendConfirmation(id: string): Promise<Booking>;
 }

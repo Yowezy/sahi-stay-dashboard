@@ -49,6 +49,8 @@ const STATUS_DESCRIPTION: Record<WhatsAppConnectionStatus, string> = {
     'جلسة الربط مفتوحة وبانتظار إكمال الخطوة من جوال المنشأة عبر واتساب > الأجهزة المرتبطة.',
   disconnected:
     'الرقم غير مرتبط حالياً. أعد الربط من جوال المنشأة عشان يستقبل البوت رسائل الضيوف.',
+  unknown:
+    'حالة ربط واتساب غير معروفة حالياً. بنعيد المحاولة تلقائياً ولا نفترض أن الرقم غير متصل.',
 };
 
 const STATUS_BADGE_CLASS: Record<WhatsAppConnectionStatus, string> = {
@@ -56,12 +58,14 @@ const STATUS_BADGE_CLASS: Record<WhatsAppConnectionStatus, string> = {
   connecting: 'border-primary-foreground/25 bg-primary-foreground/10 text-primary-foreground',
   pending: 'border-amber-200/40 bg-amber-200/10 text-amber-100',
   disconnected: 'border-red-200/40 bg-red-200/10 text-red-100',
+  unknown: 'border-primary-foreground/25 bg-primary-foreground/10 text-primary-foreground',
 };
 
 export function ConnectWhatsAppPage() {
   const { repositories, invalidate } = useData();
   const { toast } = useToast();
   const canManageDemo = repositories.capabilities.manageWhatsApp;
+  const canLink = repositories.capabilities.manageWhatsAppLinking;
   const [pollTick, setPollTick] = useState(0);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
@@ -84,7 +88,14 @@ export function ConnectWhatsAppPage() {
 
   const connection = data?.connection ?? null;
   const settings = data?.settings ?? null;
-  const serverStatus = connection?.status ?? 'disconnected';
+  const serverStatus = connection?.status ?? 'unknown';
+  const qrStatus = connection?.qrStatus ?? 'unknown';
+  const unknownQrState =
+    serverStatus !== 'connected' &&
+    serverStatus !== 'connecting' &&
+    qrStatus === 'unknown' &&
+    !requestedPairingCode &&
+    !preferLinking;
   const status: WhatsAppConnectionStatus =
     serverStatus === 'connecting' && preferLinking
       ? 'pending'
@@ -92,7 +103,9 @@ export function ConnectWhatsAppPage() {
           requestedPairingCode &&
           connection?.status !== 'connected'
         ? 'pending'
-        : serverStatus;
+        : serverStatus === 'unknown' || unknownQrState
+          ? 'unknown'
+          : serverStatus;
   const phoneNumber = connection?.phoneNumber || settings?.whatsappNumber || '';
 
   const pollingEnabled =
@@ -154,6 +167,11 @@ export function ConnectWhatsAppPage() {
   const formattedPairingCode = activePairingCode ? formatPairingCode(activePairingCode) : '';
   const hasPairingCode = activePairingCode.length > 0;
   const hasQr = status === 'pending' && Boolean(connection?.qrPayload);
+  const qrPreparing =
+    status === 'pending' &&
+    !hasQr &&
+    !hasPairingCode &&
+    (qrStatus === 'waiting' || qrStatus === 'preparing' || qrStatus === 'unknown');
 
   async function runAction(
     key: string,
@@ -177,7 +195,7 @@ export function ConnectWhatsAppPage() {
   }
 
   function handleStartQr() {
-    if (busyAction || status === 'connected') return;
+    if (!canLink || busyAction || status === 'connected') return;
     setMethod('qr');
     setRequestedPairingCode(null);
     void runAction(
@@ -189,7 +207,7 @@ export function ConnectWhatsAppPage() {
 
   function handleRequestPairingCode(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
-    if (busyAction || status === 'connected') return;
+    if (!canLink || busyAction || status === 'connected') return;
     const trimmed = phoneInput.trim();
     if (!isValidPhoneNumber(trimmed)) {
       const message = 'أدخل رقم جوال صحيح مع رمز الدولة.';
@@ -295,7 +313,9 @@ export function ConnectWhatsAppPage() {
                     <dd className="mt-1 text-xs font-semibold leading-6">
                       {status === 'connected'
                         ? formatConnectedAt(connection.connectedAt)
-                        : 'ما فيه اتصال نشط'}
+                        : status === 'unknown'
+                          ? 'الحالة غير معروفة حالياً'
+                          : 'ما فيه اتصال نشط'}
                     </dd>
                   </div>
                 </dl>
@@ -339,19 +359,41 @@ export function ConnectWhatsAppPage() {
                   انقطع اتصال واتساب عن محرك صاحي للشقق. أعد الربط عشان توصل رسائل الضيوف للبوت
                   من جديد.
                 </p>
-                <div className="mt-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleStartQr}
-                    disabled={busyAction !== null}
-                  >
-                    <Icon name="qr" size={14} />
-                    {busyAction === 'qr' ? 'جاري التجهيز…' : 'إعادة الربط'}
-                  </Button>
-                </div>
+                {canLink ? (
+                  <div className="mt-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handleStartQr}
+                      disabled={busyAction !== null}
+                    >
+                      <Icon name="qr" size={14} />
+                      {busyAction === 'qr' ? 'جاري التجهيز…' : 'إعادة الربط'}
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs">ربط واتساب متاح لصاحب الحساب فقط.</p>
+                )}
               </AlertDescription>
             </Alert>
+          ) : null}
+
+          {status === 'unknown' ? (
+            <section
+              aria-label="حالة اتصال واتساب غير معروفة"
+              data-testid="whatsapp-unknown-state"
+            >
+              <Alert className="border-amber-200 bg-amber-50 text-amber-950">
+                <Icon name="warning" size={16} />
+                <AlertTitle>حالة ربط واتساب غير معروفة</AlertTitle>
+                <AlertDescription className="text-current">
+                  <p>
+                    ما قدرنا نحدد حالة ربط واتساب حالياً. بنعيد المحاولة تلقائياً دون اعتبار
+                    الرقم غير متصل.
+                  </p>
+                </AlertDescription>
+              </Alert>
+            </section>
           ) : null}
 
           {status === 'connecting' && connectingTimedOut ? (
@@ -392,6 +434,7 @@ export function ConnectWhatsAppPage() {
               </Card>
             </section>
           ) : status === 'connected' ? (
+            canLink ? (
             <section aria-label="تعليمات ما بعد الربط">
               <Card className="gap-4 py-4">
                 <CardHeader className="px-4">
@@ -411,6 +454,25 @@ export function ConnectWhatsAppPage() {
                     <li>جرّب الحجز بالضغط على زر أو كتابة التاريخ وعدد الليالي.</li>
                     <li>تأكد أن الحجز ظهر في لوحة التحكم.</li>
                   </ol>
+                </CardContent>
+              </Card>
+            </section>
+            ) : (
+              <section aria-label="حالة الربط للعرض فقط">
+                <Card className="py-4">
+                  <CardContent className="px-4 text-xs leading-6 text-muted-foreground">
+                    واتساب مرتبط ويعمل. إدارة الربط ورموز QR متاحة لصاحب الحساب فقط.
+                  </CardContent>
+                </Card>
+              </section>
+            )
+          ) : status === 'unknown' ? null : !canLink ? (
+            <section aria-label="حالة الربط للعرض فقط">
+              <Card className="py-4">
+                <CardContent className="px-4 text-xs leading-6 text-muted-foreground">
+                  {status === 'pending'
+                    ? 'جلسة الربط مفتوحة وبانتظار إكمالها من صاحب الحساب. عرض رمز QR أو رمز الربط متاح لصاحب الحساب فقط.'
+                    : 'ربط واتساب ورموز QR متاحة لصاحب الحساب فقط.'}
                 </CardContent>
               </Card>
             </section>
@@ -484,8 +546,15 @@ export function ConnectWhatsAppPage() {
                           <>
                             <div className="flex min-h-52 w-full max-w-[220px] flex-col items-center justify-center gap-2 border border-dashed border-border bg-muted/30 p-4 text-center">
                               <Icon name="qr" size={32} />
-                              <span className="text-[11px] leading-5 text-muted-foreground">
-                                رمز QR يظهر هنا بعد بدء جلسة الربط.
+                              <span
+                                className="text-[11px] leading-5 text-muted-foreground"
+                                data-testid={qrPreparing ? 'whatsapp-qr-preparing' : undefined}
+                              >
+                                {qrPreparing
+                                  ? qrStatus === 'preparing'
+                                    ? 'جاري تجهيز رمز QR… بنحدّث الحالة تلقائياً.'
+                                    : 'بانتظار تجهيز رمز QR… بنحدّث الحالة تلقائياً.'
+                                  : 'رمز QR يظهر هنا بعد بدء جلسة الربط.'}
                               </span>
                             </div>
                             <Button

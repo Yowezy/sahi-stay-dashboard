@@ -8,12 +8,14 @@ const STATUS_CLASS: Record<BookingStatus, string> = {
   confirmed: 'status-confirmed border-emerald-200 bg-emerald-50 text-emerald-800',
   'awaiting-payment': 'status-awaiting border-amber-200 bg-amber-50 text-amber-900',
   cancelled: 'status-cancelled border-red-200 bg-red-50 text-red-800',
+  expired: 'status-expired border-stone-200 bg-stone-50 text-stone-700',
 };
 
 const STATUS_ICON: Record<BookingStatus, IconName> = {
   confirmed: 'confirm',
   'awaiting-payment': 'clock',
   cancelled: 'cancel',
+  expired: 'clock',
 };
 
 export function StatusBadge({ status }: { status: BookingStatus }) {

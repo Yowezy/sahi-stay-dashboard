@@ -25,6 +25,7 @@ export function createLocalRepositories(options: LocalRepositoriesOptions = {}):
       editSettings: true,
       updateBookingStatus: true,
       manageWhatsApp: true,
+      manageWhatsAppLinking: true,
     },
     apartments: new LocalApartmentRepository(db),
     bookings: new LocalBookingRepository(db),

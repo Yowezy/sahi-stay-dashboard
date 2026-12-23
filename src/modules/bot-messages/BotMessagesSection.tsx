@@ -55,7 +55,9 @@ const EMPTY_PREVIEW_DATA: PreviewData = {
 };
 
 function pickPreviewBooking(bookings: Booking[], today: string): Booking | null {
-  const active = bookings.filter((booking) => booking.status !== 'cancelled');
+  const active = bookings.filter(
+    (booking) => booking.status !== 'cancelled' && booking.status !== 'expired',
+  );
   return (
     active.find((booking) => booking.checkIn <= today && today < booking.checkOut) ??
     active.find((booking) => booking.checkIn >= today) ??
@@ -233,6 +235,11 @@ export function BotMessagesSection() {
       checkInTime: settings?.checkInTime,
       checkOutTime: settings?.checkOutTime,
       phone: booking?.guestPhone || settings?.supportPhone || settings?.ownerAlertNumber,
+      holdExpiresAt: booking?.holdExpiresAt,
+      bankName: settings?.bankName,
+      accountName: settings?.accountName,
+      iban: settings?.iban,
+      paymentInstructions: settings?.paymentInstructions,
     };
   }, [previewData]);
 

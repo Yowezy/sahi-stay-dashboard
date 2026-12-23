@@ -22,11 +22,13 @@ import { Textarea } from '../../components/ui/textarea';
 import { isApiError, toArabicErrorMessage } from '../../data/api/errors';
 import { WHATSAPP_STATUS_LABELS } from '../../shared/labels';
 import { formatTimeAr } from '../../shared/format';
-import { isValidGoogleMapsUrl } from '../../shared/validation';
+import { isValidGoogleMapsUrl, isValidPhoneNumber, samePhoneNumber } from '../../shared/validation';
 import { cn } from '@/lib/utils';
 import {
   MAPS_URL_REQUIRED_MESSAGE,
+  missingTransferFields,
   settingsErrorList,
+  TRANSFER_FIELD_LABELS,
   toSettingsDraft,
   validateSettingsDraft,
   type SettingsErrors,
@@ -40,9 +42,13 @@ const FIELD_IDS: Record<keyof SettingsFormDraft, string> = {
   mapsUrl: 'settings-maps-url',
   description: 'settings-description',
   supportPhone: 'settings-support-phone',
+  ownerAlertNumber: 'settings-owner-alert-number',
   checkInTime: 'settings-check-in-time',
   checkOutTime: 'settings-check-out-time',
   paymentInstructions: 'settings-payment-instructions',
+  bankName: 'settings-bank-name',
+  accountName: 'settings-account-name',
+  iban: 'settings-iban',
   staffHandoffEnabled: 'settings-staff-handoff',
 };
 
@@ -72,6 +78,13 @@ export function SettingsPage() {
   }, [settings]);
 
   const errorList = useMemo(() => settingsErrorList(errors), [errors]);
+  const missingTransfer = useMemo(
+    () => (draft ? missingTransferFields(draft) : []),
+    [draft],
+  );
+  const alertMatchesBusiness = Boolean(
+    draft && settings && samePhoneNumber(draft.ownerAlertNumber, settings.whatsappNumber),
+  );
   const dirty = Boolean(draft && baseline && JSON.stringify(draft) !== JSON.stringify(baseline));
   const fieldsDisabled = !canEdit || saving;
 
@@ -133,7 +146,17 @@ export function SettingsPage() {
       } else if (isApiError(caught) && caught.code === 'invalid_time') {
         setErrors({ checkInTime: message, checkOutTime: message });
       } else if (isApiError(caught) && caught.code === 'invalid_phone') {
-        setErrors({ supportPhone: message });
+        if (draft.supportPhone.trim() && !isValidPhoneNumber(draft.supportPhone)) {
+          setErrors({ supportPhone: message });
+        } else {
+          setErrors({ ownerAlertNumber: message });
+        }
+      } else if (isApiError(caught) && caught.code === 'invalid_bank_name') {
+        setErrors({ bankName: message });
+      } else if (isApiError(caught) && caught.code === 'invalid_account_name') {
+        setErrors({ accountName: message });
+      } else if (isApiError(caught) && caught.code === 'invalid_iban') {
+        setErrors({ iban: message });
       } else {
         setErrors((previous) => ({ ...previous, form: message }));
       }
@@ -195,8 +218,8 @@ export function SettingsPage() {
                   </div>
                 </dl>
                 <p className="wa-note text-[11px] leading-5 text-primary-foreground/60">
-                  رقم المالك ورقم واتساب وحالة الربط للعرض فقط؛ تُدار من خدمة واتساب ولا تتعدل من
-                  هنا. لإدارة الربط افتح صفحة{' '}
+                  رقم واتساب وحالة الربط للعرض فقط؛ تُدار من خدمة واتساب. رقم تنبيهات المالك
+                  يمكن تعديله من نموذج الإعدادات أدناه. لإدارة الربط افتح صفحة{' '}
                   <a
                     href="#/connect-whatsapp"
                     className="font-semibold text-[var(--brand-lime)] underline-offset-4 hover:underline"
@@ -445,8 +468,55 @@ export function SettingsPage() {
                     />
                   </FormField>
 
-                  <div className="hidden sm:block" aria-hidden="true" />
+                  <FormField
+                    id="settings-owner-alert-number"
+                    label="رقم جوال تنبيهات المالك"
+                    error={errors.ownerAlertNumber}
+                    hint={
+                      settings.alertPhoneConfigured
+                        ? 'رقم مخصص لتنبيهات المالك. اتركه فارغاً للرجوع إلى الرقم الاحتياطي.'
+                        : 'يستخدم حالياً الرقم الاحتياطي للمالك. احفظ رقماً مخصصاً للتنبيهات.'
+                    }
+                  >
+                    <Input
+                      id="settings-owner-alert-number"
+                      type="tel"
+                      className="ltr"
+                      dir="ltr"
+                      value={draft.ownerAlertNumber}
+                      maxLength={20}
+                      disabled={fieldsDisabled}
+                      inputMode="tel"
+                      autoComplete="off"
+                      placeholder="05xxxxxxxx"
+                      onChange={(event) => updateField('ownerAlertNumber', event.target.value)}
+                      aria-invalid={errors.ownerAlertNumber ? true : undefined}
+                      aria-describedby={
+                        errors.ownerAlertNumber
+                          ? 'settings-owner-alert-number-error settings-owner-alert-number-hint'
+                          : 'settings-owner-alert-number-hint'
+                      }
+                    />
+                  </FormField>
                 </div>
+                {!settings.alertPhoneConfigured ? (
+                  <p className="mt-3 border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] leading-5 text-amber-950">
+                    تنبيه: لا يوجد رقم مخصص لتنبيهات المالك حالياً؛ التنبيهات قد تستخدم رقم
+                    المالك الاحتياطي.
+                  </p>
+                ) : null}
+                {alertMatchesBusiness && settings.whatsappNumber ? (
+                  <Alert
+                    className="mt-3 border-amber-200 bg-amber-50 text-amber-950"
+                    role="alert"
+                  >
+                    <RiErrorWarningLine className="size-4" />
+                    <AlertDescription className="text-current">
+                      رقم جوال تنبيهات المالك مطابق لرقم واتساب المنشأة. اختر رقماً مختلفاً حتى
+                      لا تختلط تنبيهات المالك برسائل الضيوف.
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
               </CardContent>
             </Card>
 
@@ -486,30 +556,98 @@ export function SettingsPage() {
                 </p>
               </CardHeader>
               <CardContent className="px-4">
-                <FormField
-                  id="settings-payment-instructions"
-                  label="تعليمات الدفع"
-                  required
-                  error={errors.paymentInstructions}
-                  hint="وضّح طريقة التحويل ومتى يُرسل الإيصال. الحد 500 حرف، وبدون روابط."
-                >
-                  <Textarea
+                <div className="form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {missingTransfer.length > 0 ? (
+                    <Alert
+                      className="col-span-full border-amber-200 bg-amber-50 text-amber-950"
+                      role="alert"
+                    >
+                      <RiErrorWarningLine className="size-4" />
+                      <AlertDescription className="text-current">
+                        بيانات التحويل غير مكتملة: {missingTransfer.map((key) => TRANSFER_FIELD_LABELS[key]).join('، ')}.
+                        أكملها ليستخدمها البوت في رسائل الدفع.
+                      </AlertDescription>
+                    </Alert>
+                  ) : null}
+                  <FormField
                     id="settings-payment-instructions"
-                    rows={4}
-                    value={draft.paymentInstructions}
-                    maxLength={500}
-                    disabled={fieldsDisabled}
-                    onChange={(event) =>
-                      updateField('paymentInstructions', event.target.value)
-                    }
-                    aria-invalid={errors.paymentInstructions ? true : undefined}
-                    aria-describedby={
-                      errors.paymentInstructions
-                        ? 'settings-payment-instructions-error settings-payment-instructions-hint'
-                        : 'settings-payment-instructions-hint'
-                    }
-                  />
-                </FormField>
+                    label="تعليمات الدفع"
+                    error={errors.paymentInstructions}
+                    hint="نص حر متوافق مع الإصدارات السابقة. الحد 500 حرف، وبدون روابط."
+                    className="sm:col-span-2"
+                  >
+                    <Textarea
+                      id="settings-payment-instructions"
+                      rows={4}
+                      value={draft.paymentInstructions}
+                      maxLength={500}
+                      disabled={fieldsDisabled}
+                      onChange={(event) =>
+                        updateField('paymentInstructions', event.target.value)
+                      }
+                      aria-invalid={errors.paymentInstructions ? true : undefined}
+                      aria-describedby={
+                        errors.paymentInstructions
+                          ? 'settings-payment-instructions-error settings-payment-instructions-hint'
+                          : 'settings-payment-instructions-hint'
+                      }
+                    />
+                  </FormField>
+                  <FormField
+                    id="settings-bank-name"
+                    label="اسم البنك"
+                    error={errors.bankName}
+                  >
+                    <Input
+                      id="settings-bank-name"
+                      type="text"
+                      value={draft.bankName}
+                      maxLength={120}
+                      disabled={fieldsDisabled}
+                      onChange={(event) => updateField('bankName', event.target.value)}
+                      aria-invalid={errors.bankName ? true : undefined}
+                    />
+                  </FormField>
+                  <FormField
+                    id="settings-account-name"
+                    label="اسم الحساب"
+                    error={errors.accountName}
+                  >
+                    <Input
+                      id="settings-account-name"
+                      type="text"
+                      value={draft.accountName}
+                      maxLength={120}
+                      disabled={fieldsDisabled}
+                      onChange={(event) => updateField('accountName', event.target.value)}
+                      aria-invalid={errors.accountName ? true : undefined}
+                    />
+                  </FormField>
+                  <FormField
+                    id="settings-iban"
+                    label="رقم الآيبان (IBAN)"
+                    error={errors.iban}
+                    hint="اختياري — يُحفظ بدون مسافات وبأحرف كبيرة."
+                    className="sm:col-span-2"
+                  >
+                    <Input
+                      id="settings-iban"
+                      type="text"
+                      className="ltr"
+                      dir="ltr"
+                      value={draft.iban}
+                      maxLength={42}
+                      disabled={fieldsDisabled}
+                      autoComplete="off"
+                      spellCheck={false}
+                      onChange={(event) => updateField('iban', event.target.value)}
+                      aria-invalid={errors.iban ? true : undefined}
+                      aria-describedby={
+                        errors.iban ? 'settings-iban-error settings-iban-hint' : 'settings-iban-hint'
+                      }
+                    />
+                  </FormField>
+                </div>
               </CardContent>
             </Card>
 

@@ -11,7 +11,8 @@ import { Card, CardContent, CardHeader } from '../../components/ui/card';
 import { toArabicErrorMessage } from '../../data/api/errors';
 import { todayRiyadh } from '../../data/time';
 import type { Booking } from '../../data/types';
-import { formatDateAr, formatDateRangeAr, formatNights, formatSar } from '../../shared/format';
+import { formatDateAr, formatDateRangeAr, formatDateTimeAr, formatNights, formatSar } from '../../shared/format';
+import { CONFIRMATION_DELIVERY_LABELS, PAYMENT_STATUS_LABELS } from '../../shared/labels';
 import { sortBookings } from './bookingRules';
 
 const BookingFormModal = lazy(() =>
@@ -79,6 +80,22 @@ function DayBookingItem({ booking, canConfirm, confirming, onConfirm }: DayBooki
         ) : null}
       </div>
 
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
+        <span>الدفع: {PAYMENT_STATUS_LABELS[booking.paymentStatus]}</span>
+        {booking.status === 'awaiting-payment' && booking.holdExpiresAt ? (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}</span>
+          </>
+        ) : null}
+        {booking.confirmationDelivery ? (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{CONFIRMATION_DELIVERY_LABELS[booking.confirmationDelivery]}</span>
+          </>
+        ) : null}
+      </div>
+
       {booking.notes ? (
         <p className="text-[11px] leading-5 text-muted-foreground">{booking.notes}</p>
       ) : null}
@@ -97,7 +114,7 @@ function DayBookingItem({ booking, canConfirm, confirming, onConfirm }: DayBooki
             {confirming ? 'جاري التأكيد…' : 'تأكيد الدفع'}
           </Button>
         ) : null}
-        {booking.status === 'awaiting-payment' ? <PaymentProofLink booking={booking} /> : null}
+        {booking.status === 'awaiting-payment' && canConfirm ? <PaymentProofLink booking={booking} /> : null}
       </div>
     </li>
   );
@@ -128,10 +145,16 @@ export function TodayPage() {
   const summary = useMemo(() => {
     const sorted = sortBookings(bookings);
     const arrivals = sorted.filter(
-      (booking) => booking.checkIn === today && booking.status !== 'cancelled',
+      (booking) =>
+        booking.checkIn === today &&
+        booking.status !== 'cancelled' &&
+        booking.status !== 'expired',
     );
     const departures = sorted.filter(
-      (booking) => booking.checkOut === today && booking.status !== 'cancelled',
+      (booking) =>
+        booking.checkOut === today &&
+        booking.status !== 'cancelled' &&
+        booking.status !== 'expired',
     );
     const staying = sorted.filter(
       (booking) =>
@@ -178,10 +201,16 @@ export function TodayPage() {
         description={`وصول اليوم ومغادرته والمقيمون الآن في الشقق — ${formatDateAr(today)} بتوقيت الرياض.`}
         actions={
           <>
-            <Button type="button" onClick={() => setFormOpen(true)} disabled={apartments.length === 0}>
-              <Icon name="plus" size={16} />
-              حجز جديد
-            </Button>
+            {canConfirm ? (
+              <Button
+                type="button"
+                onClick={() => setFormOpen(true)}
+                disabled={apartments.length === 0}
+              >
+                <Icon name="plus" size={16} />
+                حجز جديد
+              </Button>
+            ) : null}
             <a
               href="#/bookings"
               className="inline-flex min-h-8 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted"

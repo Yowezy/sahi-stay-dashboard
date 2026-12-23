@@ -3,6 +3,7 @@ import {
   apartmentErrorList,
   apartmentPriceHint,
   createApartmentDraft,
+  draftCoordinates,
   toApartmentInput,
   validateApartmentDraft,
 } from './apartmentValidation';
@@ -43,6 +44,40 @@ describe('apartment validation', () => {
     expect(validateApartmentDraft({ ...validDraft(), notes: 'شاهد https://x.com' }).notes).toContain('رابط');
   });
 
+  it('validates optional coordinates, converts valid pairs, and drops incomplete/invalid pin data', () => {
+    expect(validateApartmentDraft({ ...validDraft(), latitude: '12.3456', longitude: '45.6789' })).toEqual({});
+    expect(toApartmentInput({ ...validDraft(), latitude: '12.3456', longitude: '45.6789' })).toMatchObject({
+      latitude: 12.3456,
+      longitude: 45.6789,
+    });
+    expect(validateApartmentDraft({ ...validDraft(), latitude: '', longitude: '' })).toEqual({});
+    expect(toApartmentInput({ ...validDraft(), latitude: '', longitude: '' })).toMatchObject({
+      latitude: null,
+      longitude: null,
+    });
+
+    expect(validateApartmentDraft({ ...validDraft(), latitude: '12', longitude: '' }).longitude).toContain(
+      'خط الطول مطلوب',
+    );
+    expect(validateApartmentDraft({ ...validDraft(), latitude: '91', longitude: '45' }).latitude).toContain(
+      'بين -90 و90',
+    );
+    expect(validateApartmentDraft({ ...validDraft(), latitude: '12', longitude: '-181' }).longitude).toContain(
+      'بين -180 و180',
+    );
+    expect(
+      validateApartmentDraft({ ...validDraft(), latitude: 'abc', longitude: '45' }).latitude,
+    ).toContain('بين -90 و90');
+    expect(draftCoordinates({ latitude: '12', longitude: '' })).toEqual({
+      latitude: null,
+      longitude: null,
+    });
+    expect(draftCoordinates({ latitude: '91', longitude: '45' })).toEqual({
+      latitude: null,
+      longitude: null,
+    });
+  });
+
   it('accepts a valid draft and converts it to input with sorted unique blocked dates', () => {
     const draft = {
       ...validDraft(),
@@ -55,6 +90,8 @@ describe('apartment validation', () => {
       city: 'الرياض',
       district: 'حي النخيل',
       locationUrl: 'https://maps.google.com/?q=nakhil',
+      latitude: null,
+      longitude: null,
       pricePerNightSar: 450,
       maxGuests: 4,
       bedrooms: 2,
@@ -87,6 +124,8 @@ describe('apartment validation', () => {
       bedrooms: 2,
       bathrooms: 2,
       notes: 'ملاحظة',
+      latitude: 12.3456,
+      longitude: 45.6789,
       blockedDates: ['2026-12-23'],
       unitNumber: '12A',
       buildingOrFloor: 'الدور الثاني',
@@ -110,6 +149,8 @@ describe('apartment validation', () => {
       wifiNetworkName: 'TEST-ONLY-WIFI',
       wifiPassword: 'TEST-ONLY-PASS',
       additionalEntryInstructions: 'تعليمات تجريبية',
+      latitude: '12.3456',
+      longitude: '45.6789',
     });
   });
 

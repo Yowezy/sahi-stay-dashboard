@@ -1,4 +1,6 @@
+import { ApiError } from '../api/errors';
 import { RecordInUseError, RecordNotFoundError } from '../errors';
+import { isValidCoordinatePair } from '../../shared/validation';
 import type { ApartmentRepository } from '../repositories/ApartmentRepository';
 import type { Apartment, ApartmentInput } from '../types';
 import { isBlockingBookingStatus } from '../bookingStatus';
@@ -6,6 +8,23 @@ import type { LocalDatabase } from './LocalDatabase';
 
 function newApartmentId(): string {
   return `apt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function normalizeCoordinates(input: ApartmentInput): {
+  latitude: number | null;
+  longitude: number | null;
+} {
+  const latitude = input.latitude;
+  const longitude = input.longitude;
+  if (latitude === null && longitude === null) return { latitude: null, longitude: null };
+  if (
+    typeof latitude !== 'number' ||
+    typeof longitude !== 'number' ||
+    !isValidCoordinatePair(latitude, longitude)
+  ) {
+    throw new ApiError(400, 'invalid_coordinates');
+  }
+  return { latitude, longitude };
 }
 
 function normalizeInput(input: ApartmentInput) {
@@ -20,6 +39,7 @@ function normalizeInput(input: ApartmentInput) {
     bathrooms: input.bathrooms,
     notes: input.notes.trim(),
     blockedDates: [...new Set(input.blockedDates)].sort(),
+    ...normalizeCoordinates(input),
     unitNumber: input.unitNumber.trim(),
     buildingOrFloor: input.buildingOrFloor.trim(),
     entryMethod: input.entryMethod.trim(),

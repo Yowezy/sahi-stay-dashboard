@@ -25,6 +25,7 @@ export class ApiBookingRepository implements BookingRepository {
   }
 
   async create(input: CreateBookingInput): Promise<Booking> {
+    assertOwnerWrite(this.canWrite);
     const dto = await this.client.post<ApiBooking>(
       '/api/bookings',
       toApiCreateBookingBody(input),
@@ -44,6 +45,14 @@ export class ApiBookingRepository implements BookingRepository {
     assertOwnerWrite(this.canWrite);
     const dto = await this.client.post<ApiBooking>(
       `/api/bookings/${encodeURIComponent(id)}/cancel`,
+    );
+    return mapApiBooking(dto);
+  }
+
+  async resendConfirmation(id: string): Promise<Booking> {
+    assertOwnerWrite(this.canWrite);
+    const dto = await this.client.post<ApiBooking>(
+      `/api/bookings/${encodeURIComponent(id)}/resend-confirmation`,
     );
     return mapApiBooking(dto);
   }

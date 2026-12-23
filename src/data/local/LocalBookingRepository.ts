@@ -77,6 +77,7 @@ export class LocalBookingRepository implements BookingRepository {
 
       const nowIso = this.db.nowIso();
       const existingReferences = new Set(draft.bookings.map((item) => item.reference));
+      const status = input.status === 'confirmed' ? 'confirmed' : 'awaiting-payment';
       const booking: Booking = {
         id: `booking-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
         stayId: draft.settings.stayId,
@@ -89,7 +90,13 @@ export class LocalBookingRepository implements BookingRepository {
         checkOut: input.checkOut,
         nights,
         totalSar: nights * apartment.pricePerNightSar,
-        status: input.status ?? 'awaiting-payment',
+        status,
+        paymentStatus: status === 'confirmed' ? 'paid' : 'unpaid',
+        holdExpiresAt:
+          status === 'confirmed'
+            ? null
+            : new Date(this.db.now().getTime() + 2 * 3_600_000).toISOString(),
+        confirmationDelivery: status === 'confirmed' ? 'sent' : null,
         paymentProofUrl: input.paymentProofUrl ?? null,
         source: input.source,
         coordinatorId: coordinator?.id ?? null,
@@ -108,6 +115,9 @@ export class LocalBookingRepository implements BookingRepository {
       const booking = draft.bookings.find((item) => item.id === id);
       if (!booking) throw new RecordNotFoundError('Booking');
       booking.status = 'confirmed';
+      booking.paymentStatus = 'paid';
+      booking.holdExpiresAt = null;
+      booking.confirmationDelivery = 'sent';
       booking.updatedAt = this.db.nowIso();
       return booking;
     });
@@ -118,6 +128,20 @@ export class LocalBookingRepository implements BookingRepository {
       const booking = draft.bookings.find((item) => item.id === id);
       if (!booking) throw new RecordNotFoundError('Booking');
       booking.status = 'cancelled';
+      booking.paymentStatus = 'unpaid';
+      booking.holdExpiresAt = null;
+      booking.confirmationDelivery = 'sent';
+      booking.updatedAt = this.db.nowIso();
+      return booking;
+    });
+  }
+
+  async resendConfirmation(id: string): Promise<Booking> {
+    return this.db.mutate((draft) => {
+      const booking = draft.bookings.find((item) => item.id === id);
+      if (!booking) throw new RecordNotFoundError('Booking');
+      if (booking.status !== 'confirmed') throw new ApiError(409, 'not_confirmed');
+      booking.confirmationDelivery = 'sent';
       booking.updatedAt = this.db.nowIso();
       return booking;
     });

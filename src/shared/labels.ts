@@ -1,6 +1,8 @@
 import type {
   BookingSource,
   BookingStatus,
+  ConfirmationDelivery,
+  PaymentStatus,
   SubscriptionStatus,
   WhatsAppConnectionStatus,
 } from '../data/types';
@@ -9,12 +11,14 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   'awaiting-payment': 'بانتظار الدفع',
   confirmed: 'مؤكد',
   cancelled: 'ملغي',
+  expired: 'منتهي',
 };
 
 export const BOOKING_STATUS_ORDER: BookingStatus[] = [
   'awaiting-payment',
   'confirmed',
   'cancelled',
+  'expired',
 ];
 
 export const BOOKING_SOURCE_LABELS: Record<BookingSource, string> = {
@@ -27,6 +31,20 @@ export const WHATSAPP_STATUS_LABELS: Record<WhatsAppConnectionStatus, string> = 
   connecting: 'قيد الربط',
   pending: 'قيد الربط',
   disconnected: 'غير متصل',
+  unknown: 'حالة غير معروفة',
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  unpaid: 'غير مدفوع',
+  claimed: 'بانتظار مراجعة الدفع',
+  paid: 'مدفوع',
+};
+
+export const CONFIRMATION_DELIVERY_LABELS: Record<ConfirmationDelivery, string> = {
+  sent: 'تم إرسال التأكيد',
+  pending: 'التأكيد قيد الإرسال',
+  failed: 'فشل إرسال التأكيد',
+  not_sent: 'لم يُرسل التأكيد',
 };
 
 export const SUBSCRIPTION_STATUS_LABELS: Record<SubscriptionStatus, string> = {

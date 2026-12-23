@@ -14,9 +14,8 @@ describe('Bot messages page', () => {
     expect(document.querySelector('.bot-editor-key')).toBeNull();
     expect(screen.queryByRole('button', { name: 'استعادة الافتراضي' })).not.toBeInTheDocument();
 
-    // The greeting preview resolves the stay name from seeded settings.
     await waitFor(() => {
-      expect(preview).toHaveTextContent('صاحي للشقق');
+      expect(preview).toHaveTextContent('وش نقدر نخدمك فيه');
     });
     expect(preview).not.toHaveTextContent('{{');
 
@@ -30,10 +29,18 @@ describe('Bot messages page', () => {
     await waitFor(() => {
       expect(preview).toHaveTextContent('شقة الياسمين');
       expect(preview).toHaveTextContent(seedBooking.reference);
-      expect(preview).toHaveTextContent('ليلتان');
       expect(preview).toHaveTextContent('840 ر.س');
+      expect(preview).toHaveTextContent('مهلة تثبيت الحجز');
     });
     expect(preview).not.toHaveTextContent('{{');
+
+    // Payment template requires amount, deadline, and transfer-details variables.
+    fireEvent.click(within(list).getByRole('button', { name: /تعليمات الدفع/ }));
+    fireEvent.change(textarea, {
+      target: { value: 'حجز {{رقم_الحجز}} فقط' },
+    });
+    expect(screen.getAllByText(/إلزامي وما يمكن حذفه/).length).toBeGreaterThan(0);
+    fireEvent.click(within(list).getByRole('button', { name: /طلب الحجز/ }));
 
     // Removing required variables shows warnings and blocks saving.
     const requiredWarning = /متغير \{\{رقم_الحجز\}\} إلزامي/;

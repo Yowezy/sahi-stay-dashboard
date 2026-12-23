@@ -28,6 +28,7 @@ export function createApiRepositories(
       editSettings: canWrite,
       updateBookingStatus: canWrite,
       manageWhatsApp: false,
+      manageWhatsAppLinking: canWrite,
     },
     apartments: new ApiApartmentRepository(client, canWrite),
     bookings: new ApiBookingRepository(client, canWrite),
@@ -35,6 +36,6 @@ export function createApiRepositories(
     coordinators: new ApiCoordinatorRepository(client, canWrite),
     settings: new ApiSettingsRepository(client, canWrite),
     subscription: new ApiSubscriptionRepository(client),
-    whatsapp: new ApiWhatsAppRepository(client),
+    whatsapp: new ApiWhatsAppRepository(client, canWrite),
   };
 }

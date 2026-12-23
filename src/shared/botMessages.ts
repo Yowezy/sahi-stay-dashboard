@@ -1,6 +1,6 @@
 /** Helpers shared by the bot-message editor, local demo store and preview. */
 
-import { formatDateAr, formatNights, formatSar, formatTimeAr } from './format';
+import { formatDateAr, formatDateTimeAr, formatNights, formatSar, formatTimeAr } from './format';
 
 export const MAX_BOT_TEMPLATE_LENGTH = 500;
 
@@ -184,25 +184,49 @@ export interface BotPreviewContext {
   /** HH:mm (24h). */
   checkOutTime?: string;
   phone?: string;
+  /** ISO hold expiry for payment deadline variables. */
+  holdExpiresAt?: string | null;
+  bankName?: string;
+  accountName?: string;
+  iban?: string;
+  paymentInstructions?: string;
 }
 
 /** Demo fallbacks used only when live stay data is missing in a preview. */
+const SAMPLE_TRANSFER_BLOCK =
+  'بيانات التحويل:\nالبنك: بنك تجريبي\nاسم الحساب: صاحي للشقق\nالآيبان:\nSA0000000000000000000000';
+
 const SAMPLE_VALUES: Record<string, string> = {
   اسم_المنشأة: 'صاحي للشقق',
+  اسم_الضيف: 'نورة الحربي',
   اسم_الشقة: 'شقة الياسمين',
+  الشقة: 'شقة الياسمين',
   رقم_الحجز: 'SS-123456',
   تاريخ_الوصول: 'السبت 19 ديسمبر',
   تاريخ_المغادرة: 'الاثنين 21 ديسمبر',
+  تاريخ_الدخول: 'السبت 19 ديسمبر',
+  تاريخ_الخروج: 'الاثنين 21 ديسمبر',
   عدد_الليالي: formatNights(2),
+  الليالي: formatNights(2),
+  المجموع: '840',
   المبلغ_الإجمالي: formatSar(840),
-  اسم_الضيف: 'نورة الحربي',
+  المبلغ_المطلوب: formatSar(840),
+  مبلغ_الدفع: formatSar(840),
+  مهلة_الدفع: 'السبت 19 ديسمبر، 1:00 م',
+  مهلة_تثبيت_الحجز: 'السبت 19 ديسمبر، 1:00 م',
+  بيانات_التحويل: SAMPLE_TRANSFER_BLOCK,
+  البنك: 'بنك تجريبي',
+  اسم_الحساب: 'صاحي للشقق',
+  الآيبان: 'SA0000000000000000000000',
+  تعليمات_الدفع: 'حوّل الإجمالي ثم أرسل صورة الإيصال.',
+  تعليمات_بعد_الدفع: 'بعد ما تحوّل اكتب «دفعت» وبنتأكد ونأكد لك الحجز.',
   الموقع: 'حي الياسمين، طريق أنس بن مالك',
   المدينة: 'الرياض',
   رابط_الموقع: 'https://maps.app.goo.gl/sahi-stay',
   وقت_الدخول: '3:00 م',
   وقت_الخروج: '12:00 م',
-  رقم_الجوال: '0551234567',
-  رقم_الهاتف: '0551234567',
+  رقم_الجوال: '0500000000',
+  رقم_الهاتف: '0500000000',
 };
 
 function clean(value: string | undefined): string | undefined {
@@ -219,21 +243,53 @@ function buildPreviewValues(context: BotPreviewContext): Record<string, string> 
 
   set('اسم_المنشأة', context.stayName);
   set('اسم_الشقة', context.apartmentName);
+  set('الشقة', context.apartmentName);
   set('اسم_الضيف', context.guestName);
   set('رقم_الحجز', context.reference);
   if (clean(context.checkIn)) {
-    const date = context.checkIn!.trim();
-    set('تاريخ_الوصول', formatDateAr(date, { weekday: false }));
+    const formatted = formatDateAr(context.checkIn!.trim(), { weekday: false });
+    set('تاريخ_الوصول', formatted);
+    set('تاريخ_الدخول', formatted);
   }
   if (clean(context.checkOut)) {
-    const date = context.checkOut!.trim();
-    set('تاريخ_المغادرة', formatDateAr(date, { weekday: false }));
+    const formatted = formatDateAr(context.checkOut!.trim(), { weekday: false });
+    set('تاريخ_المغادرة', formatted);
+    set('تاريخ_الخروج', formatted);
   }
   if (typeof context.nights === 'number' && context.nights > 0) {
-    set('عدد_الليالي', formatNights(context.nights));
+    const nights = formatNights(context.nights);
+    set('عدد_الليالي', nights);
+    set('الليالي', nights);
   }
   if (typeof context.totalSar === 'number' && context.totalSar > 0) {
-    set('المبلغ_الإجمالي', formatSar(context.totalSar));
+    set('المجموع', String(context.totalSar));
+    const total = formatSar(context.totalSar);
+    set('المبلغ_الإجمالي', total);
+    set('المبلغ_المطلوب', total);
+    set('مبلغ_الدفع', total);
+  }
+  if (clean(context.holdExpiresAt ?? undefined)) {
+    const deadline = formatDateTimeAr(context.holdExpiresAt);
+    if (deadline) {
+      set('مهلة_الدفع', deadline);
+      set('مهلة_تثبيت_الحجز', deadline);
+    }
+  }
+  set('البنك', context.bankName);
+  set('اسم_الحساب', context.accountName);
+  set('الآيبان', context.iban);
+  set('تعليمات_الدفع', context.paymentInstructions);
+  const bank = clean(context.bankName);
+  const accountName = clean(context.accountName);
+  const iban = clean(context.iban);
+  if (bank || accountName || iban) {
+    const lines = ['بيانات التحويل:'];
+    if (bank) lines.push(`البنك: ${bank}`);
+    if (accountName) lines.push(`اسم الحساب: ${accountName}`);
+    if (iban) lines.push('الآيبان:', iban);
+    set('بيانات_التحويل', lines.join('\n'));
+  } else {
+    set('بيانات_التحويل', context.paymentInstructions);
   }
   set('الموقع', context.location);
   set('المدينة', context.city);

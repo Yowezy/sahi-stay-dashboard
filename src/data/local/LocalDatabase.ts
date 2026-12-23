@@ -1,3 +1,4 @@
+import { reconcileBotMessages } from '../botMessages';
 import { createSeedData, SCHEMA_VERSION } from '../seed';
 import { todayRiyadh } from '../time';
 import type {
@@ -37,6 +38,28 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Keeps explicit coordinates only when both values form a valid pair. */
+function normalizeStoredCoordinates(apartment: Apartment): {
+  latitude: number | null;
+  longitude: number | null;
+} {
+  const latitude = apartment.latitude;
+  const longitude = apartment.longitude;
+  if (
+    typeof latitude !== 'number' ||
+    typeof longitude !== 'number' ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return { latitude: null, longitude: null };
+  }
+  return { latitude, longitude };
+}
+
 /** Fills fields that may be missing from snapshots saved by an older build. */
 function normalizeSnapshot(snapshot: DatabaseSnapshot): DatabaseSnapshot {
   snapshot.apartments = (Array.isArray(snapshot.apartments) ? snapshot.apartments : []).map(
@@ -44,6 +67,7 @@ function normalizeSnapshot(snapshot: DatabaseSnapshot): DatabaseSnapshot {
       ...apartment,
       blockedDates: Array.isArray(apartment.blockedDates) ? apartment.blockedDates : [],
       notes: typeof apartment.notes === 'string' ? apartment.notes : '',
+      ...normalizeStoredCoordinates(apartment),
       unitNumber: typeof apartment.unitNumber === 'string' ? apartment.unitNumber : '',
       buildingOrFloor: typeof apartment.buildingOrFloor === 'string' ? apartment.buildingOrFloor : '',
       entryMethod: typeof apartment.entryMethod === 'string' ? apartment.entryMethod : '',
@@ -65,16 +89,71 @@ function normalizeSnapshot(snapshot: DatabaseSnapshot): DatabaseSnapshot {
       notes: typeof coordinator.notes === 'string' ? coordinator.notes : '',
     }),
   );
-  snapshot.bookings = Array.isArray(snapshot.bookings) ? snapshot.bookings : [];
+  snapshot.bookings = (Array.isArray(snapshot.bookings) ? snapshot.bookings : []).map((booking) => {
+    const status = booking.status;
+    const paymentStatus =
+      booking.paymentStatus === 'unpaid' ||
+      booking.paymentStatus === 'claimed' ||
+      booking.paymentStatus === 'paid'
+        ? booking.paymentStatus
+        : status === 'confirmed'
+          ? 'paid'
+          : 'unpaid';
+    const delivery =
+      booking.confirmationDelivery === 'sent' ||
+      booking.confirmationDelivery === 'pending' ||
+      booking.confirmationDelivery === 'failed' ||
+      booking.confirmationDelivery === 'not_sent'
+        ? booking.confirmationDelivery
+        : null;
+    return {
+      ...booking,
+      paymentStatus,
+      holdExpiresAt: typeof booking.holdExpiresAt === 'string' ? booking.holdExpiresAt : null,
+      confirmationDelivery: delivery,
+    };
+  });
   const settings = snapshot.settings;
   settings.staffHandoffEnabled = settings.staffHandoffEnabled === true;
+  settings.ownerAlertNumber =
+    typeof settings.ownerAlertNumber === 'string' ? settings.ownerAlertNumber : '';
+  settings.alertPhoneConfigured =
+    typeof settings.alertPhoneConfigured === 'boolean'
+      ? settings.alertPhoneConfigured
+      : Boolean(settings.ownerAlertNumber);
+  settings.bankName = typeof settings.bankName === 'string' ? settings.bankName : '';
+  settings.accountName = typeof settings.accountName === 'string' ? settings.accountName : '';
+  settings.iban = typeof settings.iban === 'string' ? settings.iban : '';
+  snapshot.botMessages = reconcileBotMessages(snapshot.botMessages);
   snapshot.whatsapp = snapshot.whatsapp ?? {
     status: settings.whatsappStatus ?? 'disconnected',
     phoneNumber: settings.whatsappNumber ?? '',
     connectedAt: null,
     pairingCode: null,
     qrPayload: null,
+    qrStatus:
+      settings.whatsappStatus === 'connected'
+        ? 'connected'
+        : settings.whatsappStatus === 'connecting'
+          ? 'connecting'
+          : settings.whatsappStatus === 'pending'
+            ? 'waiting'
+            : settings.whatsappStatus === 'unknown'
+              ? 'unknown'
+              : 'disconnected',
   };
+  if (typeof snapshot.whatsapp.qrStatus !== 'string') {
+    snapshot.whatsapp.qrStatus =
+      snapshot.whatsapp.status === 'connected'
+        ? 'connected'
+        : snapshot.whatsapp.status === 'connecting'
+          ? 'connecting'
+          : snapshot.whatsapp.status === 'pending'
+            ? 'waiting'
+            : snapshot.whatsapp.status === 'unknown'
+              ? 'unknown'
+              : 'disconnected';
+  }
   return snapshot;
 }
 

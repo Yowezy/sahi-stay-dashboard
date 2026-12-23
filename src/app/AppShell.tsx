@@ -213,18 +213,28 @@ export function AppShell({ route, children }: AppShellProps) {
           >
             <span className="plan-label flex items-center gap-1.5 text-[11px] font-medium text-primary-foreground/75">
               <span className="plan-dot size-2 shrink-0 bg-[var(--brand-lime)]" aria-hidden="true" />
-              {subscription?.planName ?? 'الباقة التأسيسية'}
+              {subscription?.planName ?? 'اشتراك Stay'}
             </span>
             <span className="plan-price flex items-baseline gap-1.5">
-              <strong className="font-heading text-3xl font-bold leading-none text-[var(--brand-lime)]">
-                {subscription ? formatNumber(subscription.monthlyPriceSar) : '249'}
-              </strong>
-              <span className="text-[11px] text-primary-foreground/80">ر.س / شهرياً</span>
+              {subscription?.monthlyPriceSar !== null &&
+              subscription?.monthlyPriceSar !== undefined ? (
+                <>
+                  <strong className="font-heading text-3xl font-bold leading-none text-[var(--brand-lime)]">
+                    {formatNumber(subscription.monthlyPriceSar)}
+                  </strong>
+                  <span className="text-[11px] text-primary-foreground/80">ر.س / شهرياً</span>
+                </>
+              ) : (
+                <strong className="font-heading text-lg font-bold leading-tight text-[var(--brand-lime)]">
+                  السعر غير محدد
+                </strong>
+              )}
             </span>
             <span className="plan-note text-[11px] leading-5 text-primary-foreground/65">
-              {subscription
-                ? `مثبتة ${formatNumber(subscription.lockedMonths)} شهراً · أول 10 منشآت`
-                : 'أول 10 منشآت'}
+              {subscription?.lockedMonths !== null &&
+              subscription?.lockedMonths !== undefined
+                ? `مثبتة ${formatNumber(subscription.lockedMonths)} شهراً`
+                : 'مدة التثبيت غير محددة'}
             </span>
             <span className="plan-link mt-1 inline-flex items-center gap-1 text-[11px] font-semibold">
               تفاصيل الحساب

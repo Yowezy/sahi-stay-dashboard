@@ -2,7 +2,9 @@
 
 export type DayKey = 'sat' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri';
 
-export type BookingStatus = 'awaiting-payment' | 'confirmed' | 'cancelled';
+export type BookingStatus = 'awaiting-payment' | 'confirmed' | 'cancelled' | 'expired';
+export type PaymentStatus = 'unpaid' | 'claimed' | 'paid';
+export type ConfirmationDelivery = 'sent' | 'pending' | 'failed' | 'not_sent';
 export type BookingSource = 'whatsapp' | 'manual';
 
 export interface Apartment {
@@ -18,6 +20,9 @@ export interface Apartment {
   bedrooms: number;
   bathrooms: number;
   notes: string;
+  /** Explicit optional coordinates; null or invalid pairs never produce a pin. */
+  latitude: number | null;
+  longitude: number | null;
   /** YYYY-MM-DD nights the owner manually closed (check-in dates). */
   blockedDates: string[];
   /** Per-apartment entry details for confirmed guests (stored/edited only). */
@@ -44,6 +49,8 @@ export type ApartmentInput = Pick<
   | 'bathrooms'
   | 'notes'
   | 'blockedDates'
+  | 'latitude'
+  | 'longitude'
   | 'unitNumber'
   | 'buildingOrFloor'
   | 'entryMethod'
@@ -70,6 +77,11 @@ export interface Booking {
   nights: number;
   totalSar: number;
   status: BookingStatus;
+  paymentStatus: PaymentStatus;
+  /** Temporary hold expiry for awaiting-payment bookings. */
+  holdExpiresAt: string | null;
+  /** Latest confirmation/cancellation delivery state reported by the engine. */
+  confirmationDelivery: ConfirmationDelivery | null;
   /** Owner-uploaded transfer receipt; mock placeholder URL in the demo. */
   paymentProofUrl: string | null;
   source: BookingSource;
@@ -114,7 +126,16 @@ export type WhatsAppConnectionStatus =
   | 'connected'
   | 'connecting'
   | 'pending'
-  | 'disconnected';
+  | 'disconnected'
+  | 'unknown';
+
+export type WhatsAppQrStatus =
+  | 'connected'
+  | 'connecting'
+  | 'waiting'
+  | 'preparing'
+  | 'disconnected'
+  | 'unknown';
 
 export interface StaySettings {
   stayId: string;
@@ -123,8 +144,10 @@ export interface StaySettings {
   description: string;
   location: string;
   mapsUrl: string;
-  /** Read-only owner alert number managed by the WhatsApp engine. */
+  /** Owner alert number; empty falls back to the engine owner phone. */
   ownerAlertNumber: string;
+  /** Whether a dedicated alertPhone is configured instead of the fallback. */
+  alertPhoneConfigured: boolean;
   /** Guest-facing support number. */
   supportPhone: string;
   /** HH:mm in 24-hour format, Asia/Riyadh local time. */
@@ -132,6 +155,9 @@ export interface StaySettings {
   /** HH:mm in 24-hour format, Asia/Riyadh local time. */
   checkOutTime: string;
   paymentInstructions: string;
+  bankName: string;
+  accountName: string;
+  iban: string;
   /** Read-only operational status owned by the WhatsApp engine. */
   whatsappStatus: WhatsAppConnectionStatus;
   whatsappNumber: string;
@@ -151,6 +177,10 @@ export type StaySettingsUpdate = Pick<
   | 'checkInTime'
   | 'checkOutTime'
   | 'paymentInstructions'
+  | 'bankName'
+  | 'accountName'
+  | 'iban'
+  | 'ownerAlertNumber'
   | 'staffHandoffEnabled'
 >;
 
@@ -163,6 +193,8 @@ export interface WhatsAppConnection {
   pairingCode: string | null;
   /** Payload encoded into the pairing QR (never rendered as a screenshot). */
   qrPayload: string | null;
+  /** QR/link state from the engine; unknown is preserved, never downgraded to disconnected. */
+  qrStatus: WhatsAppQrStatus;
 }
 
 export type BotMessageKey =
@@ -195,11 +227,11 @@ export type SubscriptionStatus = 'active' | 'trial' | 'past_due' | 'cancelled';
 export interface Subscription {
   stayId: string;
   planName: string;
-  monthlyPriceSar: number;
-  lockedMonths: number;
-  upfrontMonths: number;
-  upfrontTotalSar: number;
-  setupFeeWaived: boolean;
+  monthlyPriceSar: number | null;
+  lockedMonths: number | null;
+  upfrontMonths: number | null;
+  upfrontTotalSar: number | null;
+  setupFeeWaived: boolean | null;
   status: SubscriptionStatus;
   /** ISO timestamp from the engine; null when the stay is not on a trial. */
   trialEndsAt: string | null;
@@ -220,4 +252,5 @@ export interface RepositoryCapabilities {
   editSettings: boolean;
   updateBookingStatus: boolean;
   manageWhatsApp: boolean;
+  manageWhatsAppLinking: boolean;
 }

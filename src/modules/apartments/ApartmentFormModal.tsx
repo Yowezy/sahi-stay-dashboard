@@ -8,6 +8,7 @@ import { Input } from '../../components/ui/input';
 import { Textarea } from '../../components/ui/textarea';
 import { toArabicErrorMessage } from '../../data/api/errors';
 import { todayRiyadh } from '../../data/time';
+import { coordinatePinUrl } from '../../shared/validation';
 import type { Apartment, Booking } from '../../data/types';
 import { ApartmentCalendar } from './ApartmentCalendar';
 import {
@@ -15,6 +16,7 @@ import {
   apartmentErrorList,
   apartmentPriceHint,
   createApartmentDraft,
+  draftCoordinates,
   toApartmentInput,
   validateApartmentDraft,
   type ApartmentErrors,
@@ -32,6 +34,8 @@ const FIELD_ORDER: Array<keyof ApartmentFormDraft> = [
   'city',
   'district',
   'locationUrl',
+  'latitude',
+  'longitude',
   'pricePerNightSar',
   'maxGuests',
   'bedrooms',
@@ -63,6 +67,8 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
     [bookings, apartment?.id],
   );
   const errorList = useMemo(() => apartmentErrorList(errors), [errors]);
+  const coordinates = useMemo(() => draftCoordinates(draft), [draft]);
+  const pinUrl = coordinatePinUrl(coordinates.latitude, coordinates.longitude);
 
   function updateField<K extends keyof ApartmentFormDraft>(
     field: K,
@@ -236,6 +242,72 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
             aria-invalid={errors.locationUrl ? true : undefined}
           />
         </FormField>
+
+        <FormField
+          id="apartment-latitude"
+          label="خط العرض (Latitude)"
+          error={errors.latitude}
+          hint="اختياري — مع خط الطول يعرض دبوس الموقع."
+        >
+          <Input
+            id="apartment-latitude"
+            type="number"
+            className="ltr"
+            dir="ltr"
+            inputMode="decimal"
+            step="any"
+            min={-90}
+            max={90}
+            value={draft.latitude}
+            disabled={saving}
+            autoComplete="off"
+            onChange={(event) => updateField('latitude', event.target.value)}
+            aria-invalid={errors.latitude ? true : undefined}
+          />
+        </FormField>
+
+        <FormField
+          id="apartment-longitude"
+          label="خط الطول (Longitude)"
+          error={errors.longitude}
+          hint="اختياري — يجب إدخاله مع خط العرض."
+        >
+          <Input
+            id="apartment-longitude"
+            type="number"
+            className="ltr"
+            dir="ltr"
+            inputMode="decimal"
+            step="any"
+            min={-180}
+            max={180}
+            value={draft.longitude}
+            disabled={saving}
+            autoComplete="off"
+            onChange={(event) => updateField('longitude', event.target.value)}
+            aria-invalid={errors.longitude ? true : undefined}
+          />
+        </FormField>
+
+        {pinUrl ? (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/40 px-3 py-2 text-[11px] sm:col-span-2"
+            data-testid="apartment-pin-preview"
+          >
+            <span className="text-muted-foreground" dir="ltr">
+              {coordinates.latitude}, {coordinates.longitude}
+            </span>
+            <a
+              href={pinUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="font-semibold text-foreground underline-offset-4 hover:underline"
+              aria-label={`فتح دبوس ${draft.name || 'الشقة'} على الخريطة`}
+            >
+              فتح الدبوس على الخريطة
+            </a>
+          </div>
+        ) : null}
 
         <FormField id="apartment-maxGuests" label="أقصى عدد ضيوف" required error={errors.maxGuests}>
           <Input

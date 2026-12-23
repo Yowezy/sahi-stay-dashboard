@@ -14,6 +14,7 @@ import { toArabicErrorMessage } from '../../data/api/errors';
 import { todayRiyadh } from '../../data/time';
 import type { Apartment } from '../../data/types';
 import { formatPricePerNight } from '../../shared/format';
+import { coordinatePinUrl } from '../../shared/validation';
 import { ApartmentCalendar } from './ApartmentCalendar';
 
 const ApartmentFormModal = lazy(() =>
@@ -166,6 +167,19 @@ export function ApartmentsPage() {
                     </span>
                     <Icon name="external" size={14} className="shrink-0" />
                   </a>
+
+                  {coordinatePinUrl(apartment.latitude, apartment.longitude) ? (
+                    <a
+                      href={coordinatePinUrl(apartment.latitude, apartment.longitude) ?? undefined}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex w-fit max-w-full items-center gap-1.5 text-[11px] font-semibold text-foreground underline-offset-4 hover:underline"
+                      aria-label={`فتح دبوس ${apartment.name} على الخريطة`}
+                    >
+                      <Icon name="pin" size={15} className="shrink-0" />
+                      <span>دبوس الإحداثيات</span>
+                    </a>
+                  ) : null}
 
                   {apartment.notes ? (
                     <p className="text-[11px] leading-5 text-muted-foreground">{apartment.notes}</p>

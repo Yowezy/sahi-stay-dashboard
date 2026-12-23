@@ -12,6 +12,7 @@ import type {
   Subscription,
   WhatsAppConnection,
   WhatsAppConnectionStatus,
+  WhatsAppQrStatus,
 } from '../types';
 import type {
   ApiApartment,
@@ -51,6 +52,22 @@ function normalizeNumber(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+function normalizeCoordinates(
+  latitude: unknown,
+  longitude: unknown,
+): { latitude: number | null; longitude: number | null } {
+  if (typeof latitude !== 'number' || typeof longitude !== 'number') {
+    return { latitude: null, longitude: null };
+  }
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    return { latitude: null, longitude: null };
+  }
+  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+    return { latitude: null, longitude: null };
+  }
+  return { latitude, longitude };
+}
+
 function addDaysLocal(date: string, days: number): string {
   const [year, month, day] = date.split('-').map(Number);
   if (!year || !month || !day) return date;
@@ -62,6 +79,7 @@ function addDaysLocal(date: string, days: number): string {
 }
 
 export function mapApiApartment(dto: ApiApartment): Apartment {
+  const coordinates = normalizeCoordinates(dto.latitude, dto.longitude);
   return {
     id: dto.id,
     stayId: dto.stayId,
@@ -74,6 +92,8 @@ export function mapApiApartment(dto: ApiApartment): Apartment {
     bedrooms: normalizeNumber(dto.bedrooms),
     bathrooms: normalizeNumber(dto.bathrooms),
     notes: normalizeText(dto.notes),
+    latitude: coordinates.latitude,
+    longitude: coordinates.longitude,
     blockedDates: normalizeStringList(dto.blockedDates, 366),
     unitNumber: normalizeText(dto.unitNumber),
     buildingOrFloor: normalizeText(dto.buildingOrFloor),
@@ -99,6 +119,8 @@ export function toApiApartmentBody(input: ApartmentInput): ApiApartmentWriteBody
     bathrooms: input.bathrooms,
     notes: input.notes.trim(),
     blockedDates: [...new Set(input.blockedDates)].sort(),
+    latitude: normalizeCoordinates(input.latitude, input.longitude).latitude,
+    longitude: normalizeCoordinates(input.latitude, input.longitude).longitude,
     unitNumber: input.unitNumber.trim(),
     buildingOrFloor: input.buildingOrFloor.trim(),
     entryMethod: input.entryMethod.trim(),
@@ -136,7 +158,21 @@ export function toApiCoordinatorBody(input: CoordinatorInput): ApiCoordinatorWri
 function mapBookingStatus(status: ApiBookingStatus): BookingStatus {
   if (status === 'confirmed') return 'confirmed';
   if (status === 'cancelled') return 'cancelled';
+  if (status === 'expired') return 'expired';
   return 'awaiting-payment';
+}
+
+function mapPaymentStatus(value: unknown, status: BookingStatus): Booking['paymentStatus'] {
+  if (value === 'unpaid' || value === 'claimed' || value === 'paid') return value;
+  if (status === 'confirmed') return 'paid';
+  return 'unpaid';
+}
+
+function mapConfirmationDelivery(value: unknown): Booking['confirmationDelivery'] {
+  if (value === 'sent' || value === 'pending' || value === 'failed' || value === 'not_sent') {
+    return value;
+  }
+  return null;
 }
 
 function mapBookingSource(source: ApiBooking['source']): BookingSource {
@@ -144,6 +180,7 @@ function mapBookingSource(source: ApiBooking['source']): BookingSource {
 }
 
 export function mapApiBooking(dto: ApiBooking): Booking {
+  const status = mapBookingStatus(dto.status);
   return {
     id: dto.id,
     stayId: dto.stayId,
@@ -156,7 +193,10 @@ export function mapApiBooking(dto: ApiBooking): Booking {
     checkOut: dto.checkOut,
     nights: normalizeNumber(dto.nights),
     totalSar: normalizeNumber(dto.totalSar),
-    status: mapBookingStatus(dto.status),
+    status,
+    paymentStatus: mapPaymentStatus(dto.paymentStatus, status),
+    holdExpiresAt: normalizeText(dto.holdExpiresAt) || null,
+    confirmationDelivery: mapConfirmationDelivery(dto.confirmationDelivery),
     paymentProofUrl: dto.paymentProofUrl ? dto.paymentProofUrl : null,
     source: mapBookingSource(dto.source),
     coordinatorId: dto.coordinatorId ?? null,
@@ -176,12 +216,35 @@ export function toApiCreateBookingBody(input: CreateBookingInput): ApiCreateBook
     checkOut: input.checkOut,
     coordinatorId: input.coordinatorId ?? null,
     notes: input.notes?.trim() ?? '',
+    ...(input.status === 'confirmed' || input.status === 'awaiting-payment'
+      ? { status: input.status }
+      : {}),
   };
 }
 
 function mapWhatsAppStatus(status: ApiWhatsAppStatus): WhatsAppConnectionStatus {
-  if (status === 'connected' || status === 'connecting' || status === 'pending') return status;
-  return 'disconnected';
+  if (status === 'connected' || status === 'connecting' || status === 'pending' ||
+      status === 'disconnected' || status === 'unknown') {
+    return status;
+  }
+  return 'unknown';
+}
+
+function mapQrStatus(value: unknown, status: WhatsAppConnectionStatus): WhatsAppQrStatus {
+  const raw = normalizeText(value).trim().toLowerCase();
+  if (raw === 'connected') return 'connected';
+  if (raw === 'connecting') return 'connecting';
+  if (raw === 'waiting' || raw === 'waiting_for_scan' || raw === 'pending') return 'waiting';
+  if (raw === 'preparing' || raw === 'starting' || raw === 'generating') return 'preparing';
+  if (raw === 'disconnected') return 'disconnected';
+  if (raw === 'unknown') return 'unknown';
+  if (!raw) {
+    if (status === 'connected') return 'connected';
+    if (status === 'connecting') return 'connecting';
+    if (status === 'pending') return 'waiting';
+    if (status === 'disconnected') return 'disconnected';
+  }
+  return 'unknown';
 }
 
 export function mapApiStay(dto: ApiStay): StaySettings {
@@ -192,11 +255,15 @@ export function mapApiStay(dto: ApiStay): StaySettings {
     description: normalizeText(dto.description),
     location: normalizeText(dto.location),
     mapsUrl: normalizeText(dto.mapsUrl),
-    ownerAlertNumber: normalizeText(dto.ownerPhone),
+    ownerAlertNumber: normalizeText(dto.ownerAlertNumber) || normalizeText(dto.ownerPhone),
+    alertPhoneConfigured: dto.alertPhoneConfigured === true,
     supportPhone: normalizeText(dto.supportPhone),
     checkInTime: normalizeText(dto.checkInTime) || '15:00',
     checkOutTime: normalizeText(dto.checkOutTime) || '12:00',
     paymentInstructions: normalizeText(dto.paymentInstructions),
+    bankName: normalizeText(dto.bankName),
+    accountName: normalizeText(dto.accountName),
+    iban: normalizeText(dto.iban),
     whatsappStatus: mapWhatsAppStatus(dto.whatsappStatus),
     whatsappNumber: normalizeText(dto.whatsappNumber),
     staffHandoffEnabled: dto.staffHandoffEnabled === true,
@@ -211,9 +278,13 @@ export function toApiStayBody(input: StaySettingsUpdate): ApiStayUpdateBody {
     location: input.location.trim(),
     mapsUrl: input.mapsUrl.trim(),
     supportPhone: input.supportPhone.trim(),
+    ownerAlertNumber: input.ownerAlertNumber.trim(),
     checkInTime: input.checkInTime,
     checkOutTime: input.checkOutTime,
     paymentInstructions: input.paymentInstructions.trim(),
+    bankName: input.bankName.trim(),
+    accountName: input.accountName.trim(),
+    iban: input.iban.replace(/[\s-]/g, '').toUpperCase(),
     staffHandoffEnabled: input.staffHandoffEnabled === true,
   };
 }
@@ -221,24 +292,30 @@ export function toApiStayBody(input: StaySettingsUpdate): ApiStayUpdateBody {
 export function mapApiWhatsAppConnection(dto: ApiWhatsAppConnection): WhatsAppConnection {
   const pairingCode = normalizeText(dto.pairingCode).trim();
   const qrPayload = normalizeText(dto.qrPayload).trim();
+  const status = mapWhatsAppStatus(dto.status);
   return {
-    status: mapWhatsAppStatus(dto.status),
+    status,
     phoneNumber: normalizeText(dto.phoneNumber),
     connectedAt: dto.connectedAt ?? null,
     pairingCode: pairingCode || null,
     qrPayload: qrPayload || null,
+    qrStatus: mapQrStatus(dto.qrStatus, status),
   };
+}
+
+function positiveNumberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
 }
 
 export function mapApiSubscription(dto: ApiSubscription): Subscription {
   return {
     stayId: dto.stayId,
-    planName: 'الباقة التأسيسية',
-    monthlyPriceSar: dto.planSar,
-    lockedMonths: 12,
-    upfrontMonths: 3,
-    upfrontTotalSar: dto.upfrontSar,
-    setupFeeWaived: true,
+    planName: 'اشتراك Stay',
+    monthlyPriceSar: positiveNumberOrNull(dto.planSar),
+    lockedMonths: null,
+    upfrontMonths: null,
+    upfrontTotalSar: positiveNumberOrNull(dto.upfrontSar),
+    setupFeeWaived: null,
     status: dto.status,
     trialEndsAt: dto.trialEndsAt,
     priceLockedUntil: dto.priceLockedUntil,

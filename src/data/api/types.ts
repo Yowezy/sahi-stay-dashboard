@@ -33,6 +33,8 @@ export interface ApiApartment {
   bathrooms: number;
   notes: string;
   blockedDates: string[];
+  latitude?: number | null;
+  longitude?: number | null;
   /** Entry details are optional for older engine builds; map missing to "". */
   unitNumber?: string;
   buildingOrFloor?: string;
@@ -56,6 +58,8 @@ export interface ApiApartmentWriteBody {
   bathrooms: number;
   notes: string;
   blockedDates: string[];
+  latitude: number | null;
+  longitude: number | null;
   unitNumber: string;
   buildingOrFloor: string;
   entryMethod: string;
@@ -66,7 +70,9 @@ export interface ApiApartmentWriteBody {
   additionalEntryInstructions: string;
 }
 
-export type ApiBookingStatus = 'awaiting_payment' | 'confirmed' | 'cancelled';
+export type ApiBookingStatus = 'awaiting_payment' | 'confirmed' | 'cancelled' | 'expired';
+export type ApiPaymentStatus = 'unpaid' | 'claimed' | 'paid';
+export type ApiConfirmationDelivery = 'sent' | 'pending' | 'failed' | 'not_sent';
 export type ApiBookingSource = 'whatsapp' | 'manual';
 
 export interface ApiBooking {
@@ -82,6 +88,9 @@ export interface ApiBooking {
   nights: number;
   totalSar: number;
   status: ApiBookingStatus;
+  paymentStatus: ApiPaymentStatus;
+  holdExpiresAt: string | null;
+  confirmationDelivery: ApiConfirmationDelivery | null;
   paymentProofUrl: string | null;
   source: ApiBookingSource;
   coordinatorId: string | null;
@@ -99,6 +108,7 @@ export interface ApiCreateBookingBody {
   checkOut: string;
   coordinatorId: string | null;
   notes: string;
+  status?: 'awaiting-payment' | 'confirmed';
 }
 
 export interface ApiCoordinator {
@@ -120,7 +130,8 @@ export interface ApiCoordinatorWriteBody {
   notes: string;
 }
 
-export type ApiWhatsAppStatus = 'connected' | 'connecting' | 'pending' | 'disconnected';
+export type ApiWhatsAppStatus = 'connected' | 'connecting' | 'pending' | 'disconnected' | 'unknown';
+export type ApiQrStatus = 'connected' | 'connecting' | 'waiting' | 'preparing' | 'disconnected' | 'unknown';
 
 export interface ApiStay {
   id: string;
@@ -130,10 +141,15 @@ export interface ApiStay {
   location: string;
   mapsUrl: string;
   ownerPhone: string;
+  ownerAlertNumber: string;
+  alertPhoneConfigured: boolean;
   supportPhone: string;
   checkInTime: string;
   checkOutTime: string;
   paymentInstructions: string;
+  bankName: string;
+  accountName: string;
+  iban: string;
   whatsappStatus: ApiWhatsAppStatus;
   whatsappNumber: string;
   /** Optional for older engine builds; treated as off when missing. */
@@ -147,9 +163,13 @@ export interface ApiStayUpdateBody {
   location: string;
   mapsUrl: string;
   supportPhone: string;
+  ownerAlertNumber: string;
   checkInTime: string;
   checkOutTime: string;
   paymentInstructions: string;
+  bankName: string;
+  accountName: string;
+  iban: string;
   staffHandoffEnabled: boolean;
 }
 
@@ -159,6 +179,7 @@ export interface ApiWhatsAppConnection {
   connectedAt: string | null;
   pairingCode: string | null;
   qrPayload: string | null;
+  qrStatus?: ApiQrStatus | string | null;
 }
 
 export type ApiSubscriptionStatus = 'trial' | 'active' | 'past_due' | 'cancelled';

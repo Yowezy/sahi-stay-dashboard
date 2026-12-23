@@ -1,5 +1,5 @@
 import { createDefaultBotMessages } from './botMessages';
-import { addDays, addMonths, nightsBetween } from './time';
+import { addDays, nightsBetween } from './time';
 import type {
   Apartment,
   Booking,
@@ -23,6 +23,8 @@ const APARTMENT_SEEDS: Array<
     | 'createdAt'
     | 'locationUrl'
     | 'blockedDates'
+    | 'latitude'
+    | 'longitude'
     | 'unitNumber'
     | 'buildingOrFloor'
     | 'entryMethod'
@@ -270,6 +272,8 @@ function buildApartments(today: string): Apartment[] {
     bedrooms: seed.bedrooms,
     bathrooms: seed.bathrooms,
     notes: seed.notes,
+    latitude: null,
+    longitude: null,
     blockedDates: [],
     unitNumber: '',
     buildingOrFloor: '',
@@ -305,6 +309,16 @@ function buildBookings(
     const checkOut = addDays(today, seed.checkOutOffset);
     const nights = nightsBetween(checkIn, checkOut);
     const createdAt = `${addDays(checkIn, -1)}T08:00:00.000Z`;
+    const paymentStatus =
+      seed.status === 'confirmed'
+        ? 'paid'
+        : seed.withProof
+          ? 'claimed'
+          : 'unpaid';
+    const holdExpiresAt =
+      seed.status === 'awaiting-payment'
+        ? new Date(Date.parse(`${addDays(today, 0)}T00:00:00.000Z`) + 14 * 3_600_000).toISOString()
+        : null;
     return {
       id: `booking-seed-${index + 1}`,
       stayId: DEMO_STAY_ID,
@@ -318,6 +332,10 @@ function buildBookings(
       nights,
       totalSar: nights * apartment.pricePerNightSar,
       status: seed.status,
+      paymentStatus,
+      holdExpiresAt,
+      confirmationDelivery:
+        seed.status === 'confirmed' || seed.status === 'cancelled' ? 'sent' : null,
       paymentProofUrl: seed.withProof ? MOCK_PAYMENT_PROOF_URL : null,
       source: seed.source,
       coordinatorId: coordinator?.id ?? null,
@@ -341,11 +359,15 @@ function buildSettings(): StaySettings {
       'https://www.google.com/maps/search/?api=1&query=' +
       encodeURIComponent('صاحي للشقق حي الياسمين الرياض'),
     ownerAlertNumber: '+966 55 123 4567',
+    alertPhoneConfigured: true,
     supportPhone: '0551234567',
     checkInTime: '15:00',
     checkOutTime: '12:00',
     paymentInstructions:
-      'حوّل الإجمالي على حساب صاحي للشقق البنكي (IBAN SA00 0000 0000 0000 0000 0000)، ثم أرسل صورة الإيصال في نفس محادثة واتساب. يتم تأكيد الحجز بعد مراجعة التحويل من المنسق.',
+      'حوّل الإجمالي على حساب صاحي للشقق البنكي، ثم أرسل صورة الإيصال في نفس محادثة واتساب. يتم تأكيد الحجز بعد مراجعة التحويل من المنسق.',
+    bankName: 'بنك تجريبي',
+    accountName: 'صاحي للشقق',
+    iban: 'SA0000000000000000000000',
     whatsappStatus: 'connected',
     whatsappNumber: '+1 (555) 650-6238',
     staffHandoffEnabled: false,
@@ -355,18 +377,16 @@ function buildSettings(): StaySettings {
 function buildSubscription(today: string): Subscription {
   return {
     stayId: DEMO_STAY_ID,
-    planName: 'الباقة التأسيسية',
-    monthlyPriceSar: 249,
-    lockedMonths: 12,
-    upfrontMonths: 3,
-    upfrontTotalSar: 747,
-    setupFeeWaived: true,
+    planName: 'اشتراك Stay',
+    monthlyPriceSar: null,
+    lockedMonths: null,
+    upfrontMonths: null,
+    upfrontTotalSar: null,
+    setupFeeWaived: null,
     status: 'active',
     trialEndsAt: null,
-    priceLockedUntil: `${addMonths(today, 12)}T20:59:59.000Z`,
+    priceLockedUntil: null,
     startedAt: today,
-    currentPeriodEndsAt: addMonths(today, 3),
-    nextRenewalAt: addMonths(today, 3),
   };
 }
 
@@ -377,6 +397,7 @@ function buildWhatsApp(settings: StaySettings, today: string): WhatsAppConnectio
     connectedAt: `${addDays(today, -10)}T08:00:00.000Z`,
     pairingCode: null,
     qrPayload: null,
+    qrStatus: 'connected',
   };
 }
 

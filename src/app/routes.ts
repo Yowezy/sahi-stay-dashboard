@@ -72,7 +72,7 @@ export const ROUTES: RouteDefinition[] = [
     id: 'account',
     path: '/account',
     label: 'الحساب',
-    description: 'بيانات الحساب والباقة التأسيسية.',
+    description: 'بيانات الحساب والاشتراك.',
     icon: 'account',
   },
 ];

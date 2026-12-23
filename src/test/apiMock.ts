@@ -76,10 +76,15 @@ export const API_STAY: ApiStay = {
   location: 'حي الياسمين، طريق أنس بن مالك',
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=sahi-stay',
   ownerPhone: '+966 55 123 4567',
+  ownerAlertNumber: '+966 55 123 4567',
+  alertPhoneConfigured: true,
   supportPhone: '0551234567',
   checkInTime: '15:00',
   checkOutTime: '12:00',
   paymentInstructions: 'حوّل الإجمالي على حساب صاحي للشقق وأرسل صورة الإيصال.',
+  bankName: 'بنك تجريبي',
+  accountName: 'صاحي للشقق',
+  iban: 'SA0000000000000000000000',
   whatsappStatus: 'connected',
   whatsappNumber: '+1 (555) 650-6238',
   staffHandoffEnabled: false,
@@ -99,6 +104,8 @@ export const API_APARTMENTS: ApiApartment[] = [
     bathrooms: 2,
     notes: 'طابق ثاني، مواقف خاصة.',
     blockedDates: [],
+    latitude: null,
+    longitude: null,
     createdAt: '2026-11-01T08:00:00.000Z',
   },
   {
@@ -114,6 +121,8 @@ export const API_APARTMENTS: ApiApartment[] = [
     bathrooms: 1,
     notes: 'مدخل مستقل.',
     blockedDates: ['2026-12-23', '2026-12-24'],
+    latitude: null,
+    longitude: null,
     createdAt: '2026-11-01T08:00:00.000Z',
   },
 ];
@@ -145,6 +154,9 @@ export const API_BOOKINGS: ApiBooking[] = [
     nights: 2,
     totalSar: 840,
     status: 'awaiting_payment',
+    paymentStatus: 'claimed',
+    holdExpiresAt: '2026-12-19T12:00:00.000Z',
+    confirmationDelivery: null,
     paymentProofUrl: '/proofs/mock-transfer.svg',
     source: 'whatsapp',
     coordinatorId: 'coord-sara',
@@ -166,6 +178,9 @@ export const API_BOOKINGS: ApiBooking[] = [
     nights: 2,
     totalSar: 520,
     status: 'confirmed',
+    paymentStatus: 'paid',
+    holdExpiresAt: null,
+    confirmationDelivery: 'sent',
     paymentProofUrl: null,
     source: 'manual',
     coordinatorId: 'coord-sara',
@@ -187,6 +202,9 @@ export const API_BOOKINGS: ApiBooking[] = [
     nights: 2,
     totalSar: 840,
     status: 'cancelled',
+    paymentStatus: 'unpaid',
+    holdExpiresAt: null,
+    confirmationDelivery: null,
     paymentProofUrl: null,
     source: 'whatsapp',
     coordinatorId: null,
@@ -203,6 +221,7 @@ export const API_WHATSAPP: ApiWhatsAppConnection = {
   connectedAt: '2026-12-10T08:00:00.000Z',
   pairingCode: null,
   qrPayload: null,
+  qrStatus: 'connected',
 };
 
 export const API_BOT_MESSAGES: ApiBotMessage[] = createDefaultBotMessages();
@@ -210,10 +229,10 @@ export const API_BOT_MESSAGES: ApiBotMessage[] = createDefaultBotMessages();
 export const API_SUBSCRIPTION: ApiSubscription = {
   stayId: 'stay-1',
   status: 'active',
-  planSar: 249,
+  planSar: 0,
   trialEndsAt: null,
   priceLockedUntil: '2027-12-19T20:59:59.000Z',
-  upfrontSar: 747,
+  upfrontSar: 0,
 };
 
 export function defaultApiHandler(options: {

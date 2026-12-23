@@ -20,6 +20,7 @@ function renderReadOnly(path: string): Repositories {
       editSettings: false,
       updateBookingStatus: false,
       manageWhatsApp: false,
+      manageWhatsAppLinking: false,
     },
   };
   render(<App repositories={repositories} initialPath={path} />);
@@ -36,15 +37,18 @@ describe('read-only reception permissions', () => {
     await screen.findByRole('table', { name: 'جدول الحجوزات' });
     expect(screen.queryByRole('button', { name: /تأكيد الحجز/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /إلغاء الحجز/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'حجز جديد' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /إعادة إرسال/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /عرض إثبات دفع/ })).not.toBeInTheDocument();
     expect(screen.getAllByText('عرض فقط').length).toBeGreaterThan(0);
   });
 
-  it('hides confirm buttons on Today while keeping manual booking entry available', async () => {
+  it('hides confirm and manual booking actions on Today for reception', async () => {
     renderReadOnly('/today');
     await screen.findByRole('heading', { name: 'اليوم', level: 1 });
     await screen.findByRole('region', { name: 'بانتظار الدفع' });
     expect(screen.queryByRole('button', { name: /تأكيد دفع الحجز/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'حجز جديد' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'حجز جديد' })).not.toBeInTheDocument();
   });
 
   it('removes apartment CRUD actions for reception', async () => {
@@ -74,7 +78,7 @@ describe('read-only reception permissions', () => {
     expect(
       await screen.findByText(/تعديل رسائل البوت متاح لصاحب حساب المنشأة/),
     ).toBeInTheDocument();
-    await screen.findByText(/هلا والله ومرحبتين/);
+    await screen.findByText(/يا هلا فيك/);
     expect(screen.queryByRole('button', { name: 'حفظ' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'استعادة الافتراضي' })).not.toBeInTheDocument();
   });
@@ -98,6 +102,9 @@ describe('read-only reception permissions', () => {
       screen.queryByRole('region', { name: 'أدوات العرض التجريبي' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'محاكاة الانقطاع' })).not.toBeInTheDocument();
-    expect(screen.getByText(/واتساب مرتبط ويعمل/)).toBeInTheDocument();
+    expect(screen.getAllByText(/واتساب مرتبط ويعمل/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('region', { name: 'رمز QR للربط' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'الربط برقم الهاتف' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'تعليمات الربط' })).not.toBeInTheDocument();
   });
 });

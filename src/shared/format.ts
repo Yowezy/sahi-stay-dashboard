@@ -1,4 +1,4 @@
-import { weekdayOfDate } from '../data/time';
+import { riyadhDateAndTimeFromIso, weekdayOfDate } from '../data/time';
 import type { DayKey } from '../data/types';
 
 export const WEEKDAY_AR: Record<DayKey, string> = {
@@ -98,4 +98,12 @@ export function formatNights(nights: number): string {
 
 export function formatBookingRange(checkIn: string, checkOut: string): string {
   return formatDateRangeAr(checkIn, checkOut);
+}
+
+/** Formats an ISO instant in Asia/Riyadh using Latin digits. */
+export function formatDateTimeAr(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const { date, time } = riyadhDateAndTimeFromIso(iso);
+  if (!date || !time) return '';
+  return `${formatDateAr(date)}، ${formatTimeAr(time)}`;
 }

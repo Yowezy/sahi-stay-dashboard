@@ -35,25 +35,29 @@ Routes use hash URLs so the production build can be hosted as a static site.
 
 | Route | Screen | Module | Purpose |
 | --- | --- | --- | --- |
-| `#/today` | Today | `src/modules/bookings/` | Today's arrivals, departures, currently staying guests, awaiting-payment queue, manual booking, and payment confirmation. |
-| `#/bookings` | Bookings | `src/modules/bookings/` | Full booking table with search, status and apartment filters, payment-proof previews, confirm/cancel actions, and manual booking. |
-| `#/apartments` | Apartments | `src/modules/apartments/` | Apartment details, location link, nightly price, entry-detail fields, availability calendar, and guarded delete. |
+| `#/today` | Today | `src/modules/bookings/` | Today's arrivals, departures, staying guests, awaiting-payment queue, owner manual booking, and payment confirmation. |
+| `#/bookings` | Bookings | `src/modules/bookings/` | Full booking table with search, status/apartment filters, expired separated from cancelled, payment/delivery state, payment-proof previews, confirm/cancel/resend actions, and manual booking. |
+| `#/apartments` | Apartments | `src/modules/apartments/` | Apartment details, maps link, validated latitude/longitude pin preview/link, nightly price, entry-detail fields, availability calendar, and guarded delete. |
 | `#/coordinators` | Coordinators | `src/modules/coordinators/` | Coordinator details, assigned apartments, add/edit/delete, and booking guard. |
 | `#/bot-messages` | Bot messages | `src/modules/bot-messages/` | Bot reply templates, atomic variable chips, live preview, save, and reset. |
 | `#/connect-whatsapp` | Connect WhatsApp | `src/modules/whatsapp/` | Live connection status, QR and phone pairing, post-connection guidance, and retry/timeout states. |
-| `#/settings` | Settings | `src/modules/settings/` | Stay information, location and Google Maps link, support phone, check-in/out times, payment instructions, staff-handoff switch, and read-only WhatsApp details. |
-| `#/account` | Account | `src/modules/account/` | Session state, display-only founding plan, and payment notice. |
+| `#/settings` | Settings | `src/modules/settings/` | Stay information, location and Google Maps link, support phone, editable owner alert number with fallback/business-number warnings, check-in/out times, structured transfer fields plus compatible free text, staff-handoff switch, and read-only WhatsApp details. |
+| `#/account` | Account | `src/modules/account/` | Session state, display-only subscription summary with neutral undecided pricing, and payment notice. |
 
 Shared UI primitives live under `src/components/`, app shell and providers under `src/app/`, repositories and API mapping under `src/data/`, and shared formatters, validation, labels, and bot-message helpers under `src/shared/`.
 
 ## Data, authentication, and privacy
 
 - All Stay-domain reads and writes go through the `Repositories` bundle in `src/data/repositories/`. UI modules do not call `fetch` directly.
-- Production sessions use a bearer token in memory/session storage and role capabilities from the engine login response. Owner accounts can edit Stay data; reception accounts are read-only; platform-admin accounts see a dedicated notice instead of the Stay dashboard.
-- Apartment entry-detail fields are optional, trimmed at save boundaries, and preserved exactly inside the value. Empty means not provided.
-- Access codes and Wi-Fi passwords are maintained only in the owner apartment edit form and are never rendered on apartment cards or unrelated screens. They must not be logged, echoed in errors, or included in snapshots, fixtures, or reports. Tests use obviously fake placeholders.
-- Entry details are stored and edited only; sending entry details to guests belongs to a separate future scheduling run and is not part of this dashboard.
-- WhatsApp linking states and errors come from the engine. The dashboard never invents a QR payload, pairing code, or connected state when endpoints are unavailable.
+- Production sessions use a bearer token in memory/session storage and role capabilities from the engine login response. Owner accounts can edit Stay data and manage WhatsApp links; reception accounts are read-only and cannot create/confirm/cancel/resend bookings, view entry secrets or payment proofs, or access QR/pairing controls; platform-admin accounts see a dedicated notice instead of the Stay dashboard.
+- Apartment entry-detail fields are optional, trimmed at save boundaries, and preserved exactly inside the value. Empty means not provided. Access codes and Wi-Fi passwords are maintained only in the owner apartment edit form and are never rendered on apartment cards or unrelated screens; reception receives safe blanks from the engine and the dashboard also strips them client-side.
+- The dashboard stores and edits entry details only; guest entry-detail delivery is handled by the engine scheduling contract and is not triggered by dashboard code.
+- Stay settings include the editable owner alert number (`ownerAlertNumber`) and `alertPhoneConfigured` flag for fallback detection, with an owner warning when the alert number equals the linked business number. Structured transfer fields (`bankName`, `accountName`, `iban`) validate and normalize while preserving the legacy free-text `paymentInstructions` fallback; missing structured fields are visible to the owner.
+- Bookings expose `holdExpiresAt`, `paymentStatus`, `confirmationDelivery`, and an `expired` status distinct from `cancelled`; owners can resend confirmation and explicitly create confirmed manual bookings while the default remains awaiting payment.
+- Optional apartment coordinates (`latitude`, `longitude`) must form a complete in-range numeric pair; invalid or null values never produce a pin link and the existing maps text link remains the fallback.
+- WhatsApp linking states and errors come from the engine. `unknown` QR state is preserved and never downgraded to disconnected; QR regeneration gaps show waiting/preparing with automatic retry instead of an engine-error banner. The dashboard never invents a QR payload, pairing code, or connected state when endpoints are unavailable.
+- Subscription pricing is not hardcoded. The dashboard only shows positive amounts returned by the engine and displays neutral undecided labels for plan lock/upfront/fee values the engine has not decided.
+- Bot message defaults and variable catalogs mirror the engine Stay catalog; the payment template requires amount, deadline, and transfer-details variables. Local snapshots refresh stale defaults, preserve valid owner-customized text, and reset overrides that violate required or allowed variables.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full API contract and state behavior.
 
