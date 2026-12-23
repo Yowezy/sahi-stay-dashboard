@@ -118,6 +118,22 @@ describe('frozen engine/dashboard contract fields', () => {
       ownerAlertNumber: '+966 50 000 0000',
       alertPhoneConfigured: false,
     });
+    expect(
+      mapApiStay({
+        ...stayDto,
+        alertPhoneConfigured: undefined as unknown as boolean,
+        ownerAlertNumber: '0500000001',
+        ownerPhone: '+966 50 000 0000',
+      }),
+    ).toMatchObject({ alertPhoneConfigured: true });
+    expect(
+      mapApiStay({
+        ...stayDto,
+        alertPhoneConfigured: undefined as unknown as boolean,
+        ownerAlertNumber: '+966 50 000 0000',
+        ownerPhone: '+966 50 000 0000',
+      }),
+    ).toMatchObject({ alertPhoneConfigured: false });
   });
 
   it('maps booking status, paymentState, hold expiry, and confirmation delivery', () => {

@@ -256,7 +256,13 @@ export function mapApiStay(dto: ApiStay): StaySettings {
     location: normalizeText(dto.location),
     mapsUrl: normalizeText(dto.mapsUrl),
     ownerAlertNumber: normalizeText(dto.ownerAlertNumber) || normalizeText(dto.ownerPhone),
-    alertPhoneConfigured: dto.alertPhoneConfigured === true,
+    alertPhoneConfigured:
+      typeof dto.alertPhoneConfigured === 'boolean'
+        ? dto.alertPhoneConfigured
+        : Boolean(
+            normalizeText(dto.ownerAlertNumber).trim() &&
+              normalizeText(dto.ownerAlertNumber).trim() !== normalizeText(dto.ownerPhone).trim(),
+          ),
     supportPhone: normalizeText(dto.supportPhone),
     checkInTime: normalizeText(dto.checkInTime) || '15:00',
     checkOutTime: normalizeText(dto.checkOutTime) || '12:00',
