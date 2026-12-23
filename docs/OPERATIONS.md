@@ -117,6 +117,7 @@ Never publish `.env` files, tokens, session data, entry codes, Wi-Fi passwords, 
 - Previous known-good baseline: commit `6609370053344dba5a8eaeec31254dc97346a644` on `main` (apartment entry-detail storage/editing and the shared mobile icon scale).
 - Rollback head before the dashboard/engine contract-alignment run: commit `b7ced4bcd3f739f0142af4d14204b77f587690f5` on `main` (the documentation/CI/test-resilience baseline with the same production behavior as the previous baseline).
 - Rollback head before the apartment/establishment location cleanup run: commit `40c3e273da57a9a8ea1b53dd81c5e587b1cf78c5` on `main`.
+- Rollback head before the mobile booking/status/delivery/pricing cleanup run: commit `befc559417190204fd7d40c1d9696aa891bbd7ba` on `main`.
 - A new commit becomes the known-good stamp only after CI is green and live smoke checks pass. Record the approved release commit and deploy identifier whenever a new stamp is promoted. Do not rewrite or force-push published history.
 - Stay subscription pricing remains undecided unless the engine returns decided amounts; documentation and UI must not state hardcoded prices or plan terms as decided.
 

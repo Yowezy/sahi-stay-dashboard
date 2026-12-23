@@ -334,10 +334,10 @@ describe('frozen engine/dashboard contract fields', () => {
     const undecided: ApiSubscription = {
       stayId: 'stay-1',
       status: 'active',
-      planSar: 0,
+      planSar: null,
       trialEndsAt: null,
       priceLockedUntil: null,
-      upfrontSar: 0,
+      upfrontSar: null,
     };
     expect(mapApiSubscription(undecided)).toMatchObject({
       monthlyPriceSar: null,

@@ -8,7 +8,6 @@ import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
 import { ReadOnlyNotice } from '../../components/ReadOnlyNotice';
 import { StatusBadge } from '../../components/StatusBadge';
-import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
@@ -82,9 +81,6 @@ export function BookingsPage() {
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
   const [resendingId, setResendingId] = useState<string | null>(null);
-  const [deliveryById, setDeliveryById] = useState<
-    Record<string, Booking['confirmationDelivery']>
-  >({});
 
   const { data, loading, error, errorMessage } = useRepoQuery(
     () =>
@@ -148,13 +144,7 @@ export function BookingsPage() {
     if (!canWrite || confirmingId) return;
     setConfirmingId(booking.id);
     try {
-      const confirmed = await repositories.bookings.confirm(booking.id);
-      if (confirmed.confirmationDelivery) {
-        setDeliveryById((previous) => ({
-          ...previous,
-          [booking.id]: confirmed.confirmationDelivery,
-        }));
-      }
+      await repositories.bookings.confirm(booking.id);
       toast(`تم تأكيد دفع الحجز ${booking.reference} — الحجز مؤكد الآن.`);
       invalidate();
     } catch (caught) {
@@ -169,13 +159,16 @@ export function BookingsPage() {
     setResendingId(booking.id);
     try {
       const resent = await repositories.bookings.resendConfirmation(booking.id);
-      const delivery = resent.confirmationDelivery ?? 'pending';
-      setDeliveryById((previous) => ({ ...previous, [booking.id]: delivery }));
-      toast(
-        delivery === 'sent'
-          ? `تم إعادة إرسال تأكيد الحجز ${booking.reference}.`
-          : `إعادة إرسال تأكيد الحجز ${booking.reference} قيد الإرسال.`,
-      );
+      const delivery = resent.confirmationDelivery ?? booking.confirmationDelivery;
+      if (delivery === 'sent') {
+        toast(`تم إعادة إرسال تأكيد الحجز ${booking.reference}.`);
+      } else if (delivery === 'failed') {
+        toast(`فشل إرسال تأكيد الحجز ${booking.reference}.`, 'error');
+      } else if (delivery === 'not_sent' || delivery === null) {
+        toast(`لم يتم إرسال تأكيد الحجز ${booking.reference}.`, 'error');
+      } else {
+        toast(`إعادة إرسال تأكيد الحجز ${booking.reference} قيد الإرسال.`);
+      }
       invalidate();
     } catch (caught) {
       toast(toArabicErrorMessage(caught), 'error');
@@ -437,14 +430,9 @@ export function BookingsPage() {
                                 ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}
                               </span>
                             ) : null}
-                            {(deliveryById[booking.id] ?? booking.confirmationDelivery) ? (
+                            {booking.confirmationDelivery ? (
                               <span className="text-[11px] text-muted-foreground">
-                                {
-                                  CONFIRMATION_DELIVERY_LABELS[
-                                    (deliveryById[booking.id] ??
-                                      booking.confirmationDelivery)!
-                                  ]
-                                }
+                                {CONFIRMATION_DELIVERY_LABELS[booking.confirmationDelivery]}
                               </span>
                             ) : null}
                           </div>
@@ -495,11 +483,6 @@ export function BookingsPage() {
                                 <Icon name="cancel" size={14} />
                                 إلغاء
                               </Button>
-                            ) : null}
-                            {booking.status === 'cancelled' ? (
-                              <Badge variant="outline" className="text-[10px] text-muted-foreground">
-                                ملغي
-                              </Badge>
                             ) : null}
                             {!canWrite ? (
                               <span className="text-[11px] text-muted-foreground">عرض فقط</span>

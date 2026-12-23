@@ -16,6 +16,9 @@ describe('Account page', () => {
     expect(within(plan).queryByText('249')).not.toBeInTheDocument();
     expect(within(plan).queryByText(/747/)).not.toBeInTheDocument();
     expect(within(plan).queryByText(/أول 10 منشآت/)).not.toBeInTheDocument();
+    expect(within(plan).queryByText(/تأسيس/)).not.toBeInTheDocument();
+    expect(within(plan).queryByText('0')).not.toBeInTheDocument();
+    expect(within(plan).queryByText(/^0\s/)).not.toBeInTheDocument();
 
     const login = screen.getByRole('region', { name: 'تسجيل الدخول' });
     expect(within(login).getByText(/وضع البيانات التجريبية/)).toBeInTheDocument();

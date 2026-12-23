@@ -190,10 +190,10 @@ export type ApiSubscriptionStatus = 'trial' | 'active' | 'past_due' | 'cancelled
 export interface ApiSubscription {
   stayId: string;
   status: ApiSubscriptionStatus;
-  planSar: number;
+  planSar: number | null;
   trialEndsAt: string | null;
   priceLockedUntil: string | null;
-  upfrontSar: number;
+  upfrontSar: number | null;
 }
 
 export interface ApiErrorBody {

@@ -337,20 +337,16 @@
     color: var(--muted-foreground);
   }
 
-  /* Status badge sits at the top-left of each mobile booking card. */
+  /* Booking status/details flow first in the mobile card so long Arabic
+     names and metadata wrap without overlapping the status badge. */
   #main-content .bookings-table td[data-label='الحالة'] {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    z-index: 1;
+    position: static;
+    order: -1;
+    min-width: 0;
   }
 
   #main-content .bookings-table td[data-label='الحالة']::before {
     content: none;
-  }
-
-  #main-content .bookings-table tr > td:first-child {
-    padding-left: 8.25rem;
   }
 
   #main-content .bookings-table td[data-label='الإجراءات'] {
@@ -707,16 +703,6 @@
     position: relative;
     min-height: 64px;
   }
-  /* Status badge sits at the top-left of each mobile Today booking card. */
-  #main-content .day-item .status-badge {
-    position: absolute;
-    top: 0.75rem;
-    left: 0.75rem;
-    z-index: 1;
-  }
-  #main-content .day-item .day-ref {
-    margin-top: 1.75rem;
-  }
   /* Mobile-only: drop the duplicated Today eyebrow above the page title. */
   #main-content .today-page .page-eyebrow {
     display: none;
@@ -724,6 +710,7 @@
   #main-content .day-item strong {
     font-size: 16px;
     line-height: 1.5;
+    overflow-wrap: anywhere;
   }
   #main-content .day-item .day-time > span,
   #main-content .day-item .day-meta {

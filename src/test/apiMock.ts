@@ -227,10 +227,10 @@ export const API_BOT_MESSAGES: ApiBotMessage[] = createDefaultBotMessages();
 export const API_SUBSCRIPTION: ApiSubscription = {
   stayId: 'stay-1',
   status: 'active',
-  planSar: 0,
+  planSar: null,
   trialEndsAt: null,
   priceLockedUntil: '2027-12-19T20:59:59.000Z',
-  upfrontSar: 0,
+  upfrontSar: null,
 };
 
 export function defaultApiHandler(options: {

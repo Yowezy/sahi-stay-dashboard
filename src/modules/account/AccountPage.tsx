@@ -173,7 +173,7 @@ export function AccountPage() {
                   </dd>
                 </div>
                 <div className="sub-term px-3.5 py-3">
-                  <dt className="text-[10px] text-primary-foreground/60">رسوم التأسيس</dt>
+                  <dt className="text-[10px] text-primary-foreground/60">رسوم إضافية</dt>
                   <dd className="mt-1.5 text-xs font-semibold leading-6">
                     {subscription.setupFeeWaived === true
                       ? 'ملغاة'

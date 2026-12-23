@@ -213,6 +213,13 @@ describe('Bookings page', () => {
       expect((await repositories.bookings.get(id))?.status).toBe('cancelled');
     });
     await waitFor(() => {
+      const cancelledRow = within(table).getByText(reference).closest('tr')!;
+      expect(within(cancelledRow).getAllByText('ملغي')).toHaveLength(1);
+      const actionsCell = cancelledRow.querySelector<HTMLElement>('td[data-label="الإجراءات"]');
+      expect(actionsCell).not.toBeNull();
+      expect(within(actionsCell as HTMLElement).queryByText('ملغي')).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
       expect(
         within(table).queryByRole('button', { name: `تأكيد الحجز ${reference}` }),
       ).not.toBeInTheDocument();
@@ -298,5 +305,46 @@ describe('Bookings page', () => {
     });
     const waitingRow = within(currentTable).getByText('خالد الشمري').closest('tr')!;
     expect(within(waitingRow).getByText(/ينتهي التثبيت/)).toBeInTheDocument();
+  });
+
+  it('displays sent, pending, failed, and not-sent confirmation delivery truthfully with one status per row', async () => {
+    const storage = new MemoryStorage();
+    const seed = createSeedData(FIXED_TODAY);
+    const base = seed.bookings.find((item) => item.status === 'confirmed')!;
+    base.guestName = 'حجز مرسل';
+    base.reference = 'SS-SENT01';
+    base.confirmationDelivery = 'sent';
+    const extra = [
+      { suffix: 'PEND01', name: 'حجز قيد الإرسال', delivery: 'pending' as const },
+      { suffix: 'FAIL01', name: 'حجز فشل الإرسال', delivery: 'failed' as const },
+      { suffix: 'NONE01', name: 'حجز لم يرسل', delivery: 'not_sent' as const },
+    ].map((item, index) => ({
+      ...base,
+      id: `booking-${item.suffix.toLowerCase()}`,
+      reference: `SS-${item.suffix}`,
+      guestName: item.name,
+      guestPhone: `05000010${index + 1}`,
+      confirmationDelivery: item.delivery,
+    }));
+    seed.bookings.push(...extra);
+    storage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ schemaVersion: 1, seedDate: FIXED_TODAY, ...seed }),
+    );
+    renderApp('/bookings', storage);
+    await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
+    const table = await screen.findByRole('table', { name: 'جدول الحجوزات' });
+
+    const row = (name: string) => within(table).getByText(name).closest('tr')!;
+    expect(within(row('حجز مرسل')).getByText('تم إرسال التأكيد')).toBeInTheDocument();
+    expect(within(row('حجز مرسل')).queryByText('لم يُرسل التأكيد')).not.toBeInTheDocument();
+    expect(within(row('حجز قيد الإرسال')).getByText('التأكيد قيد الإرسال')).toBeInTheDocument();
+    expect(within(row('حجز فشل الإرسال')).getByText('فشل إرسال التأكيد')).toBeInTheDocument();
+    expect(within(row('حجز لم يرسل')).getByText('لم يُرسل التأكيد')).toBeInTheDocument();
+    for (const bookingRow of table.querySelectorAll('tr')) {
+      const statusCell = bookingRow.querySelector<HTMLElement>('td[data-label="الحالة"]');
+      if (!statusCell) continue;
+      expect(within(statusCell).getAllByText(/^(مؤكد|ملغي|منتهي|بانتظار الدفع)$/)).toHaveLength(1);
+    }
   });
 });
