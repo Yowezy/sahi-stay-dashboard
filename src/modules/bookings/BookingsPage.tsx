@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useData } from '../../app/DataProvider';
 import { useRepoQuery } from '../../app/useRepoQuery';
 import { useToast } from '../../app/ToastProvider';
@@ -32,9 +32,7 @@ import {
 import { formatDateRangeAr, formatDateTimeAr, formatNights, formatSar } from '../../shared/format';
 import { cn } from '@/lib/utils';
 
-const BookingFormModal = lazy(() =>
-  import('./BookingFormModal').then((module) => ({ default: module.BookingFormModal })),
-);
+import { BookingFormModal } from './BookingFormModal';
 
 type StatusFilter = 'all' | BookingStatus;
 type ApartmentFilter = 'all' | string;
@@ -504,14 +502,12 @@ export function BookingsPage() {
       )}
 
       {formOpen ? (
-        <Suspense fallback={null}>
           <BookingFormModal
             apartments={apartments}
             coordinators={coordinators}
             bookings={bookings}
             onClose={() => setFormOpen(false)}
           />
-        </Suspense>
       ) : null}
 
       <ConfirmDialog

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Direction } from 'radix-ui';
 import { LoadingState } from './components/EmptyState';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginPage } from './modules/auth/LoginPage';
 import { PlatformAdminNotice } from './modules/auth/PlatformAdminNotice';
 import { createLocalRepositories, USE_LOCAL_DATA, type Repositories } from './data';
@@ -78,6 +79,7 @@ function renderRoute(id: RouteId) {
 
 function RouteBoundary({ id }: { id: RouteId }) {
   return (
+    <ErrorBoundary resetKey={id}>
     <Suspense
       fallback={
         <div className="route-loading flex min-h-40 items-center justify-center">
@@ -87,6 +89,7 @@ function RouteBoundary({ id }: { id: RouteId }) {
     >
       {renderRoute(id)}
     </Suspense>
+    </ErrorBoundary>
   );
 }
 

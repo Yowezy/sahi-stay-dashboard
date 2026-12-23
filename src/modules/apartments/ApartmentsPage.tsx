@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useData } from '../../app/DataProvider';
 import { useRepoQuery } from '../../app/useRepoQuery';
 import { useToast } from '../../app/ToastProvider';
@@ -17,9 +17,7 @@ import { formatPricePerNight } from '../../shared/format';
 import { coordinatePinUrl } from '../../shared/validation';
 import { ApartmentCalendar } from './ApartmentCalendar';
 
-const ApartmentFormModal = lazy(() =>
-  import('./ApartmentFormModal').then((module) => ({ default: module.ApartmentFormModal })),
-);
+import { ApartmentFormModal } from './ApartmentFormModal';
 
 export function ApartmentsPage() {
   const { repositories, invalidate } = useData();
@@ -235,7 +233,6 @@ export function ApartmentsPage() {
       )}
 
       {formOpen ? (
-        <Suspense fallback={null}>
           <ApartmentFormModal
             apartment={editing}
             bookings={bookings}
@@ -244,7 +241,6 @@ export function ApartmentsPage() {
               setEditing(null);
             }}
           />
-        </Suspense>
       ) : null}
 
       <ConfirmDialog

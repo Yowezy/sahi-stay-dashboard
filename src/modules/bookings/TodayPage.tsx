@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useData } from '../../app/DataProvider';
 import { useRepoQuery } from '../../app/useRepoQuery';
 import { useToast } from '../../app/ToastProvider';
@@ -15,9 +15,7 @@ import { formatDateAr, formatDateRangeAr, formatDateTimeAr, formatNights, format
 import { CONFIRMATION_DELIVERY_LABELS, PAYMENT_STATUS_LABELS } from '../../shared/labels';
 import { sortBookings } from './bookingRules';
 
-const BookingFormModal = lazy(() =>
-  import('./BookingFormModal').then((module) => ({ default: module.BookingFormModal })),
-);
+import { BookingFormModal } from './BookingFormModal';
 
 interface DayBookingItemProps {
   booking: Booking;
@@ -390,14 +388,12 @@ export function TodayPage() {
       )}
 
       {formOpen ? (
-        <Suspense fallback={null}>
           <BookingFormModal
             apartments={apartments}
             coordinators={coordinators}
             bookings={bookings}
             onClose={() => setFormOpen(false)}
           />
-        </Suspense>
       ) : null}
     </div>
   );

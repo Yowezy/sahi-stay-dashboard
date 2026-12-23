@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useData } from '../../app/DataProvider';
 import { useRepoQuery } from '../../app/useRepoQuery';
 import { useToast } from '../../app/ToastProvider';
@@ -13,11 +13,7 @@ import { Card, CardContent, CardHeader } from '../../components/ui/card';
 import { toArabicErrorMessage } from '../../data/api/errors';
 import type { Coordinator } from '../../data/types';
 
-const CoordinatorFormModal = lazy(() =>
-  import('./CoordinatorFormModal').then((module) => ({
-    default: module.CoordinatorFormModal,
-  })),
-);
+import { CoordinatorFormModal } from './CoordinatorFormModal';
 
 export function CoordinatorsPage() {
   const { repositories, invalidate } = useData();
@@ -214,7 +210,6 @@ export function CoordinatorsPage() {
       )}
 
       {formOpen ? (
-        <Suspense fallback={null}>
           <CoordinatorFormModal
             coordinator={editing}
             apartments={apartments}
@@ -223,7 +218,6 @@ export function CoordinatorsPage() {
               setEditing(null);
             }}
           />
-        </Suspense>
       ) : null}
 
       <ConfirmDialog
