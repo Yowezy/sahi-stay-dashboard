@@ -646,7 +646,73 @@ describe('Connect WhatsApp page', () => {
     },
   );
 
-  it('shows waiting/preparing with auto-retry during a QR regeneration gap, not an error banner', async () => {
+  it('renders a valid QR for a pending real-engine legacy available payload', async () => {
+    const baseHandler = defaultApiHandler();
+    installApiMock((request) => {
+      if (request.method === 'GET' && request.path === '/api/whatsapp-link/status') {
+        return {
+          body: {
+            status: 'pending',
+            qrStatus: 'available',
+            phoneNumber: '+966 50 123 4567',
+            connectedAt: null,
+            pairingCode: null,
+            qrPayload: 'https://web.whatsapp.com/#engine-legacy-available-qr',
+          },
+        };
+      }
+      return baseHandler(request);
+    });
+    const client = new ApiClient({
+      baseUrl: 'https://engine.example',
+      getToken: () => 'test-token',
+    });
+    const repositories = createApiRepositories(client, { role: 'owner' });
+    render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
+
+    expect(await screen.findByTestId('whatsapp-status-badge')).toHaveTextContent('قيد الربط');
+    expect(await screen.findByTestId('pairing-qr')).toHaveAttribute(
+      'aria-label',
+      'رمز QR لربط واتساب',
+    );
+    expect(screen.queryByTestId('whatsapp-unknown-state')).not.toBeInTheDocument();
+    expect(screen.queryByText('واتساب غير متصل')).not.toBeInTheDocument();
+  });
+
+  it('never lets unknownQrState override a pending connection with a valid QR payload', async () => {
+    const baseHandler = defaultApiHandler();
+    installApiMock((request) => {
+      if (request.method === 'GET' && request.path === '/api/whatsapp-link/status') {
+        return {
+          body: {
+            status: 'pending',
+            qrStatus: 'unknown',
+            phoneNumber: '+966 50 123 4567',
+            connectedAt: null,
+            pairingCode: null,
+            qrPayload: 'https://web.whatsapp.com/#engine-pending-payload-qr',
+          },
+        };
+      }
+      return baseHandler(request);
+    });
+    const client = new ApiClient({
+      baseUrl: 'https://engine.example',
+      getToken: () => 'test-token',
+    });
+    const repositories = createApiRepositories(client, { role: 'owner' });
+    render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
+
+    expect(await screen.findByTestId('whatsapp-status-badge')).toHaveTextContent('قيد الربط');
+    expect(await screen.findByTestId('pairing-qr')).toHaveAttribute(
+      'aria-label',
+      'رمز QR لربط واتساب',
+    );
+    expect(screen.queryByTestId('whatsapp-unknown-state')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'إنشاء رمز QR' })).not.toBeInTheDocument();
+  });
+
+  it('shows waiting with auto-retry during a QR regeneration gap, not an error banner', async () => {
     vi.useFakeTimers();
     const baseHandler = defaultApiHandler();
     const mock = installApiMock((request) => {
@@ -654,7 +720,7 @@ describe('Connect WhatsApp page', () => {
         return {
           body: {
             status: 'pending',
-            qrStatus: 'preparing',
+            qrStatus: 'waiting',
             phoneNumber: '+966 50 123 4567',
             connectedAt: null,
             pairingCode: null,
@@ -673,8 +739,9 @@ describe('Connect WhatsApp page', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    const preparing = screen.getByTestId('whatsapp-qr-preparing');
-    expect(preparing).toHaveTextContent(/جاري تجهيز رمز QR/);
+    const waiting = screen.getByTestId('whatsapp-qr-preparing');
+    expect(waiting).toHaveTextContent(/بانتظار تجهيز رمز QR/);
+    expect(screen.getByRole('button', { name: 'إنشاء رمز QR' })).toBeInTheDocument();
     expect(screen.queryByText(/صار خطأ في محرك صاحي للشقق/)).not.toBeInTheDocument();
     const statusRequests = () =>
       mock.requests.filter(

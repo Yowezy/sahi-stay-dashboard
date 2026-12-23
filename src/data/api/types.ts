@@ -131,7 +131,14 @@ export interface ApiCoordinatorWriteBody {
 }
 
 export type ApiWhatsAppStatus = 'connected' | 'connecting' | 'pending' | 'disconnected' | 'unknown';
-export type ApiQrStatus = 'connected' | 'connecting' | 'waiting' | 'preparing' | 'disconnected' | 'unknown';
+/** Canonical QR status plus legacy engine values accepted during transition. */
+export type ApiQrStatus =
+  | 'connected'
+  | 'waiting'
+  | 'disconnected'
+  | 'unknown'
+  | 'available'
+  | 'none';
 
 export interface ApiStay {
   id: string;

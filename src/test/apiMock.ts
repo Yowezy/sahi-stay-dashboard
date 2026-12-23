@@ -221,7 +221,7 @@ export const API_WHATSAPP: ApiWhatsAppConnection = {
   connectedAt: '2026-12-10T08:00:00.000Z',
   pairingCode: null,
   qrPayload: null,
-  qrStatus: 'connected',
+  qrStatus: 'none',
 };
 
 export const API_BOT_MESSAGES: ApiBotMessage[] = createDefaultBotMessages();
@@ -264,6 +264,7 @@ export function defaultApiHandler(options: {
           connectedAt: null,
           pairingCode: null,
           qrPayload: 'https://web.whatsapp.com/#engine-test-qr',
+          qrStatus: 'available',
         },
       };
     }

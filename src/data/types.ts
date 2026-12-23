@@ -129,13 +129,7 @@ export type WhatsAppConnectionStatus =
   | 'disconnected'
   | 'unknown';
 
-export type WhatsAppQrStatus =
-  | 'connected'
-  | 'connecting'
-  | 'waiting'
-  | 'preparing'
-  | 'disconnected'
-  | 'unknown';
+export type WhatsAppQrStatus = 'connected' | 'waiting' | 'disconnected' | 'unknown';
 
 export interface StaySettings {
   stayId: string;

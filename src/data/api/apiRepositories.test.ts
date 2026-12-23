@@ -125,7 +125,7 @@ describe('API mappers', () => {
       connectedAt: '2026-12-10T08:00:00.000Z',
       pairingCode: null,
       qrPayload: null,
-      qrStatus: 'connected',
+      qrStatus: 'disconnected',
     });
     expect(mapApiWhatsAppConnection({ ...API_WHATSAPP, status: 'pending', qrStatus: undefined, pairingCode: 'ABCD-2345', qrPayload: 'payload' })).toMatchObject({
       status: 'pending',

@@ -141,25 +141,34 @@ function normalizeSnapshot(snapshot: DatabaseSnapshot): DatabaseSnapshot {
     qrStatus:
       settings.whatsappStatus === 'connected'
         ? 'connected'
-        : settings.whatsappStatus === 'connecting'
-          ? 'connecting'
-          : settings.whatsappStatus === 'pending'
-            ? 'waiting'
-            : settings.whatsappStatus === 'unknown'
-              ? 'unknown'
-              : 'disconnected',
+        : settings.whatsappStatus === 'pending' || settings.whatsappStatus === 'connecting'
+          ? 'waiting'
+          : settings.whatsappStatus === 'unknown'
+            ? 'unknown'
+            : 'disconnected',
   };
-  if (typeof snapshot.whatsapp.qrStatus !== 'string') {
+  const storedQrStatus =
+    typeof snapshot.whatsapp.qrStatus === 'string'
+      ? snapshot.whatsapp.qrStatus.trim().toLowerCase()
+      : '';
+  if (storedQrStatus === 'available') {
+    snapshot.whatsapp.qrStatus = 'waiting';
+  } else if (storedQrStatus === 'none') {
+    snapshot.whatsapp.qrStatus = 'disconnected';
+  } else if (
+    storedQrStatus !== 'connected' &&
+    storedQrStatus !== 'waiting' &&
+    storedQrStatus !== 'disconnected' &&
+    storedQrStatus !== 'unknown'
+  ) {
     snapshot.whatsapp.qrStatus =
       snapshot.whatsapp.status === 'connected'
         ? 'connected'
-        : snapshot.whatsapp.status === 'connecting'
-          ? 'connecting'
-          : snapshot.whatsapp.status === 'pending'
-            ? 'waiting'
-            : snapshot.whatsapp.status === 'unknown'
-              ? 'unknown'
-              : 'disconnected';
+        : snapshot.whatsapp.status === 'pending' || snapshot.whatsapp.status === 'connecting'
+          ? 'waiting'
+          : snapshot.whatsapp.status === 'unknown'
+            ? 'unknown'
+            : 'disconnected';
   }
   return snapshot;
 }

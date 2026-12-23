@@ -90,10 +90,12 @@ export function ConnectWhatsAppPage() {
   const settings = data?.settings ?? null;
   const serverStatus = connection?.status ?? 'unknown';
   const qrStatus = connection?.qrStatus ?? 'unknown';
+  const hasQrPayload = Boolean(connection?.qrPayload);
   const unknownQrState =
     serverStatus !== 'connected' &&
     serverStatus !== 'connecting' &&
     qrStatus === 'unknown' &&
+    !(serverStatus === 'pending' && hasQrPayload) &&
     !requestedPairingCode &&
     !preferLinking;
   const status: WhatsAppConnectionStatus =
@@ -166,12 +168,12 @@ export function ConnectWhatsAppPage() {
       : normalizePairingCode(requestedPairingCode ?? connection?.pairingCode ?? '');
   const formattedPairingCode = activePairingCode ? formatPairingCode(activePairingCode) : '';
   const hasPairingCode = activePairingCode.length > 0;
-  const hasQr = status === 'pending' && Boolean(connection?.qrPayload);
-  const qrPreparing =
+  const hasQr = status === 'pending' && hasQrPayload;
+  const qrWaiting =
     status === 'pending' &&
     !hasQr &&
     !hasPairingCode &&
-    (qrStatus === 'waiting' || qrStatus === 'preparing' || qrStatus === 'unknown');
+    (qrStatus === 'waiting' || qrStatus === 'unknown');
 
   async function runAction(
     key: string,
@@ -563,12 +565,10 @@ export function ConnectWhatsAppPage() {
                               <Icon name="qr" size={32} />
                               <span
                                 className="text-[11px] leading-5 text-muted-foreground"
-                                data-testid={qrPreparing ? 'whatsapp-qr-preparing' : undefined}
+                                data-testid={qrWaiting ? 'whatsapp-qr-preparing' : undefined}
                               >
-                                {qrPreparing
-                                  ? qrStatus === 'preparing'
-                                    ? 'جاري تجهيز رمز QR… بنحدّث الحالة تلقائياً.'
-                                    : 'بانتظار تجهيز رمز QR… بنحدّث الحالة تلقائياً.'
+                                {qrWaiting
+                                  ? 'بانتظار تجهيز رمز QR… بنحدّث الحالة تلقائياً.'
                                   : 'رمز QR يظهر هنا بعد بدء جلسة الربط.'}
                               </span>
                             </div>

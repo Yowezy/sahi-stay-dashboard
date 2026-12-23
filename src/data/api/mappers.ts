@@ -231,15 +231,12 @@ function mapWhatsAppStatus(status: ApiWhatsAppStatus): WhatsAppConnectionStatus 
 function mapQrStatus(value: unknown, status: WhatsAppConnectionStatus): WhatsAppQrStatus {
   const raw = normalizeText(value).trim().toLowerCase();
   if (raw === 'connected') return 'connected';
-  if (raw === 'connecting') return 'connecting';
-  if (raw === 'waiting' || raw === 'waiting_for_scan' || raw === 'pending') return 'waiting';
-  if (raw === 'preparing' || raw === 'starting' || raw === 'generating') return 'preparing';
-  if (raw === 'disconnected') return 'disconnected';
+  if (raw === 'waiting' || raw === 'available') return 'waiting';
+  if (raw === 'disconnected' || raw === 'none') return 'disconnected';
   if (raw === 'unknown') return 'unknown';
   if (!raw) {
     if (status === 'connected') return 'connected';
-    if (status === 'connecting') return 'connecting';
-    if (status === 'pending') return 'waiting';
+    if (status === 'pending' || status === 'connecting') return 'waiting';
     if (status === 'disconnected') return 'disconnected';
   }
   return 'unknown';

@@ -254,11 +254,37 @@ describe('frozen engine/dashboard contract fields', () => {
     expect(writeBody).toMatchObject({ latitude: 12.3456, longitude: 45.6789 });
   });
 
-  it('preserves unknown QR state and never maps it to disconnected', () => {
-    expect(mapApiWhatsAppConnection(whatsappDto)).toMatchObject({
-      status: 'unknown',
-      qrStatus: 'unknown',
+  it('maps canonical QR states and real engine legacy values during transition', () => {
+    for (const qrStatus of ['connected', 'waiting', 'disconnected', 'unknown'] as const) {
+      expect(mapApiWhatsAppConnection({ ...whatsappDto, qrStatus })).toMatchObject({ qrStatus });
+    }
+    expect(
+      mapApiWhatsAppConnection({
+        ...whatsappDto,
+        status: 'pending',
+        phoneNumber: '+966 50 000 0002',
+        qrStatus: 'available',
+        qrPayload: 'https://web.whatsapp.com/#engine-test-qr',
+      }),
+    ).toMatchObject({
+      status: 'pending',
+      qrStatus: 'waiting',
+      qrPayload: 'https://web.whatsapp.com/#engine-test-qr',
     });
+    expect(
+      mapApiWhatsAppConnection({
+        ...whatsappDto,
+        status: 'connected',
+        qrStatus: 'none',
+      }),
+    ).toMatchObject({ status: 'connected', qrStatus: 'disconnected' });
+    expect(
+      mapApiWhatsAppConnection({
+        ...whatsappDto,
+        status: 'disconnected',
+        qrStatus: 'none',
+      }),
+    ).toMatchObject({ status: 'disconnected', qrStatus: 'disconnected' });
     expect(
       mapApiWhatsAppConnection({
         ...whatsappDto,
@@ -270,16 +296,9 @@ describe('frozen engine/dashboard contract fields', () => {
       mapApiWhatsAppConnection({
         ...whatsappDto,
         status: 'pending',
-        qrStatus: 'preparing',
+        qrStatus: 'mystery' as unknown as string,
       }),
-    ).toMatchObject({ status: 'pending', qrStatus: 'preparing' });
-    expect(
-      mapApiWhatsAppConnection({
-        ...whatsappDto,
-        status: 'pending',
-        qrStatus: 'waiting',
-      }),
-    ).toMatchObject({ status: 'pending', qrStatus: 'waiting' });
+    ).toMatchObject({ status: 'pending', qrStatus: 'unknown' });
     expect(
       mapApiWhatsAppConnection({
         ...whatsappDto,

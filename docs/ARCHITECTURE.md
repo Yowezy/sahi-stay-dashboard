@@ -118,11 +118,12 @@ Entry-detail fields exist so an owner can maintain the information a confirmed g
 
 - `connected`: shows a connected badge, status explanation, phone/connected time when available, and owner post-connection test instructions. QR, pairing code, and relinking controls are hidden.
 - `connecting`: shows an explicit connecting state and cancels polling display after a 120-second timeout; retry returns to the QR/relink display rather than pretending to be connected. If status fails during connecting, an explanatory error with retry is shown.
-- `pending`: shows the QR region when a QR payload exists, or the phone-pairing panel when a pairing code exists. During a QR regeneration gap (`qrStatus` `waiting`/`preparing` with no QR yet), it shows waiting/preparing text with automatic polling retry rather than an engine-error banner. Pairing codes are credential-like, normalized to 8 alphanumeric characters, displayed grouped as `XXXX-XXXX`, copyable, and replaceable with a new code.
+- `pending`: shows the QR region whenever a valid QR payload exists, even if `qrStatus` is `unknown`, so a real payload always renders. Otherwise it shows the phone-pairing panel when a pairing code exists. During a QR regeneration gap (`qrStatus: 'waiting'` with no QR yet), it shows waiting text with automatic polling retry rather than an engine-error banner. Pairing codes are credential-like, normalized to 8 alphanumeric characters, displayed grouped as `XXXX-XXXX`, copyable, and replaceable with a new code.
 - `unknown` (including normalized `not_connected`): preserved as unknown and never shown or labeled as disconnected; the page shows an honest unknown-state notice, keeps auto-refreshing, and gives owners a create-QR action (with a read-only note for non-owners) so linking can start without inventing state.
 - `disconnected`: shows honest disconnected messaging plus owner relink/create-QR actions. Unavailable/unsupported engine responses (404/405/501) become a typed unavailable error instead of fake data; network/status failures show an explicit error with retry.
 - Reception cannot open this owner-only route (navigation is hidden and direct navigation falls back to Today). The page also defensively hides QR/pairing regions, tabs, codes, payloads, and linking instructions, and repository reads strip payloads.
-- Polling runs every 4 seconds while not connected/unknown/preparing, refreshes on focus/visibility, and stops once connected. No state is invented locally.
+- `qrStatus` canonical values are exactly `connected`, `waiting`, `disconnected`, and `unknown`. The API mapper and local snapshot normalization defensively normalize legacy engine `available` to `waiting` and `none` to `disconnected` during the transition; unrecognized values stay `unknown`.
+- Polling runs every 4 seconds while not connected/unknown, refreshes on focus/visibility, and stops once connected. No state is invented locally.
 
 ## Local demo mode
 
