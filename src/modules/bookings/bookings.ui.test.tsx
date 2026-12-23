@@ -288,7 +288,7 @@ describe('Bookings page', () => {
 
     const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
     const confirmedRow = within(currentTable).getByText('منى العبدالله').closest('tr')!;
-    expect(within(confirmedRow).getByText('الدفع: مدفوع')).toBeInTheDocument();
+    expect(within(confirmedRow).queryByText('الدفع: مدفوع')).not.toBeInTheDocument();
     expect(within(confirmedRow).getByText('التأكيد قيد الإرسال')).toBeInTheDocument();
     const resend = within(confirmedRow).getByRole('button', {
       name: `إعادة إرسال تأكيد الحجز ${confirmed.reference}`,
@@ -301,13 +301,14 @@ describe('Bookings page', () => {
     await waitFor(() => {
       const refreshed = screen.getByRole('table', { name: 'جدول الحجوزات' });
       const refreshedRow = within(refreshed).getByText(confirmed.reference).closest('tr')!;
-      expect(within(refreshedRow).getByText('تم إرسال التأكيد')).toBeInTheDocument();
+      expect(within(refreshedRow).queryByText('تم إرسال التأكيد')).not.toBeInTheDocument();
+      expect(within(refreshedRow).queryByText('الدفع: مدفوع')).not.toBeInTheDocument();
     });
     const waitingRow = within(currentTable).getByText('خالد الشمري').closest('tr')!;
     expect(within(waitingRow).getByText(/ينتهي التثبيت/)).toBeInTheDocument();
   });
 
-  it('displays sent, pending, failed, and not-sent confirmation delivery truthfully with one status per row', async () => {
+  it('shows only actionable delivery states with one status per row', async () => {
     const storage = new MemoryStorage();
     const seed = createSeedData(FIXED_TODAY);
     const base = seed.bookings.find((item) => item.status === 'confirmed')!;
@@ -336,7 +337,8 @@ describe('Bookings page', () => {
     const table = await screen.findByRole('table', { name: 'جدول الحجوزات' });
 
     const row = (name: string) => within(table).getByText(name).closest('tr')!;
-    expect(within(row('حجز مرسل')).getByText('تم إرسال التأكيد')).toBeInTheDocument();
+    expect(within(row('حجز مرسل')).queryByText('تم إرسال التأكيد')).not.toBeInTheDocument();
+    expect(within(row('حجز مرسل')).queryByText('الدفع: مدفوع')).not.toBeInTheDocument();
     expect(within(row('حجز مرسل')).queryByText('لم يُرسل التأكيد')).not.toBeInTheDocument();
     expect(within(row('حجز قيد الإرسال')).getByText('التأكيد قيد الإرسال')).toBeInTheDocument();
     expect(within(row('حجز فشل الإرسال')).getByText('فشل إرسال التأكيد')).toBeInTheDocument();
