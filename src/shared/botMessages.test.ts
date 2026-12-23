@@ -207,4 +207,14 @@ describe('shared bot message helpers', () => {
     expect(fallback).toContain('—');
     expect(fallback).not.toMatch(/[٠-٩]/);
   });
+
+  it('allows explicit empty apartment location overrides without sample fallback', () => {
+    const preview = renderBotMessagePreview(
+      'شقة {{اسم_الشقة}} — الموقع {{الموقع}} — {{رابط_الموقع}}',
+      { apartmentName: '', location: '', mapsUrl: '' },
+    );
+    expect(preview).toBe('شقة  — الموقع  — ');
+    expect(preview).not.toContain('sahi-stay');
+    expect(preview).not.toContain('شقة الياسمين');
+  });
 });

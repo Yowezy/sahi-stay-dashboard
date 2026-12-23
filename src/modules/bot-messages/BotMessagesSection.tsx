@@ -216,27 +216,24 @@ export function BotMessagesSection() {
   const previewContext = useMemo<BotPreviewContext>(() => {
     const settings = previewData.settings;
     const booking = pickPreviewBooking(previewData.bookings, todayRiyadh());
-    const apartment =
-      (booking
-        ? previewData.apartments.find((item) => item.id === booking.apartmentId)
-        : null) ??
-      previewData.apartments[0] ??
-      null;
+    const apartment = booking
+      ? previewData.apartments.find((item) => item.id === booking.apartmentId) ?? null
+      : previewData.apartments[0] ?? null;
     const apartmentLocation = apartment
       ? [apartment.district, apartment.city].filter(Boolean).join('، ')
-      : undefined;
+      : '';
     return {
       stayName: settings?.stayName,
-      apartmentName: apartment?.name,
+      apartmentName: apartment?.name ?? booking?.apartmentName ?? '',
       guestName: booking?.guestName,
       reference: booking?.reference,
       checkIn: booking?.checkIn,
       checkOut: booking?.checkOut,
       nights: booking?.nights,
       totalSar: booking?.totalSar,
-      location: apartmentLocation,
+      location: apartment ? apartmentLocation : '',
       city: apartment?.city || settings?.city,
-      mapsUrl: apartment?.locationUrl,
+      mapsUrl: apartment?.locationUrl ?? '',
       checkInTime: settings?.checkInTime,
       checkOutTime: settings?.checkOutTime,
       phone: booking?.guestPhone || settings?.supportPhone || settings?.ownerAlertNumber,

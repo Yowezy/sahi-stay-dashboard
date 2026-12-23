@@ -1,6 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderApp } from '../../test/renderApp';
+import { STORAGE_KEY } from '../../data/local/LocalDatabase';
+import { createSeedData } from '../../data/seed';
+import { MemoryStorage } from '../../test/memoryStorage';
+import { FIXED_TODAY, renderApp } from '../../test/renderApp';
 
 describe('Bot messages page', () => {
   it('renders live stay previews, requires variables and saves/resets templates', async () => {
@@ -108,5 +111,35 @@ describe('Bot messages page', () => {
       expect(textarea).toHaveValue(resetMessage.defaultTemplate);
       expect(screen.queryByRole('button', { name: 'استعادة الافتراضي' })).not.toBeInTheDocument();
     });
+  });
+
+  it('shows no location when the preview booking apartment is missing and never falls back to apartments[0]', async () => {
+    const storage = new MemoryStorage();
+    const seed = createSeedData(FIXED_TODAY);
+    seed.apartments[0].locationUrl = 'https://maps.example/first-apartment-only';
+    seed.apartments[0].district = 'FIRST-APARTMENT-DISTRICT';
+    seed.bookings[0].apartmentId = 'missing-apartment-id';
+    seed.bookings[0].apartmentName = 'شقة مفقودة';
+    storage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ schemaVersion: 1, seedDate: FIXED_TODAY, ...seed }),
+    );
+    renderApp('/bot-messages', storage);
+    await screen.findByRole('heading', { name: 'رسائل البوت', level: 1 });
+    const list = await screen.findByRole('list', { name: 'قائمة رسائل البوت' });
+    const preview = await screen.findByRole('group', { name: 'معاينة رسالة واتساب' });
+    fireEvent.click(within(list).getByRole('button', { name: /تأكيد الحجز/ }));
+    const textarea = document.getElementById('bot-template') as HTMLTextAreaElement;
+    fireEvent.change(textarea, {
+      target: {
+        value: 'حجز {{رقم_الحجز}} — {{اسم_الشقة}} — {{رابط_الموقع}}',
+      },
+    });
+    await waitFor(() => {
+      expect(preview).toHaveTextContent('شقة مفقودة');
+    });
+    expect(preview).not.toHaveTextContent('first-apartment-only');
+    expect(preview).not.toHaveTextContent('FIRST-APARTMENT-DISTRICT');
+    expect(preview).not.toHaveTextContent('sahi-stay');
   });
 });

@@ -236,14 +236,20 @@ function clean(value: string | undefined): string | undefined {
 
 function buildPreviewValues(context: BotPreviewContext): Record<string, string> {
   const values: Record<string, string> = { ...SAMPLE_VALUES };
-  const set = (key: string, value: string | undefined) => {
+  const set = (key: string, value: string | undefined, allowEmpty = false) => {
+    if (value === undefined) return;
     const next = clean(value);
     if (next) values[key] = next;
+    else if (allowEmpty) values[key] = '';
   };
 
   set('اسم_المنشأة', context.stayName);
-  set('اسم_الشقة', context.apartmentName);
-  set('الشقة', context.apartmentName);
+  if (context.apartmentName !== undefined) {
+    set('اسم_الشقة', context.apartmentName, true);
+    set('الشقة', context.apartmentName, true);
+  } else {
+    set('اسم_الشقة', undefined);
+  }
   set('اسم_الضيف', context.guestName);
   set('رقم_الحجز', context.reference);
   if (clean(context.checkIn)) {
@@ -291,9 +297,9 @@ function buildPreviewValues(context: BotPreviewContext): Record<string, string> 
   } else {
     set('بيانات_التحويل', context.paymentInstructions);
   }
-  set('الموقع', context.location);
+  if (context.location !== undefined) set('الموقع', context.location, true);
   set('المدينة', context.city);
-  set('رابط_الموقع', context.mapsUrl);
+  if (context.mapsUrl !== undefined) set('رابط_الموقع', context.mapsUrl, true);
   if (clean(context.checkInTime)) {
     set('وقت_الدخول', formatTimeAr(context.checkInTime!.trim()));
   }
