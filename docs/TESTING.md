@@ -27,11 +27,11 @@
 | Coordinators | `src/modules/coordinators/coordinatorValidation.test.ts`, `coordinators.ui.test.tsx` | Required fields/phone validation, assignment validation/normalization, add/edit/delete guards. |
 | Bot messages UI | `src/modules/bot-messages/bot-messages.ui.test.tsx` | Live preview from repositories, new engine default templates, `booking_received` amount/deadline required-variable warnings, payment required-variable warnings (amount/deadline/transfer), save, reset confirmation. |
 | Settings | `src/modules/settings/settingsValidation.test.ts`, `settings.ui.test.tsx` | Stay settings validation, links/phones/times, configured alert draft empty when unset and never saving `ownerPhone` fallback, alert validation/fallback/business-number warning, structured IBAN/bank/account validation and missing-transfer visibility, free-text compatibility, deduplication, read-only WhatsApp display, dirty tracking, save/reload/reset. |
-| WhatsApp linking | `src/modules/whatsapp/connect-whatsapp.ui.test.tsx` | Connected state and post-connection guidance, disconnect/relink, QR generation, pairing code grouping/copy/replacement, unknown state preserved with auto-retry, QR preparing gap with auto-retry and no error banner, unavailable and error states, connecting timeout and retry, polling stop. |
+| WhatsApp linking | `src/modules/whatsapp/connect-whatsapp.ui.test.tsx` | Connected state without relink actions, disconnected relink/create-QR actions, unknown and `not_connected` states preserved with create-QR action and auto-retry, reception without QR/pairing/relink actions, post-connection guidance, disconnect/relink, QR generation, pairing code grouping/copy/replacement, QR preparing gap with auto-retry and no error banner, unavailable and error states, connecting timeout and retry, polling stop. |
 
 ## Test counts
 
-Current baseline: **20 test files, 120 tests**. Update this section when tests are intentionally added or changed. CI reports exact counts on every run.
+Current baseline: **20 test files, 124 tests**. Update this section when tests are intentionally added or changed. CI reports exact counts on every run.
 
 ## Test quality rules
 
@@ -49,7 +49,7 @@ Current baseline: **20 test files, 120 tests**. Update this section when tests a
 When a run touches a specialized area:
 
 - **Entry details/privacy:** verify create, edit, reload, clear, trimming, validation errors, tenant/owner behavior, no unrelated-screen exposure, and no guest-message leakage in engine tests when applicable.
-- **WhatsApp linking:** verify connected, connecting, pending, disconnected, and unknown states; QR waiting/preparing auto-retry; QR and pairing-code paths; copy/replacement; timeout; network/engine errors; polling stop; reception hiding/gating; and that unavailable endpoints never produce fake data.
+- **WhatsApp linking:** verify connected, connecting, pending, disconnected, unknown, and `not_connected` states; owner create-QR/relink actions in unknown/disconnected without mislabeling unknown as disconnected; QR waiting/preparing auto-retry; QR and pairing-code paths; copy/replacement; timeout; network/engine errors; polling stop; reception hiding/gating and no actions; and that unavailable endpoints never produce fake data.
 - **Booking/payment:** verify validation, blocked dates, overlap/conflict behavior, engine-spelled awaiting-payment/confirmed/cancelled/expired status mapping, hold/payment/delivery visibility, resend owner-only, default manual request omits status while explicit confirmed sends it, filters, and calendar availability.
 - **Auth/permissions:** verify owner paths, reception safe read-only pages, hidden owner-only route/nav and direct-route fallback, 403/no-request gates, entry-secret/proof/QR stripping, unauthenticated, and platform-admin behavior.
 - **Shared UI/mobile:** preserve desktop styling and verify the documented mobile scale rules without screenshots. Use CSS tokens, computed structure, and accessible roles/labels.

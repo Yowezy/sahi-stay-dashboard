@@ -391,6 +391,21 @@ export function ConnectWhatsAppPage() {
                     ما قدرنا نحدد حالة ربط واتساب حالياً. بنعيد المحاولة تلقائياً دون اعتبار
                     الرقم غير متصل.
                   </p>
+                  {canLink ? (
+                    <div className="mt-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleStartQr}
+                        disabled={busyAction !== null}
+                      >
+                        <Icon name="qr" size={14} />
+                        {busyAction === 'qr' ? 'جاري التجهيز…' : 'إنشاء رمز QR'}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs">إنشاء رمز QR وربط واتساب متاح لصاحب الحساب فقط.</p>
+                  )}
                 </AlertDescription>
               </Alert>
             </section>
