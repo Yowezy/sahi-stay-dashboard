@@ -2,7 +2,6 @@ import { ApiError } from '../api/errors';
 import type { SettingsRepository } from '../repositories/SettingsRepository';
 import type { StaySettings, StaySettingsUpdate } from '../types';
 import {
-  isValidGoogleMapsUrl,
   isValidIban,
   isValidPhoneNumber,
   isValidTimeOfDay,
@@ -24,9 +23,6 @@ export class LocalSettingsRepository implements SettingsRepository {
   async update(input: StaySettingsUpdate): Promise<StaySettings> {
     const stayName = input.stayName.trim();
     if (stayName.length < 2) throw new ApiError(400, 'invalid_name');
-    const mapsUrl = input.mapsUrl.trim();
-    if (!mapsUrl) throw new ApiError(400, 'maps_url_required');
-    if (!isValidGoogleMapsUrl(mapsUrl)) throw new ApiError(400, 'invalid_maps_url');
     if (!isValidTimeOfDay(input.checkInTime) || !isValidTimeOfDay(input.checkOutTime)) {
       throw new ApiError(400, 'invalid_time');
     }
@@ -53,8 +49,6 @@ export class LocalSettingsRepository implements SettingsRepository {
         stayName,
         city: input.city.trim(),
         description: input.description.trim(),
-        location: input.location.trim(),
-        mapsUrl,
         supportPhone,
         ownerPhone: current.ownerPhone,
         ownerAlertNumber: alertPhone || current.ownerPhone,

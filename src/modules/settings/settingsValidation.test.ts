@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAPS_URL_REQUIRED_MESSAGE,
   missingTransferFields,
   settingsErrorList,
   toSettingsDraft,
@@ -13,8 +12,6 @@ function validDraft(): SettingsFormDraft {
     stayName: 'صاحي للشقق',
     city: 'الرياض',
     description: 'شقق مفروشة بضيافة سعودية.',
-    location: 'حي الياسمين، طريق أنس بن مالك',
-    mapsUrl: 'https://maps.google.com/?q=sahi-stay',
     supportPhone: '0551234567',
     alertPhone: '0500000001',
     checkInTime: '15:00',
@@ -32,13 +29,11 @@ describe('settings validation', () => {
     expect(validateSettingsDraft(validDraft())).toEqual({});
   });
 
-  it('requires stay name, location, maps link, times and payment instructions', () => {
+  it('requires stay name, city, times and payment instructions without location fields', () => {
     const errors = validateSettingsDraft({
       stayName: '',
       city: '',
       description: '',
-      location: '',
-      mapsUrl: '',
       supportPhone: '',
       alertPhone: '',
       checkInTime: '',
@@ -51,18 +46,15 @@ describe('settings validation', () => {
     });
     expect(errors.stayName).toBeDefined();
     expect(errors.city).toBeDefined();
-    expect(errors.location).toBeDefined();
-    expect(errors.mapsUrl).toBe(MAPS_URL_REQUIRED_MESSAGE);
     expect(errors.checkInTime).toBeDefined();
     expect(errors.checkOutTime).toBeDefined();
     expect(errors.paymentInstructions).toBeDefined();
-    expect(settingsErrorList(errors).length).toBe(7);
+    expect(settingsErrorList(errors).length).toBe(5);
+    expect('location' in errors).toBe(false);
+    expect('mapsUrl' in errors).toBe(false);
   });
 
-  it('rejects invalid maps URL, phone, time, links and long text', () => {
-    expect(
-      validateSettingsDraft({ ...validDraft(), mapsUrl: 'https://example.com/maps' }).mapsUrl,
-    ).toContain('Google Maps');
+  it('rejects invalid phone, time, links and long text', () => {
     expect(
       validateSettingsDraft({ ...validDraft(), supportPhone: 'abc' }).supportPhone,
     ).toContain('غير صحيح');
@@ -130,8 +122,6 @@ describe('settings validation', () => {
       stayName: 'صاحي للشقق',
       city: 'الرياض',
       description: '',
-      location: 'حي الاختبار',
-      mapsUrl: 'https://maps.google.com/?q=stay',
       ownerPhone: '+966 50 000 0000',
       ownerAlertNumber: '0500000001',
       alertPhone: '0500000001',

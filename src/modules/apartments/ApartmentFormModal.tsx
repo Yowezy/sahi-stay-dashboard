@@ -225,8 +225,8 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
         <FormField
           id="apartment-locationUrl"
           label="رابط الموقع (Google Maps)"
-          required
           error={errors.locationUrl}
+          hint="اختياري — يظهر كرابط موقع للشقة عند غياب الإحداثيات."
           className="sm:col-span-2"
         >
           <Input

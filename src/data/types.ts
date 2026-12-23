@@ -136,8 +136,6 @@ export interface StaySettings {
   stayName: string;
   city: string;
   description: string;
-  location: string;
-  mapsUrl: string;
   /** Read-only owner phone fallback from onboarding. */
   ownerPhone: string;
   /** Effective owner alert recipient (configured alert phone or owner-phone fallback). */
@@ -169,8 +167,6 @@ export type StaySettingsUpdate = Pick<
   | 'stayName'
   | 'city'
   | 'description'
-  | 'location'
-  | 'mapsUrl'
   | 'supportPhone'
   | 'checkInTime'
   | 'checkOutTime'

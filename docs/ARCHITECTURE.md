@@ -76,15 +76,16 @@ The dashboard contract lives in `src/data/api/types.ts` and is mapped to domain 
 
 The apartment contract includes the existing Stay fields plus optional entry-detail fields:
 
-- Identity and location: `id`, `stayId`, `name`, `city`, `district`, `locationUrl`, `createdAt`.
-- Coordinates: optional `latitude` and `longitude`; only a complete finite in-range pair is kept, and invalid/null/partial pairs map to both null and never produce a pin link.
+- Identity and location: `id`, `stayId`, `name`, `city`, `district`, optional `locationUrl`, `createdAt`.
+- Display precedence is per apartment only: valid coordinates render that apartment's pin, otherwise its own non-empty `locationUrl` renders the text link, otherwise neither is rendered. Invalid/null/partial coordinate pairs never produce a pin, and display never falls back to another apartment or establishment location.
+- Coordinates: optional `latitude` and `longitude`; only a complete finite in-range pair is kept.
 - Stay details: `pricePerNightSar`, `maxGuests`, `bedrooms`, `bathrooms`, `notes`, `blockedDates`.
 - Entry details: `unitNumber`, `buildingOrFloor`, `entryMethod`, `accessCode`, `parkingInstructions`, `wifiNetworkName`, `wifiPassword`, `additionalEntryInstructions`.
 
 Write bodies always send all entry-detail fields as trimmed strings and explicit coordinates (`number` or `null`); an empty string clears a field. Incoming DTOs treat missing entry-detail fields/coordinates from older engines as empty/null so existing deployments remain compatible. Server validation limits are: unit number 30 characters, building/floor 120, entry method 500, access code 100, parking instructions 500, Wi-Fi network name 100, Wi-Fi password 100, additional instructions 1000. Values are trimmed only at the edges; internal Arabic and Latin text is preserved. Invalid values return field-specific error codes that do not echo the submitted value. Invalid coordinates return `invalid_coordinates`.
 
 ### Stay settings DTO
-- Editable draft fields: `name`, `city`, `description`, `location`, `mapsUrl`, `supportPhone`, `alertPhone` (configured alert number, empty when unset), `checkInTime`, `checkOutTime`, `paymentInstructions`, `bankName`, `accountName`, `iban`, `staffHandoffEnabled`.
+- Editable draft fields: `name`, `city`, `description`, `supportPhone`, `alertPhone` (configured alert number, empty when unset), `checkInTime`, `checkOutTime`, `paymentInstructions`, `bankName`, `accountName`, `iban`, `staffHandoffEnabled`. Establishment `location`/`mapsUrl` are not part of Stay settings, validation, or write bodies.
 - Read-only operational: `ownerPhone` fallback, `ownerAlertNumber` effective recipient (`configured alert phone || ownerPhone`), `whatsappStatus`, and `whatsappNumber`.
 - `alertPhoneConfigured` from the frozen contract is authoritative for whether a configured alert phone exists. The editable draft binds only to the configured value and stays empty when unset; saving submits that draft and never copies the fallback `ownerPhone` into the configured alert number. The dashboard warns when the effective alert number matches the known linked business number.
 - IBAN is optional, normalized by removing spaces/hyphens and uppercasing, and validated as 2 letters + 2 digits + 11-30 alphanumerics (max 34). Bank/account names are trimmed and capped at 120 characters. Missing structured transfer fields are shown to the owner. Free-text `paymentInstructions` remains supported and can be used alone or alongside structured fields.
@@ -96,7 +97,7 @@ Write bodies always send all entry-detail fields as trimmed strings and explicit
 - Manual booking creation omits `status` for the default awaiting-payment flow and sends explicit `status: 'confirmed'` only when the owner selects it. No manual proof upload was added.
 
 ### Bot template catalog
-Dashboard `src/data/botMessages.ts` matches the engine Stay bot keys, default templates, variable catalogs, and required variables. `booking_received` requires booking id (`رقم_الحجز`), amount (`المبلغ_المطلوب`), and payment deadline (`مهلة_الدفع`); `payment_reminder` requires booking id, amount, deadline, and transfer details (`بيانات_التحويل`), and their default templates contain them. Preview context supplies live stay/apartment/booking/transfer/hold values plus safe sample fallbacks for every allowed variable. Local snapshot reconciliation refreshes stale defaults, preserves owner-customized templates when all variables remain allowed and required variables are present, and resets overrides that violate required/allowed variables.
+Dashboard `src/data/botMessages.ts` matches the engine Stay bot keys, default templates, variable catalogs, and required variables. `booking_received` requires booking id (`رقم_الحجز`), amount (`المبلغ_المطلوب`), and payment deadline (`مهلة_الدفع`); `payment_reminder` requires booking id, amount, deadline, and transfer details (`بيانات_التحويل`), and their default templates contain them. Preview context supplies live stay/apartment/booking/transfer/hold values plus safe sample fallbacks for every allowed variable; location/maps variables come only from the preview apartment matched to the preview booking, never from another apartment or establishment. Local snapshot reconciliation refreshes stale defaults, preserves owner-customized templates when all variables remain allowed and required variables are present, and resets overrides that violate required/allowed variables.
 
 ### Error mapping
 
@@ -127,7 +128,7 @@ Entry-detail fields exist so an owner can maintain the information a confirmed g
 
 ## Local demo mode
 
-When the local-data flag is explicitly enabled, `createLocalRepositories` seeds the demo Stay into `localStorage` under a versioned snapshot key. The snapshot includes Stay settings (including configured alert draft and owner-phone fallback), apartments (including coordinates and entry details), coordinators, bookings (payment/delivery/hold state), subscription (neutral undecided pricing), bot-message overrides, and WhatsApp connection/QR state. Snapshot normalization fills fields missing from older saved snapshots with safe empty/default/null values, keeps the alert draft empty whenever no configured alert exists, derives the effective alert recipient from configured-or-fallback, validates coordinate pairs, and reconciles bot templates as described above. Local mode is for demos and tests only; production must use the engine API.
+When the local-data flag is explicitly enabled, `createLocalRepositories` seeds the demo Stay into `localStorage` under a versioned snapshot key. The snapshot includes Stay settings (including configured alert draft and owner-phone fallback), apartments (including coordinates and entry details), coordinators, bookings (payment/delivery/hold state), subscription (neutral undecided pricing), bot-message overrides, and WhatsApp connection/QR state. Snapshot normalization fills fields missing from older saved snapshots with safe empty/default/null values, drops legacy establishment location/maps fields, keeps the alert draft empty whenever no configured alert exists, derives the effective alert recipient from configured-or-fallback, validates coordinate pairs, and reconciles bot templates as described above. Local mode is for demos and tests only; production must use the engine API.
 
 ## Shared design system
 

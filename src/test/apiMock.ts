@@ -73,8 +73,6 @@ export const API_STAY: ApiStay = {
   name: 'صاحي للشقق',
   city: 'الرياض',
   description: 'شقق مفروشة بضيافة سعودية في أحياء الرياض.',
-  location: 'حي الياسمين، طريق أنس بن مالك',
-  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=sahi-stay',
   ownerPhone: '+966 55 123 4567',
   ownerAlertNumber: '+966 55 123 4567',
   alertPhoneConfigured: true,

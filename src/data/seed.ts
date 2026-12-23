@@ -354,10 +354,6 @@ function buildSettings(): StaySettings {
     city: 'الرياض',
     description:
       'شقق مفروشة بضيافة سعودية في أحياء الرياض الرئيسية، حجز مباشر عبر واتساب وتأكيد فوري من المنسق.',
-    location: 'حي الياسمين، طريق أنس بن مالك',
-    mapsUrl:
-      'https://www.google.com/maps/search/?api=1&query=' +
-      encodeURIComponent('صاحي للشقق حي الياسمين الرياض'),
     ownerPhone: '+966 55 123 4567',
     ownerAlertNumber: '+966 55 123 4567',
     alertPhone: '+966 55 123 4567',

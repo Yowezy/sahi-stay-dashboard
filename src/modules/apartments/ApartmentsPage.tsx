@@ -119,7 +119,10 @@ export function ApartmentsPage() {
         </Card>
       ) : (
         <ul className="card-grid grid grid-cols-1 gap-4 lg:grid-cols-2" aria-label="قائمة الشقق">
-          {apartments.map((apartment) => (
+          {apartments.map((apartment) => {
+            const pinUrl = coordinatePinUrl(apartment.latitude, apartment.longitude);
+            const textLocation = apartment.locationUrl.trim();
+            return (
             <li key={apartment.id} className="min-w-0">
               <Card className="apartment-card h-full gap-4 py-4" role="article" aria-label={apartment.name}>
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 px-4">
@@ -154,23 +157,9 @@ export function ApartmentsPage() {
                     </li>
                   </ul>
 
-                  <a
-                    href={apartment.locationUrl}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="inline-flex w-fit max-w-full items-center gap-1.5 text-[11px] font-semibold text-foreground underline-offset-4 hover:underline"
-                    aria-label={`فتح موقع ${apartment.name} على الخريطة`}
-                  >
-                    <Icon name="pin" size={15} className="shrink-0" />
-                    <span className="truncate" dir="ltr">
-                      {apartment.locationUrl}
-                    </span>
-                    <Icon name="external" size={14} className="shrink-0" />
-                  </a>
-
-                  {coordinatePinUrl(apartment.latitude, apartment.longitude) ? (
+                  {pinUrl ? (
                     <a
-                      href={coordinatePinUrl(apartment.latitude, apartment.longitude) ?? undefined}
+                      href={pinUrl}
                       target="_blank"
                       rel="noreferrer noopener"
                       className="inline-flex w-fit max-w-full items-center gap-1.5 text-[11px] font-semibold text-foreground underline-offset-4 hover:underline"
@@ -178,6 +167,20 @@ export function ApartmentsPage() {
                     >
                       <Icon name="pin" size={15} className="shrink-0" />
                       <span>دبوس الإحداثيات</span>
+                    </a>
+                  ) : textLocation ? (
+                    <a
+                      href={textLocation}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex w-fit max-w-full items-center gap-1.5 text-[11px] font-semibold text-foreground underline-offset-4 hover:underline"
+                      aria-label={`فتح موقع ${apartment.name} على الخريطة`}
+                    >
+                      <Icon name="pin" size={15} className="shrink-0" />
+                      <span className="truncate" dir="ltr">
+                        {textLocation}
+                      </span>
+                      <Icon name="external" size={14} className="shrink-0" />
                     </a>
                   ) : null}
 
@@ -226,7 +229,8 @@ export function ApartmentsPage() {
                 </CardContent>
               </Card>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 

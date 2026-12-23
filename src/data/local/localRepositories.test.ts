@@ -361,8 +361,6 @@ describe('local repositories', () => {
       stayName: 'صاحي للشقق الرياض',
       city: 'الرياض',
       description: 'وصف جديد',
-      location: 'حي الملقا',
-      mapsUrl: 'https://maps.app.goo.gl/new-location',
       supportPhone: '0550000000',
       alertPhone: '0500000009',
       checkInTime: '16:00',
@@ -381,6 +379,8 @@ describe('local repositories', () => {
     expect(updated.ownerAlertNumber).toBe('0500000009');
     expect(updated.alertPhoneConfigured).toBe(true);
     expect(updated.iban).toBe('SA0000000000000000000000');
+    expect(updated).not.toHaveProperty('location');
+    expect(updated).not.toHaveProperty('mapsUrl');
     expect(updated.whatsappNumber).toBe(before.whatsappNumber);
     expect(updated.whatsappStatus).toBe(before.whatsappStatus);
 
@@ -389,44 +389,6 @@ describe('local repositories', () => {
         stayName: 'صاحي للشقق',
         city: 'الرياض',
         description: '',
-        location: 'حي الملقا',
-        mapsUrl: '',
-        supportPhone: '',
-        alertPhone: '',
-        checkInTime: '16:00',
-        checkOutTime: '11:00',
-        paymentInstructions: 'حوّل المبلغ.',
-        bankName: '',
-        accountName: '',
-        iban: '',
-        staffHandoffEnabled: false,
-      }),
-    ).rejects.toMatchObject({ code: 'maps_url_required' });
-    await expect(
-      repositories.settings.update({
-        stayName: 'صاحي للشقق',
-        city: 'الرياض',
-        description: '',
-        location: 'حي الملقا',
-        mapsUrl: 'https://example.com/maps',
-        supportPhone: '',
-        alertPhone: '',
-        checkInTime: '16:00',
-        checkOutTime: '11:00',
-        paymentInstructions: 'حوّل المبلغ.',
-        bankName: '',
-        accountName: '',
-        iban: '',
-        staffHandoffEnabled: false,
-      }),
-    ).rejects.toMatchObject({ code: 'invalid_maps_url' });
-    await expect(
-      repositories.settings.update({
-        stayName: 'صاحي للشقق',
-        city: 'الرياض',
-        description: '',
-        location: 'حي الملقا',
-        mapsUrl: 'https://maps.google.com/?q=stay',
         supportPhone: '',
         alertPhone: '',
         checkInTime: '25:00',
@@ -443,8 +405,6 @@ describe('local repositories', () => {
         stayName: 'صاحي للشقق',
         city: 'الرياض',
         description: '',
-        location: 'حي الملقا',
-        mapsUrl: 'https://maps.google.com/?q=stay',
         supportPhone: 'abc',
         alertPhone: '',
         checkInTime: '16:00',
@@ -576,8 +536,6 @@ describe('local repositories', () => {
       stayName: 'صاحي للشقق',
       city: 'الرياض',
       description: '',
-      location: 'حي الاختبار',
-      mapsUrl: 'https://maps.google.com/?q=stay',
       supportPhone: '',
       alertPhone: ' 0500000009 ',
       checkInTime: '15:00',
@@ -731,5 +689,21 @@ describe('local repositories', () => {
     ).rejects.toBeInstanceOf(BookingConflictError);
     expect(await repositories.bookings.list()).toEqual(before);
     expect(toArabicErrorMessage(new FeatureUnavailableError('غير متاح'))).toBe('غير متاح');
+  });
+
+  it('removes legacy establishment location fields from saved snapshots', async () => {
+    const storage = new MemoryStorage();
+    const { repositories } = setup(storage);
+    await repositories.settings.get();
+    const raw = JSON.parse(storage.getItem(STORAGE_KEY)!) as {
+      settings: Record<string, unknown>;
+    };
+    raw.settings.location = 'LEGACY-ESTABLISHMENT-LOCATION';
+    raw.settings.mapsUrl = 'https://maps.example/legacy-establishment-map';
+    storage.setItem(STORAGE_KEY, JSON.stringify(raw));
+    const reloaded = createLocalRepositories({ storage, today: TODAY, now: () => NOW });
+    const settings = await reloaded.settings.get();
+    expect(settings).not.toHaveProperty('location');
+    expect(settings).not.toHaveProperty('mapsUrl');
   });
 });

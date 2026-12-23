@@ -114,6 +114,9 @@ function normalizeSnapshot(snapshot: DatabaseSnapshot): DatabaseSnapshot {
     };
   });
   const settings = snapshot.settings;
+  const cleanedSettings: StaySettings & { location?: string; mapsUrl?: string } = settings;
+  delete cleanedSettings.location;
+  delete cleanedSettings.mapsUrl;
   settings.staffHandoffEnabled = settings.staffHandoffEnabled === true;
   const storedOwnerAlertNumber =
     typeof settings.ownerAlertNumber === 'string' ? settings.ownerAlertNumber : '';

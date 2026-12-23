@@ -145,8 +145,6 @@ export interface ApiStay {
   name: string;
   city: string;
   description: string;
-  location: string;
-  mapsUrl: string;
   ownerPhone: string;
   ownerAlertNumber: string;
   alertPhoneConfigured: boolean;
@@ -167,8 +165,6 @@ export interface ApiStayUpdateBody {
   name: string;
   city: string;
   description: string;
-  location: string;
-  mapsUrl: string;
   supportPhone: string;
   ownerAlertNumber: string;
   checkInTime: string;

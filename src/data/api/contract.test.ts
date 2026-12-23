@@ -22,8 +22,6 @@ const stayDto: ApiStay = {
   name: 'صاحي للشقق',
   city: 'الرياض',
   description: '',
-  location: 'حي الاختبار',
-  mapsUrl: 'https://maps.google.com/?q=stay',
   ownerPhone: '+966 50 000 0000',
   ownerAlertNumber: '0500000001',
   alertPhoneConfigured: true,
@@ -102,6 +100,8 @@ const whatsappDto: ApiWhatsAppConnection = {
 describe('frozen engine/dashboard contract fields', () => {
   it('maps stay alert, payment, and structured transfer fields', () => {
     const configured = mapApiStay(stayDto);
+    expect(configured).not.toHaveProperty('location');
+    expect(configured).not.toHaveProperty('mapsUrl');
     expect(configured).toMatchObject({
       ownerPhone: '+966 50 000 0000',
       ownerAlertNumber: '0500000001',
@@ -111,7 +111,10 @@ describe('frozen engine/dashboard contract fields', () => {
       accountName: 'صاحي للشقق',
       iban: 'SA0000000000000000000000',
     });
-    expect(toApiStayBody(configured).ownerAlertNumber).toBe('0500000001');
+    const stayBody = toApiStayBody(configured);
+    expect(stayBody.ownerAlertNumber).toBe('0500000001');
+    expect(stayBody).not.toHaveProperty('location');
+    expect(stayBody).not.toHaveProperty('mapsUrl');
 
     const fallback = mapApiStay({
       ...stayDto,

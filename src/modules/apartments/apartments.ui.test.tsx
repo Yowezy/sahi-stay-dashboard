@@ -20,7 +20,7 @@ describe('Apartments page', () => {
     // Empty submit shows validation errors and focuses the name field.
     await user.click(within(dialog).getByRole('button', { name: 'إضافة الشقة' }));
     expect(within(dialog).getAllByText(/اسم الشقة مطلوب/).length).toBeGreaterThan(0);
-    expect(within(dialog).getAllByText(/رابط موقع الشقة مطلوب/).length).toBeGreaterThan(0);
+    expect(within(dialog).queryByText(/رابط موقع الشقة مطلوب/)).not.toBeInTheDocument();
     expect(within(dialog).getAllByText(/سعر الليلة مطلوب/).length).toBeGreaterThan(0);
     expect(document.activeElement?.id).toBe('apartment-name');
 
@@ -285,7 +285,9 @@ describe('Apartments page', () => {
       'href',
       'https://maps.google.com/?q=12.3456,45.6789',
     );
-    expect(within(card).getByRole('link', { name: 'فتح موقع شقة الدبوس على الخريطة' })).toBeInTheDocument();
+    expect(
+      within(card).queryByRole('link', { name: 'فتح موقع شقة الدبوس على الخريطة' }),
+    ).not.toBeInTheDocument();
 
     // Clearing coordinates removes the pin but keeps the maps text fallback link.
     fireEvent.click(screen.getByRole('button', { name: 'تعديل شقة الدبوس' }));
@@ -304,5 +306,65 @@ describe('Apartments page', () => {
     const updatedCard = await screen.findByRole('article', { name: 'شقة الدبوس' });
     expect(within(updatedCard).queryByRole('link', { name: 'فتح دبوس شقة الدبوس على الخريطة' })).not.toBeInTheDocument();
     expect(within(updatedCard).getByRole('link', { name: 'فتح موقع شقة الدبوس على الخريطة' })).toBeInTheDocument();
+  });
+
+  it('renders only the apartment own pin, own text link, or neither and allows saving without a location', async () => {
+    const { repositories, user } = renderApp('/apartments');
+    await screen.findByRole('heading', { name: 'الشقق', level: 1 });
+
+    // Text-only apartment: own text link, no pin.
+    const yasmin = await screen.findByRole('article', { name: 'شقة الياسمين' });
+    expect(within(yasmin).getByRole('link', { name: 'فتح موقع شقة الياسمين على الخريطة' })).toBeInTheDocument();
+    expect(within(yasmin).queryByRole('link', { name: /فتح دبوس/ })).not.toBeInTheDocument();
+
+    // Neither location link nor coordinates: no location link and no fallback.
+    await user.click(screen.getByRole('button', { name: 'شقة جديدة' }));
+    let dialog = await screen.findByRole('dialog', { name: 'شقة جديدة' });
+    expect(within(dialog).getByLabelText(/رابط الموقع/)).not.toBeRequired();
+    fireEvent.change(within(dialog).getByLabelText(/اسم الشقة/), {
+      target: { value: 'شقة بلا موقع' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/سعر الليلة/), {
+      target: { value: '300' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'إضافة الشقة' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'شقة جديدة' })).not.toBeInTheDocument();
+    });
+    const neither = await screen.findByRole('article', { name: 'شقة بلا موقع' });
+    expect(
+      within(neither).queryByRole('link', { name: /فتح (موقع|دبوس) شقة بلا موقع على الخريطة/ }),
+    ).not.toBeInTheDocument();
+    expect(within(neither).queryByText(/maps\./)).not.toBeInTheDocument();
+
+    // Pin-only apartment: valid coordinates render a pin, with no text link and no fallback.
+    await user.click(screen.getByRole('button', { name: 'شقة جديدة' }));
+    dialog = await screen.findByRole('dialog', { name: 'شقة جديدة' });
+    fireEvent.change(within(dialog).getByLabelText(/اسم الشقة/), {
+      target: { value: 'شقة دبوس فقط' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/سعر الليلة/), {
+      target: { value: '320' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/خط العرض/), {
+      target: { value: '12.3456' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/خط الطول/), {
+      target: { value: '45.6789' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'إضافة الشقة' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'شقة جديدة' })).not.toBeInTheDocument();
+    });
+    const pinOnly = await screen.findByRole('article', { name: 'شقة دبوس فقط' });
+    expect(
+      within(pinOnly).getByRole('link', { name: 'فتح دبوس شقة دبوس فقط على الخريطة' }),
+    ).toHaveAttribute('href', 'https://maps.google.com/?q=12.3456,45.6789');
+    expect(
+      within(pinOnly).queryByRole('link', { name: 'فتح موقع شقة دبوس فقط على الخريطة' }),
+    ).not.toBeInTheDocument();
+    expect(
+      (await repositories.apartments.list()).find((item) => item.name === 'شقة دبوس فقط'),
+    ).toMatchObject({ locationUrl: '', latitude: 12.3456, longitude: 45.6789 });
   });
 });

@@ -100,8 +100,7 @@ export function validateApartmentDraft(draft: ApartmentFormDraft): ApartmentErro
   if (district.length > 80) errors.district = 'اسم الحي طويل جداً (الحد 80 حرفاً).';
 
   const locationUrl = draft.locationUrl.trim();
-  if (!locationUrl) errors.locationUrl = 'رابط موقع الشقة مطلوب.';
-  else if (!isValidLocationUrl(locationUrl)) {
+  if (locationUrl && !isValidLocationUrl(locationUrl)) {
     errors.locationUrl = 'رابط الموقع غير صحيح. حط رابط خرائط Google يبدأ بـ https://.';
   }
 

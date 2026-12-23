@@ -215,8 +215,13 @@ export function BotMessagesSection() {
 
   const previewContext = useMemo<BotPreviewContext>(() => {
     const settings = previewData.settings;
-    const apartment = previewData.apartments[0] ?? null;
     const booking = pickPreviewBooking(previewData.bookings, todayRiyadh());
+    const apartment =
+      (booking
+        ? previewData.apartments.find((item) => item.id === booking.apartmentId)
+        : null) ??
+      previewData.apartments[0] ??
+      null;
     const apartmentLocation = apartment
       ? [apartment.district, apartment.city].filter(Boolean).join('، ')
       : undefined;
@@ -229,9 +234,9 @@ export function BotMessagesSection() {
       checkOut: booking?.checkOut,
       nights: booking?.nights,
       totalSar: booking?.totalSar,
-      location: apartmentLocation || settings?.location,
+      location: apartmentLocation,
       city: apartment?.city || settings?.city,
-      mapsUrl: apartment?.locationUrl || settings?.mapsUrl,
+      mapsUrl: apartment?.locationUrl,
       checkInTime: settings?.checkInTime,
       checkOutTime: settings?.checkOutTime,
       phone: booking?.guestPhone || settings?.supportPhone || settings?.ownerAlertNumber,

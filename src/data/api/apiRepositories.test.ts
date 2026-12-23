@@ -235,8 +235,6 @@ describe('API mappers', () => {
       stayName: ' صاحي ',
       city: ' الرياض ',
       description: ' وصف ',
-      location: ' موقع ',
-      mapsUrl: ' https://maps.google.com/?q=x ',
       supportPhone: ' 0551234567 ',
       alertPhone: ' 0500000001 ',
       checkInTime: '15:00',
@@ -249,9 +247,10 @@ describe('API mappers', () => {
     });
     expect(stayBody).not.toHaveProperty('ownerPhone');
     expect(stayBody).not.toHaveProperty('whatsappStatus');
+    expect(stayBody).not.toHaveProperty('location');
+    expect(stayBody).not.toHaveProperty('mapsUrl');
     expect(stayBody).toMatchObject({
       name: 'صاحي',
-      mapsUrl: 'https://maps.google.com/?q=x',
       ownerAlertNumber: '0500000001',
       bankName: 'بنك تجريبي',
       accountName: 'صاحي للشقق',
@@ -458,8 +457,6 @@ describe('API repositories', () => {
       stayName: 'صاحي للشقق الجديد',
       city: 'الرياض',
       description: '',
-      location: 'حي النخيل',
-      mapsUrl: 'https://maps.google.com/?q=stay',
       supportPhone: '0551234567',
       alertPhone: '0500000001',
       checkInTime: '15:00',
@@ -501,6 +498,8 @@ describe('API repositories', () => {
       (request) => request.method === 'PUT' && request.path === '/api/stay',
     );
     expect(stayPut?.body).not.toHaveProperty('ownerPhone');
+    expect(stayPut?.body).not.toHaveProperty('location');
+    expect(stayPut?.body).not.toHaveProperty('mapsUrl');
     expect(stayPut?.body).toMatchObject({
       staffHandoffEnabled: true,
       ownerAlertNumber: '0500000001',

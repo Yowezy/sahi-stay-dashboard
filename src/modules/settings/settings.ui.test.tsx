@@ -12,7 +12,8 @@ describe('Settings page', () => {
     await screen.findByRole('heading', { name: 'الإعدادات', level: 1 });
 
     const stayName = await screen.findByLabelText(/اسم المنشأة/);
-    const mapsUrl = screen.getByLabelText(/رابط Google Maps/);
+    expect(screen.queryByLabelText(/الحي والموقع/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/رابط Google Maps/)).not.toBeInTheDocument();
     const checkIn = screen.getByLabelText(/وقت الدخول/);
     const checkOut = screen.getByLabelText(/وقت الخروج/);
     const supportPhone = screen.getByLabelText(/رقم التواصل مع الضيوف/);
@@ -44,7 +45,6 @@ describe('Settings page', () => {
     expect(resetButton).toBeDisabled();
 
     fireEvent.change(stayName, { target: { value: 'صاحي للشقق الرياض' } });
-    fireEvent.change(mapsUrl, { target: { value: '' } });
     fireEvent.change(checkIn, { target: { value: '16:00' } });
     fireEvent.change(checkOut, { target: { value: '11:00' } });
     fireEvent.change(supportPhone, { target: { value: 'abc' } });
@@ -54,36 +54,18 @@ describe('Settings page', () => {
     expect(saveButton).toBeEnabled();
 
     await user.click(saveButton);
-    expect(
-      (await screen.findAllByText(/رابط خرائط Google/)).length,
-    ).toBeGreaterThan(0);
     expect(screen.getAllByText(/رقم التواصل غير صحيح/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/رقم جوال تنبيهات المالك غير صحيح/).length).toBeGreaterThan(0);
     expect((await repositories.settings.get()).stayName).toBe('صاحي للشقق');
 
-    // Invalid Google Maps link is rejected.
-    fireEvent.change(mapsUrl, { target: { value: 'https://example.com/maps' } });
+    // Fixing phone fields saves the full draft and resets dirty state.
     fireEvent.change(supportPhone, { target: { value: '0551234567' } });
     fireEvent.change(ownerAlertNumber, { target: { value: '0500000009' } });
-    await user.click(saveButton);
-    expect(
-      (await screen.findAllByText(/رابط Google Maps غير صحيح/)).length,
-    ).toBeGreaterThan(0);
-
-    // Fixing the link saves the full draft and resets dirty state.
-    fireEvent.change(mapsUrl, {
-      target: { value: 'https://maps.google.com/?q=sahi-stay-riyadh' },
-    });
-    expect(screen.getByRole('link', { name: 'فتح الرابط' })).toHaveAttribute(
-      'href',
-      'https://maps.google.com/?q=sahi-stay-riyadh',
-    );
     await user.click(saveButton);
     await waitFor(async () => {
       const settings = await repositories.settings.get();
       expect(settings).toMatchObject({
         stayName: 'صاحي للشقق الرياض',
-        mapsUrl: 'https://maps.google.com/?q=sahi-stay-riyadh',
         checkInTime: '16:00',
         checkOutTime: '11:00',
         supportPhone: '0551234567',
@@ -95,7 +77,9 @@ describe('Settings page', () => {
         iban: 'SA0000000000000000000000',
         staffHandoffEnabled: true,
       });
-      // Read-only fields stay untouched.
+      // Establishment location/maps fields are gone and read-only fields stay untouched.
+      expect(settings).not.toHaveProperty('location');
+      expect(settings).not.toHaveProperty('mapsUrl');
       expect(settings.whatsappNumber).toBe('+1 (555) 650-6238');
     });
     await waitFor(() => expect(saveButton).toBeDisabled());

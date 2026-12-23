@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import {
-  RiExternalLinkLine,
-  RiErrorWarningLine,
-} from '@remixicon/react';
+import { RiErrorWarningLine } from '@remixicon/react';
 import { useData } from '../../app/DataProvider';
 import { useRepoQuery } from '../../app/useRepoQuery';
 import { useToast } from '../../app/ToastProvider';
@@ -13,7 +10,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { OWNER_ONLY_TITLE, ReadOnlyNotice } from '../../components/ReadOnlyNotice';
 import { Alert, AlertDescription } from '../../components/ui/alert';
 import { Badge } from '../../components/ui/badge';
-import { Button, buttonVariants } from '../../components/ui/button';
+import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
@@ -22,10 +19,8 @@ import { Textarea } from '../../components/ui/textarea';
 import { isApiError, toArabicErrorMessage } from '../../data/api/errors';
 import { WHATSAPP_STATUS_LABELS } from '../../shared/labels';
 import { formatTimeAr } from '../../shared/format';
-import { isValidGoogleMapsUrl, isValidPhoneNumber, samePhoneNumber } from '../../shared/validation';
-import { cn } from '@/lib/utils';
+import { isValidPhoneNumber, samePhoneNumber } from '../../shared/validation';
 import {
-  MAPS_URL_REQUIRED_MESSAGE,
   missingTransferFields,
   settingsErrorList,
   TRANSFER_FIELD_LABELS,
@@ -38,8 +33,6 @@ import {
 const FIELD_IDS: Record<keyof SettingsFormDraft, string> = {
   stayName: 'settings-stay-name',
   city: 'settings-city',
-  location: 'settings-location',
-  mapsUrl: 'settings-maps-url',
   description: 'settings-description',
   supportPhone: 'settings-support-phone',
   alertPhone: 'settings-owner-alert-number',
@@ -142,11 +135,7 @@ export function SettingsPage() {
       invalidate();
     } catch (caught) {
       const message = toArabicErrorMessage(caught);
-      if (isApiError(caught) && caught.code === 'maps_url_required') {
-        setErrors({ mapsUrl: MAPS_URL_REQUIRED_MESSAGE });
-      } else if (isApiError(caught) && caught.code === 'invalid_maps_url') {
-        setErrors({ mapsUrl: message });
-      } else if (isApiError(caught) && caught.code === 'invalid_name') {
+      if (isApiError(caught) && caught.code === 'invalid_name') {
         setErrors({ stayName: message });
       } else if (isApiError(caught) && caught.code === 'invalid_time') {
         setErrors({ checkInTime: message, checkOutTime: message });
@@ -176,7 +165,7 @@ export function SettingsPage() {
       <PageHeader
         eyebrow="إعداد المنشأة"
         title="الإعدادات"
-        description="بيانات المنشأة وموقعها وأوقات الدخول والخروج وتعليمات الدفع، مع حالة اتصال واتساب."
+        description="بيانات المنشأة وأوقات الدخول والخروج وتعليمات الدفع، مع حالة اتصال واتساب."
       />
 
       {!canEdit ? <ReadOnlyNotice /> : null}
@@ -241,10 +230,10 @@ export function SettingsPage() {
             <Card className="form-card gap-3 py-4">
               <CardHeader className="form-card-head px-4">
                 <h2 className="card-title font-heading text-sm font-semibold">
-                  بيانات المنشأة والموقع
+                  بيانات المنشأة
                 </h2>
                 <p className="card-subtitle mt-0.5 text-[11px] leading-5 text-muted-foreground">
-                  تظهر هذه البيانات في ردود البوت ومساعدة الضيوف على الوصول للشقق.
+                  تظهر هذه البيانات في ردود البوت ورسائل الضيوف.
                 </p>
               </CardHeader>
               <CardContent className="px-4">
@@ -288,83 +277,6 @@ export function SettingsPage() {
                       aria-describedby={errors.city ? 'settings-city-error' : undefined}
                     />
                   </FormField>
-
-                  <FormField
-                    id="settings-location"
-                    label="الحي والموقع"
-                    required
-                    error={errors.location}
-                    className="sm:col-span-2"
-                  >
-                    <Input
-                      id="settings-location"
-                      type="text"
-                      value={draft.location}
-                      maxLength={120}
-                      disabled={fieldsDisabled}
-                      onChange={(event) => updateField('location', event.target.value)}
-                      placeholder="مثال: حي الياسمين، طريق أنس بن مالك"
-                      autoComplete="street-address"
-                      aria-invalid={errors.location ? true : undefined}
-                      aria-describedby={errors.location ? 'settings-location-error' : undefined}
-                    />
-                  </FormField>
-
-                  <div className="sm:col-span-2">
-                    {settings.mapsUrl.trim() === '' ? (
-                      <Alert
-                        className="maps-required-warning mb-3 border-amber-200 bg-amber-50 text-amber-950"
-                        role="alert"
-                      >
-                        <RiErrorWarningLine className="size-4" />
-                        <AlertDescription className="text-current">
-                          رابط الموقع ناقص — أضفه عشان يقدر البوت يرسل موقع المنشأة
-                        </AlertDescription>
-                      </Alert>
-                    ) : null}
-                    <FormField
-                      id="settings-maps-url"
-                      label="رابط Google Maps"
-                      required
-                      error={errors.mapsUrl}
-                      hint="رابط خرائط Google إلزامي — الضيف يحتاجه للوصول"
-                    >
-                      <div className="maps-input-row flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <Input
-                          id="settings-maps-url"
-                          type="url"
-                          className="ltr"
-                          dir="ltr"
-                          value={draft.mapsUrl}
-                          disabled={fieldsDisabled}
-                          onChange={(event) => updateField('mapsUrl', event.target.value)}
-                          placeholder="https://maps.google.com/..."
-                          inputMode="url"
-                          autoComplete="url"
-                          aria-invalid={errors.mapsUrl ? true : undefined}
-                          aria-describedby={
-                            errors.mapsUrl
-                              ? 'settings-maps-url-error settings-maps-url-hint'
-                              : 'settings-maps-url-hint'
-                          }
-                        />
-                        {isValidGoogleMapsUrl(draft.mapsUrl) ? (
-                          <a
-                            className={cn(
-                              buttonVariants({ variant: 'outline', size: 'sm' }),
-                              'maps-open shrink-0 no-underline',
-                            )}
-                            href={draft.mapsUrl.trim()}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                          >
-                            <RiExternalLinkLine className="size-3.5" aria-hidden="true" />
-                            فتح الرابط
-                          </a>
-                        ) : null}
-                      </div>
-                    </FormField>
-                  </div>
 
                   <FormField
                     id="settings-description"

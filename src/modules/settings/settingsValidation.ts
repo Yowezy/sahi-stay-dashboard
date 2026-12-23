@@ -1,14 +1,11 @@
 import type { StaySettings, StaySettingsUpdate } from '../../data/types';
 import {
   containsLink,
-  isValidGoogleMapsUrl,
   isValidIban,
   isValidPhoneNumber,
   isValidTimeOfDay,
   normalizeIban,
 } from '../../shared/validation';
-
-export const MAPS_URL_REQUIRED_MESSAGE = 'حط رابط خرائط Google صحيح';
 
 export type SettingsFormDraft = StaySettingsUpdate;
 
@@ -16,7 +13,6 @@ export type SettingsErrors = Partial<Record<keyof SettingsFormDraft | 'form', st
 
 const MAX_NAME_LENGTH = 120;
 const MAX_CITY_LENGTH = 80;
-const MAX_LOCATION_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 500;
 const MAX_PAYMENT_INSTRUCTIONS_LENGTH = 500;
 const MAX_TRANSFER_FIELD_LENGTH = 120;
@@ -32,8 +28,6 @@ export function toSettingsDraft(settings: StaySettings): SettingsFormDraft {
     stayName: settings.stayName,
     city: settings.city,
     description: settings.description,
-    location: settings.location,
-    mapsUrl: settings.mapsUrl,
     supportPhone: settings.supportPhone,
     alertPhone: settings.alertPhone,
     checkInTime: settings.checkInTime,
@@ -62,24 +56,11 @@ export function validateSettingsDraft(draft: SettingsFormDraft): SettingsErrors 
     errors.city = `اسم المدينة طويل جداً (الحد ${MAX_CITY_LENGTH} حرفاً).`;
   }
 
-  const location = draft.location.trim();
-  if (!location) errors.location = 'الحي والموقع مطلوبان.';
-  else if (location.length > MAX_LOCATION_LENGTH) {
-    errors.location = `الحي والموقع طويلان جداً (الحد ${MAX_LOCATION_LENGTH} حرفاً).`;
-  }
-
-  const mapsUrl = draft.mapsUrl.trim();
-  // The engine requires a valid Google Maps link so the bot can send the stay location.
-  if (!mapsUrl) errors.mapsUrl = MAPS_URL_REQUIRED_MESSAGE;
-  else if (!isValidGoogleMapsUrl(mapsUrl)) {
-    errors.mapsUrl = 'رابط Google Maps غير صحيح. تأكد أنه رابط خرائط Google يبدأ بـ https://.';
-  }
-
   const description = draft.description.trim();
   if (description.length > MAX_DESCRIPTION_LENGTH) {
     errors.description = `وصف المنشأة طويل جداً (الحد ${MAX_DESCRIPTION_LENGTH} حرف).`;
   } else if (containsLink(description)) {
-    errors.description = 'حط رابط الموقع في حقل رابط Google Maps بدل الوصف.';
+    errors.description = 'لا تحط رابط في وصف المنشأة.';
   }
 
   const supportPhone = draft.supportPhone.trim();
@@ -142,8 +123,6 @@ export function settingsErrorList(errors: SettingsErrors): string[] {
   const order: Array<keyof SettingsErrors> = [
     'stayName',
     'city',
-    'location',
-    'mapsUrl',
     'description',
     'supportPhone',
     'alertPhone',

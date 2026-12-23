@@ -23,11 +23,11 @@ function validDraft() {
 }
 
 describe('apartment validation', () => {
-  it('requires a name, a Google location link and a positive nightly price', () => {
+  it('requires a name and positive nightly price, validates an optional location link', () => {
     const empty = createApartmentDraft(null);
     const errors = validateApartmentDraft({ ...empty, name: '', locationUrl: '', pricePerNightSar: '' });
     expect(errors.name).toBeDefined();
-    expect(errors.locationUrl).toBeDefined();
+    expect(errors.locationUrl).toBeUndefined();
     expect(errors.pricePerNightSar).toBeDefined();
     expect(apartmentErrorList(errors).length).toBeGreaterThan(0);
 
