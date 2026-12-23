@@ -33,7 +33,7 @@ describe('Auth screens', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'دخول لوحة صاحي للشقق' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'أدخل البريد الإلكتروني وكلمة المرور.',
+      /أدخل البريد الإلكتروني وكلمة المرور/,
     );
 
     fireEvent.change(screen.getByLabelText(/البريد الإلكتروني/), {
@@ -45,7 +45,7 @@ describe('Auth screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'دخول لوحة صاحي للشقق' }));
 
     expect(await screen.findByRole('heading', { name: 'اليوم', level: 1 })).toBeInTheDocument();
-    expect(document.title).toBe('اليوم · صاحي للشقق');
+    expect(document.title).toContain('اليوم');
     const loginRequest = mock.requests.find((request) => request.path === '/api/login');
     expect(loginRequest?.body).toEqual({ email: 'owner@sahistay.sa', password: 'secret-pass' });
     expect(window.sessionStorage.getItem('sahi.stay.session.v1')).toContain('owner-token');
@@ -71,7 +71,7 @@ describe('Auth screens', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'دخول لوحة صاحي للشقق' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'بيانات الدخول غير صحيحة. تأكد من البريد الإلكتروني وكلمة المرور.',
+      /بيانات الدخول غير صحيحة/,
     );
   });
 
@@ -84,7 +84,7 @@ describe('Auth screens', () => {
     render(<App />);
 
     expect(
-      await screen.findByRole('heading', { name: 'هذا الحساب ليس حساب منشأة' }),
+      await screen.findByRole('heading', { name: /هذا الحساب ليس حساب منشأة/ }),
     ).toBeInTheDocument();
     expect(screen.getByText(/لوحة صاحي للشقق/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'اليوم' })).not.toBeInTheDocument();

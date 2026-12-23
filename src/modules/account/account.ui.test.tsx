@@ -18,7 +18,7 @@ describe('Account page', () => {
     expect(within(plan).getByText(/ملغاة ضمن العرض التأسيسي/)).toBeInTheDocument();
 
     const login = screen.getByRole('region', { name: 'تسجيل الدخول' });
-    expect(within(login).getByText('وضع البيانات التجريبية — بدون تسجيل دخول')).toBeInTheDocument();
+    expect(within(login).getByText(/وضع البيانات التجريبية/)).toBeInTheDocument();
 
     expect(
       screen.getByText(/لا توجد بوابة دفع إلكتروني داخل اللوحة/),

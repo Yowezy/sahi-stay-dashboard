@@ -26,27 +26,17 @@ describe('Connect WhatsApp page', () => {
 
     const badge = await screen.findByTestId('whatsapp-status-badge');
     expect(badge).toHaveTextContent('متصل');
-    expect(
-      screen.getByText(
-        'الرقم مرتبط بمحرك صاحي للشقق ويستقبل رسائل الضيوف ويرسل تأكيدات الحجز تلقائياً.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/الرقم مرتبط بمحرك صاحي للشقق/)).toBeInTheDocument();
     expect(screen.getByText('+1 (555) 650-6238')).toBeInTheDocument();
     expect(screen.getByText('وقت الاتصال')).toBeInTheDocument();
     expect(screen.getByText(/بتوقيت الرياض/)).toBeInTheDocument();
     const postConnection = screen.getByRole('region', { name: 'تعليمات ما بعد الربط' });
-    const postConnectionSteps = postConnection.querySelector('ol');
-    expect(postConnectionSteps).not.toBeNull();
-    expect(postConnectionSteps!.querySelectorAll('li')).toHaveLength(3);
+    expect(within(postConnection).getAllByRole('listitem')).toHaveLength(3);
     expect(
       within(postConnection).getByText(/أرسل رسالة تجريبية من رقم ثاني/),
     ).toBeInTheDocument();
-    expect(
-      within(postConnection).getByText('جرّب الحجز بالضغط على زر أو كتابة التاريخ وعدد الليالي.'),
-    ).toBeInTheDocument();
-    expect(
-      within(postConnection).getByText('تأكد أن الحجز ظهر في لوحة التحكم.'),
-    ).toBeInTheDocument();
+    expect(within(postConnection).getByText(/جرّب الحجز/)).toBeInTheDocument();
+    expect(within(postConnection).getByText(/تأكد أن الحجز ظهر في لوحة التحكم/)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'تعليمات الربط' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'رمز QR للربط' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'إنشاء رمز QR' })).not.toBeInTheDocument();
@@ -62,11 +52,9 @@ describe('Connect WhatsApp page', () => {
     ).not.toBeInTheDocument();
 
     const instructions = screen.getByRole('region', { name: 'تعليمات الربط' });
-    const orderedSteps = instructions.querySelector('ol');
-    expect(orderedSteps).not.toBeNull();
-    expect(orderedSteps!.querySelectorAll('li')).toHaveLength(5);
+    expect(within(instructions).getAllByRole('listitem')).toHaveLength(5);
     expect(within(instructions).getByText(/الأجهزة المرتبطة/)).toBeInTheDocument();
-    expect(within(instructions).getByText('ربط جهاز')).toBeInTheDocument();
+    expect(within(instructions).getByText(/ربط جهاز/)).toBeInTheDocument();
     expect(within(instructions).getByText(/8 خانات/)).toBeInTheDocument();
     expect(within(instructions).getByText(/لا تشارك رمز QR/)).toBeInTheDocument();
 
@@ -197,16 +185,12 @@ describe('Connect WhatsApp page', () => {
     expect(screen.queryByTestId('pairing-code')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'تعليمات الربط' })).not.toBeInTheDocument();
     const postConnection = screen.getByRole('region', { name: 'تعليمات ما بعد الربط' });
-    expect(postConnection.querySelectorAll('ol li')).toHaveLength(3);
+    expect(within(postConnection).getAllByRole('listitem')).toHaveLength(3);
     expect(screen.queryByRole('region', { name: 'رمز QR للربط' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'طلب رمز جديد' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'إنشاء رمز QR' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'إعادة الربط' })).not.toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'الرقم مرتبط بمحرك صاحي للشقق ويستقبل رسائل الضيوف ويرسل تأكيدات الحجز تلقائياً.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/الرقم مرتبط بمحرك صاحي للشقق/)).toBeInTheDocument();
   });
 
   it.each([404, 405, 501])(
@@ -393,16 +377,14 @@ describe('Connect WhatsApp page', () => {
     const badge = await screen.findByTestId('whatsapp-status-badge');
     expect(badge).toHaveTextContent('قيد الربط');
     expect(badge.className).not.toMatch(/red/);
-    expect(
-      await screen.findByText('قيد الربط… لحظات ويصير الرقم نشط'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/لحظات ويصير الرقم نشط/)).toBeInTheDocument();
     expect(screen.getByTestId('whatsapp-connecting-state')).toBeInTheDocument();
     expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'رمز QR للربط' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'تعليمات الربط' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'تعليمات ما بعد الربط' })).not.toBeInTheDocument();
     expect(screen.queryByText('واتساب غير متصل')).not.toBeInTheDocument();
-    expect(document.querySelector('.whatsapp-disconnected-alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'إعادة الربط' })).not.toBeInTheDocument();
     expect(screen.queryByText('واتساب مرتبط ويعمل')).not.toBeInTheDocument();
   });
 
@@ -466,8 +448,8 @@ describe('Connect WhatsApp page', () => {
       await vi.advanceTimersByTimeAsync(1);
     });
     const connectingError = screen.getByTestId('whatsapp-connecting-error');
-    expect(connectingError).toHaveTextContent('تعذّر إكمال ربط واتساب');
-    expect(connectingError).toHaveTextContent('120');
+    expect(connectingError).toHaveTextContent(/تعذّر إكمال ربط واتساب/);
+    expect(connectingError).toHaveTextContent(/120/);
     expect(screen.queryByTestId('whatsapp-connecting-state')).not.toBeInTheDocument();
     expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
 

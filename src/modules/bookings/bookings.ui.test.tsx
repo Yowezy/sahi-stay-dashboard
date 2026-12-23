@@ -52,10 +52,10 @@ describe('Today page', () => {
 
     // Empty submission surfaces Arabic field errors and focuses the first field.
     await user.click(within(dialog).getByRole('button', { name: 'حفظ الحجز' }));
-    expect(within(dialog).getAllByText('اسم الضيف مطلوب.').length).toBeGreaterThan(0);
-    expect(within(dialog).getAllByText('رقم جوال الضيف مطلوب.').length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/اسم الضيف مطلوب/).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/رقم جوال الضيف مطلوب/).length).toBeGreaterThan(0);
     expect(
-      within(dialog).getAllByText('تاريخ الوصول مطلوب بصيغة صحيحة.').length,
+      within(dialog).getAllByText(/تاريخ الوصول مطلوب/).length,
     ).toBeGreaterThan(0);
     expect(document.activeElement?.id).toBe('booking-guestName');
 

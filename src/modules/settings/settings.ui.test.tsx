@@ -42,7 +42,7 @@ describe('Settings page', () => {
 
     await user.click(saveButton);
     expect(
-      (await screen.findAllByText('حط رابط خرائط Google صحيح')).length,
+      (await screen.findAllByText(/رابط خرائط Google/)).length,
     ).toBeGreaterThan(0);
     expect(screen.getAllByText(/رقم التواصل غير صحيح/).length).toBeGreaterThan(0);
     expect((await repositories.settings.get()).stayName).toBe('صاحي للشقق');

@@ -36,15 +36,12 @@ describe('Bot messages page', () => {
     expect(preview).not.toHaveTextContent('{{');
 
     // Removing required variables shows warnings and blocks saving.
+    const requiredWarning = /متغير \{\{رقم_الحجز\}\} إلزامي/;
     fireEvent.change(textarea, { target: { value: 'نص بدون متغيرات' } });
-    expect(
-      screen.getAllByText('متغير {{رقم_الحجز}} إلزامي وما يمكن حذفه').length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(requiredWarning).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     await waitFor(() => {
-      expect(
-        screen.getAllByText('متغير {{رقم_الحجز}} إلزامي وما يمكن حذفه').length,
-      ).toBeGreaterThan(0);
+      expect(screen.getAllByText(requiredWarning).length).toBeGreaterThan(0);
     });
     expect(
       (await repositories.botMessages.list()).find((item) => item.key === 'booking_received')

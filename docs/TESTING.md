@@ -1,0 +1,87 @@
+# Testing
+
+## Test stack
+
+- Vitest with jsdom and React Testing Library.
+- `@testing-library/jest-dom` matchers.
+- Tests live beside the code as `*.test.ts` / `*.test.tsx`.
+- `vite.config.ts` enables global test APIs, jsdom environment, and `src/test/setup.ts`.
+- `src/test/renderApp.tsx` renders the full app with local repositories and a fixed Riyadh date/time (`2026-12-19`, 10:00 Asia/Riyadh) for deterministic calendar behavior.
+- `src/test/apiMock.ts` provides a fetch mock/router, seeded API DTO fixtures, and session helpers for API data-layer tests.
+- `MemoryStorage` provides isolated storage for local repository and session tests.
+
+## Current coverage map
+
+| Area | Test files | What is proven |
+| --- | --- | --- |
+| App shell and permissions | `src/app/permissions.ui.test.tsx` | Reception read-only notice, hidden write actions, settings/WhatsApp simulation controls, accessible owner capabilities. |
+| Auth | `src/modules/auth/auth.ui.test.tsx` | Login branding, empty/invalid credential errors, owner sign-in and logout, platform-admin routing notice, session lifecycle. |
+| Account | `src/modules/account/account.ui.test.tsx` | Founding plan values, read-only plan state, session status, display-only payment notice. |
+| Time utilities | `src/data/time.test.ts` | Asia/Riyadh day boundaries, date/time splitting, range validation, add days/months, nights and overlap helpers. |
+| Formatters/validation | `src/shared/format.test.ts`, `src/shared/validation.test.ts` | Latin digits, Arabic dates/times/plurals, phone/link/time validation, free-text link rejection. |
+| Bot message helpers | `src/shared/botMessages.test.ts` | Variable normalization/extraction, required-variable warnings, atomic token deletion/caret snapping, 11 Stay templates with filled previews. |
+| API data layer | `src/data/api/apiRepositories.test.ts` | DTO mapping, trimming/write bodies, entry-detail defaults/errors, repository reads/writes, auth headers, error mapping, session storage, WhatsApp unavailable/error propagation. |
+| Local repositories | `src/data/local/localRepositories.test.ts` | Seed data, apartment/coordinator CRUD and guards, entry-detail persistence/clearing/legacy snapshot normalization, booking validation/conflicts/confirm/cancel, settings read-only fields, bot-message overrides, WhatsApp pairing/status, atomic mutation rollback. |
+| Apartments | `src/modules/apartments/apartmentValidation.test.ts`, `apartments.ui.test.tsx` | Required/invalid fields, entry-detail trimming/limits/Arabic errors, create/edit/reload/clear entry details, card privacy, availability calendar blocking. |
+| Bookings | `src/modules/bookings/bookingRules.test.ts`, `bookings.ui.test.tsx` | Quotes, validation, blocked dates, overlap rules, sorting, availability calendar, Today sections, manual booking, search/filter, payment proof, confirm/cancel. |
+| Coordinators | `src/modules/coordinators/coordinatorValidation.test.ts`, `coordinators.ui.test.tsx` | Required fields/phone validation, assignment validation/normalization, add/edit/delete guards. |
+| Bot messages UI | `src/modules/bot-messages/bot-messages.ui.test.tsx` | Live preview from repositories, required-variable warnings, save, reset confirmation. |
+| Settings | `src/modules/settings/settingsValidation.test.ts`, `settings.ui.test.tsx` | Stay settings validation, links/phones/times, deduplication, read-only WhatsApp display, dirty tracking, save/reset. |
+| WhatsApp linking | `src/modules/whatsapp/connect-whatsapp.ui.test.tsx` | Connected state and post-connection guidance, disconnect/relink, QR generation, pairing code grouping/copy/replacement, unavailable and error states, connecting timeout and retry, polling stop. |
+
+## Test counts
+
+Current baseline: **19 test files, 94 tests**. Update this section when tests are intentionally added or changed. CI reports exact counts on every run.
+
+## Test quality rules
+
+- Keep behavior, accessibility, form, booking, linking-state, and entry-detail tests.
+- Do not delete, skip, hide, or weaken tests to make a change pass.
+- Update an existing test only when it asserts an outdated contract, and report each rewritten/removed test with its replacement coverage.
+- Prefer accessible queries (`getByRole`, `getByLabelText`, `within(region)`) and assertions on user-visible outcomes/state over raw DOM structure or exact full-sentence copy.
+- Keep exact copy assertions where the exact wording is the controlled contract (for example required labels/notices or validation messages in validation unit tests). In UI integration tests, prefer key phrases or regexes where the point is behavior rather than editorial copy.
+- Avoid brittle ordering assertions unless order is the behavior under test (for example booking sort order).
+- Use deterministic fixture dates and Asia/Riyadh time helpers.
+- Never use real credentials, tokens, phone numbers, entry codes, or Wi-Fi passwords in tests, fixtures, snapshots, or reports. Use obviously fake `TEST-ONLY` placeholders for sensitive fields.
+
+## Specialized-run verification
+
+When a run touches a specialized area:
+
+- **Entry details/privacy:** verify create, edit, reload, clear, trimming, validation errors, tenant/owner behavior, no unrelated-screen exposure, and no guest-message leakage in engine tests when applicable.
+- **WhatsApp linking:** verify connected, connecting, pending, and disconnected states; QR and pairing-code paths; copy/replacement; timeout; network/engine errors; polling stop; and that unavailable endpoints never produce fake data.
+- **Booking/payment:** verify validation, blocked dates, overlap/conflict behavior, status transitions, filters, and calendar availability.
+- **Auth/permissions:** verify owner, reception read-only, unauthenticated, and platform-admin behavior.
+- **Shared UI/mobile:** preserve desktop styling and verify the documented mobile scale rules without screenshots. Use CSS tokens, computed structure, and accessible roles/labels.
+
+## No-screenshot rule
+
+Do not create, save, attach, or commit screenshots in tests, reports, or pull requests. Verification is automatic and text-based.
+
+## Commands
+
+```bash
+npm ci
+npm run typecheck
+npm test
+npm run build
+node scripts/secret-scan.mjs
+```
+
+Optional focused runs during development:
+
+```bash
+npm run test:watch
+npx vitest run src/modules/whatsapp/connect-whatsapp.ui.test.tsx
+npx vitest run src/modules/apartments/apartments.ui.test.tsx
+```
+
+The full CI sequence is defined in `.github/workflows/ci.yml`. Secret scan findings print rule names and paths only; never add logging that prints matched secrets.
+
+## Changing tests
+
+1. Read the existing tests for the touched area.
+2. Add coverage for the new behavior or regression first where practical.
+3. Rewrite only assertions that are brittle without losing the behavior they prove.
+4. Run the full suite and production build.
+5. In the final report, list any removed or rewritten tests and the replacement coverage, plus exact pass/fail/skip counts.

@@ -21,9 +21,9 @@ describe('Coordinators page', () => {
     const dialog = await screen.findByRole('dialog', { name: 'منسق جديد' });
 
     await user.click(within(dialog).getByRole('button', { name: 'إضافة المنسق' }));
-    expect(within(dialog).getAllByText('اسم المنسق مطلوب.').length).toBeGreaterThan(0);
-    expect(within(dialog).getAllByText('رقم جوال المنسق مطلوب.').length).toBeGreaterThan(0);
-    expect(within(dialog).getAllByText('الدور مطلوب.').length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/اسم المنسق مطلوب/).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/رقم جوال المنسق مطلوب/).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/الدور مطلوب/).length).toBeGreaterThan(0);
 
     fireEvent.change(within(dialog).getByLabelText(/اسم المنسق/), {
       target: { value: 'عبدالعزيز الشهري' },

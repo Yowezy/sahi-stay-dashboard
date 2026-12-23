@@ -19,9 +19,9 @@ describe('Apartments page', () => {
 
     // Empty submit shows validation errors and focuses the name field.
     await user.click(within(dialog).getByRole('button', { name: 'إضافة الشقة' }));
-    expect(within(dialog).getAllByText('اسم الشقة مطلوب.').length).toBeGreaterThan(0);
-    expect(within(dialog).getAllByText('رابط موقع الشقة مطلوب.').length).toBeGreaterThan(0);
-    expect(within(dialog).getAllByText('سعر الليلة مطلوب.').length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/اسم الشقة مطلوب/).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/رابط موقع الشقة مطلوب/).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/سعر الليلة مطلوب/).length).toBeGreaterThan(0);
     expect(document.activeElement?.id).toBe('apartment-name');
 
     // A non-Google link is rejected.

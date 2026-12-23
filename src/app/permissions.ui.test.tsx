@@ -26,8 +26,7 @@ function renderReadOnly(path: string): Repositories {
   return repositories;
 }
 
-const READ_ONLY_NOTE =
-  /حساب الاستقبال للعرض فقط\. تعديل الشقق والمنسقين والحجوزات وإعدادات المنشأة متاح لصاحب الحساب\./;
+const READ_ONLY_NOTE = /حساب الاستقبال للعرض فقط/;
 
 describe('read-only reception permissions', () => {
   it('hides booking status actions and shows the read-only notice on bookings', async () => {
@@ -48,7 +47,7 @@ describe('read-only reception permissions', () => {
     expect(screen.getByRole('button', { name: 'حجز جديد' })).toBeInTheDocument();
   });
 
-  it('removes apartment and coordinator Crud actions for reception', async () => {
+  it('removes apartment CRUD actions for reception', async () => {
     renderReadOnly('/apartments');
     await screen.findByRole('heading', { name: 'الشقق', level: 1 });
     expect(await screen.findByText(READ_ONLY_NOTE)).toBeInTheDocument();
@@ -73,7 +72,7 @@ describe('read-only reception permissions', () => {
     expect(first.capabilities.editSettings).toBe(false);
     await screen.findByRole('heading', { name: 'رسائل البوت', level: 1 });
     expect(
-      await screen.findByText('عرض فقط. تعديل رسائل البوت متاح لصاحب حساب المنشأة.'),
+      await screen.findByText(/تعديل رسائل البوت متاح لصاحب حساب المنشأة/),
     ).toBeInTheDocument();
     await screen.findByText(/هلا والله ومرحبتين/);
     expect(screen.queryByRole('button', { name: 'حفظ' })).not.toBeInTheDocument();
@@ -88,7 +87,7 @@ describe('read-only reception permissions', () => {
     expect(stayName).toBeDisabled();
     const save = screen.getByRole('button', { name: 'حفظ الإعدادات' });
     expect(save).toBeDisabled();
-    expect(save).toHaveAttribute('title', 'تعديل البيانات متاح لصاحب حساب المنشأة فقط');
+    expect(save).toHaveAttribute('title', expect.stringContaining('صاحب حساب المنشأة'));
   });
 
   it('hides WhatsApp demo simulation buttons without manageWhatsApp capability', async () => {
@@ -99,6 +98,6 @@ describe('read-only reception permissions', () => {
       screen.queryByRole('region', { name: 'أدوات العرض التجريبي' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'محاكاة الانقطاع' })).not.toBeInTheDocument();
-    expect(screen.getByText('واتساب مرتبط ويعمل')).toBeInTheDocument();
+    expect(screen.getByText(/واتساب مرتبط ويعمل/)).toBeInTheDocument();
   });
 });
