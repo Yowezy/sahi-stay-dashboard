@@ -34,8 +34,8 @@ export class LocalSettingsRepository implements SettingsRepository {
     if (supportPhone && !isValidPhoneNumber(supportPhone)) {
       throw new ApiError(400, 'invalid_phone');
     }
-    const ownerAlertNumber = input.ownerAlertNumber.trim();
-    if (ownerAlertNumber && !isValidPhoneNumber(ownerAlertNumber)) {
+    const alertPhone = input.alertPhone.trim();
+    if (alertPhone && !isValidPhoneNumber(alertPhone)) {
       throw new ApiError(400, 'invalid_phone');
     }
     const bankName = input.bankName.trim();
@@ -56,8 +56,10 @@ export class LocalSettingsRepository implements SettingsRepository {
         location: input.location.trim(),
         mapsUrl,
         supportPhone,
-        ownerAlertNumber,
-        alertPhoneConfigured: ownerAlertNumber.length > 0,
+        ownerPhone: current.ownerPhone,
+        ownerAlertNumber: alertPhone || current.ownerPhone,
+        alertPhone,
+        alertPhoneConfigured: alertPhone.length > 0,
         checkInTime: input.checkInTime,
         checkOutTime: input.checkOutTime,
         paymentInstructions: input.paymentInstructions.trim(),

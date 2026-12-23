@@ -358,7 +358,9 @@ function buildSettings(): StaySettings {
     mapsUrl:
       'https://www.google.com/maps/search/?api=1&query=' +
       encodeURIComponent('صاحي للشقق حي الياسمين الرياض'),
+    ownerPhone: '+966 55 123 4567',
     ownerAlertNumber: '+966 55 123 4567',
+    alertPhone: '+966 55 123 4567',
     alertPhoneConfigured: true,
     supportPhone: '0551234567',
     checkInTime: '15:00',

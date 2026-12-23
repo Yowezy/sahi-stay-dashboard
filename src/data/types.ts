@@ -144,8 +144,12 @@ export interface StaySettings {
   description: string;
   location: string;
   mapsUrl: string;
-  /** Owner alert number; empty falls back to the engine owner phone. */
+  /** Read-only owner phone fallback from onboarding. */
+  ownerPhone: string;
+  /** Effective owner alert recipient (configured alert phone or owner-phone fallback). */
   ownerAlertNumber: string;
+  /** Configured alert phone as an editable draft; empty when unset. */
+  alertPhone: string;
   /** Whether a dedicated alertPhone is configured instead of the fallback. */
   alertPhoneConfigured: boolean;
   /** Guest-facing support number. */
@@ -180,7 +184,7 @@ export type StaySettingsUpdate = Pick<
   | 'bankName'
   | 'accountName'
   | 'iban'
-  | 'ownerAlertNumber'
+  | 'alertPhone'
   | 'staffHandoffEnabled'
 >;
 

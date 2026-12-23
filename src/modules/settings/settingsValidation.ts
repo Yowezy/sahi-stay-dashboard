@@ -35,7 +35,7 @@ export function toSettingsDraft(settings: StaySettings): SettingsFormDraft {
     location: settings.location,
     mapsUrl: settings.mapsUrl,
     supportPhone: settings.supportPhone,
-    ownerAlertNumber: settings.ownerAlertNumber,
+    alertPhone: settings.alertPhone,
     checkInTime: settings.checkInTime,
     checkOutTime: settings.checkOutTime,
     paymentInstructions: settings.paymentInstructions,
@@ -87,9 +87,9 @@ export function validateSettingsDraft(draft: SettingsFormDraft): SettingsErrors 
     errors.supportPhone = 'رقم التواصل غير صحيح. تأكد من الرقم.';
   }
 
-  const ownerAlertNumber = draft.ownerAlertNumber.trim();
-  if (ownerAlertNumber && !isValidPhoneNumber(ownerAlertNumber)) {
-    errors.ownerAlertNumber = 'رقم جوال تنبيهات المالك غير صحيح. تأكد من الرقم.';
+  const alertPhone = draft.alertPhone.trim();
+  if (alertPhone && !isValidPhoneNumber(alertPhone)) {
+    errors.alertPhone = 'رقم جوال تنبيهات المالك غير صحيح. تأكد من الرقم.';
   }
 
   const checkInTime = draft.checkInTime.trim();
@@ -146,7 +146,7 @@ export function settingsErrorList(errors: SettingsErrors): string[] {
     'mapsUrl',
     'description',
     'supportPhone',
-    'ownerAlertNumber',
+    'alertPhone',
     'checkInTime',
     'checkOutTime',
     'paymentInstructions',

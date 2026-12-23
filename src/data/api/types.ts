@@ -70,7 +70,7 @@ export interface ApiApartmentWriteBody {
   additionalEntryInstructions: string;
 }
 
-export type ApiBookingStatus = 'awaiting_payment' | 'confirmed' | 'cancelled' | 'expired';
+export type ApiBookingStatus = 'awaiting-payment' | 'confirmed' | 'cancelled' | 'expired';
 export type ApiPaymentStatus = 'unpaid' | 'claimed' | 'paid';
 export type ApiConfirmationDelivery = 'sent' | 'pending' | 'failed' | 'not_sent';
 export type ApiBookingSource = 'whatsapp' | 'manual';

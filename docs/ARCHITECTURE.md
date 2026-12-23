@@ -35,7 +35,7 @@ src/
 
 ### Routing
 
-Routes are hash paths defined in `src/app/routes.ts`: `#/today`, `#/bookings`, `#/apartments`, `#/coordinators`, `#/bot-messages`, `#/connect-whatsapp`, `#/settings`, and `#/account`. Every route screen is loaded lazily with `React.lazy` inside a shared `Suspense` loading boundary. `src/App.tsx` sets `dir="rtl"` and updates the document title from the active route label.
+Routes are hash paths defined in `src/app/routes.ts`: `#/today`, `#/bookings`, `#/apartments`, `#/coordinators`, `#/bot-messages`, `#/connect-whatsapp`, `#/settings`, and `#/account`. Every route screen is loaded lazily with `React.lazy` inside a shared `Suspense` loading boundary. `src/App.tsx` sets `dir="rtl"` and updates the document title from the active route label. `canAccessRoute` treats `connect-whatsapp` as owner-only (`manageWhatsAppLinking`) and `bot-messages`/`settings` as owner-only (`editSettings`): reception navigation hides those links/groups and direct navigation falls back to the safe `#/today` route, while Today, Bookings, Apartments, Coordinators, and Account remain available read-only safe pages.
 
 ### State and data flow
 
@@ -51,7 +51,7 @@ Routes are hash paths defined in `src/app/routes.ts`: `#/today`, `#/bookings`, `
 - `ApiClient` adds the bearer token to requests, parses JSON, maps HTTP errors to typed `ApiError` codes, and triggers logout handling on authenticated `401` responses.
 - `AuthProvider` exposes auth state and builds role-scoped repositories from the role returned by the engine.
 - `owner` can perform Stay writes (apartments, coordinators, settings, booking status including resend-confirmation, manual bookings, bot messages) and manage QR/pairing linking.
-- `reception` is read-only in the UI. Booking create/confirm/cancel/resend, apartment/coordinator/settings/bot writes, and QR/pairing actions are blocked client-side without a network request. The engine also enforces these 403 responses, blanks entry secrets and payment proof links for reception, and sanitizes QR/pairing payloads; the dashboard independently strips entry fields and QR/pairing payloads in the reception API repositories. Reception cannot access entry secrets, proof links, or QR/pairing content.
+- `reception` is read-only on the safe pages (Today, Bookings, Apartments, Coordinators, Account). The owner-only Connect WhatsApp, Bot messages, and Settings routes and navigation entries are hidden, and direct navigation falls back to Today. Booking create/confirm/cancel/resend, apartment/coordinator/settings/bot writes, and QR/pairing actions are blocked client-side without a network request. The engine also enforces these 403 responses, blanks entry secrets and payment proof links for reception, and sanitizes QR/pairing payloads; the dashboard independently strips entry fields and QR/pairing payloads in the reception API repositories. Reception cannot access entry secrets, proof links, or QR/pairing content.
 - `platform_admin` sessions receive a dedicated notice and cannot enter the Stay dashboard.
 - Write capability flags are exposed through `capabilities` so pages can render read-only states consistently.
 
@@ -64,9 +64,9 @@ The dashboard contract lives in `src/data/api/types.ts` and is mapped to domain 
 | Area | Method and path | Notes |
 | --- | --- | --- |
 | Auth | `POST /api/login`, `POST /api/logout` | Login returns token, role, and Stay id; logout revokes session. |
-| Stay settings | `GET /api/stay`, `PUT /api/stay` | Owner writes. Contract includes `ownerAlertNumber`, `alertPhoneConfigured`, `bankName`, `accountName`, `iban`, and legacy `paymentInstructions`; read-only WhatsApp/business fields are never sent in update bodies. |
+| Stay settings | `GET /api/stay`, `PUT /api/stay` | Owner writes. Contract includes effective `ownerAlertNumber`, read-only `ownerPhone` fallback, configured-alert flag `alertPhoneConfigured`, `bankName`, `accountName`, `iban`, and legacy `paymentInstructions`; read-only WhatsApp/business fields are never sent in update bodies. |
 | Apartments | `GET /api/apartments`, `POST /api/apartments`, `PUT /api/apartments/:id`, `DELETE /api/apartments/:id` | Owner writes only; list/create/update use the apartment contract below. |
-| Bookings | `GET /api/bookings`, `POST /api/bookings`, `POST /api/bookings/:id/confirm`, `POST /api/bookings/:id/cancel`, `POST /api/bookings/:id/resend-confirmation` | Owner writes only; manual booking accepts optional explicit `status` (`confirmed` or default awaiting payment). |
+| Bookings | `GET /api/bookings`, `POST /api/bookings`, `POST /api/bookings/:id/confirm`, `POST /api/bookings/:id/cancel`, `POST /api/bookings/:id/resend-confirmation` | Owner writes only; manual booking request omits `status` by default and sends `status: 'confirmed'` only for an explicitly confirmed booking. |
 | Coordinators | `GET /api/coordinators`, `POST /api/coordinators`, `PUT /api/coordinators/:id`, `DELETE /api/coordinators/:id` | Owner writes only. |
 | Bot messages | `GET /api/bot-messages`, `PUT /api/bot-messages/:key`, `DELETE /api/bot-messages/:key` | Per-Stay template overrides; owner writes only. |
 | Subscription | `GET /api/subscription` | Stay subscription status and server-provided amounts only; undecided terms are shown neutrally. |
@@ -84,19 +84,19 @@ The apartment contract includes the existing Stay fields plus optional entry-det
 Write bodies always send all entry-detail fields as trimmed strings and explicit coordinates (`number` or `null`); an empty string clears a field. Incoming DTOs treat missing entry-detail fields/coordinates from older engines as empty/null so existing deployments remain compatible. Server validation limits are: unit number 30 characters, building/floor 120, entry method 500, access code 100, parking instructions 500, Wi-Fi network name 100, Wi-Fi password 100, additional instructions 1000. Values are trimmed only at the edges; internal Arabic and Latin text is preserved. Invalid values return field-specific error codes that do not echo the submitted value. Invalid coordinates return `invalid_coordinates`.
 
 ### Stay settings DTO
-- Editable: `name`, `city`, `description`, `location`, `mapsUrl`, `supportPhone`, `ownerAlertNumber`, `checkInTime`, `checkOutTime`, `paymentInstructions`, `bankName`, `accountName`, `iban`, `staffHandoffEnabled`.
-- Read-only operational: `whatsappStatus`, `whatsappNumber`, `ownerPhone` fallback.
-- `alertPhoneConfigured` distinguishes an explicitly configured alert number from the engine owner-phone fallback. The dashboard warns when the effective alert number matches the known linked business number.
+- Editable draft fields: `name`, `city`, `description`, `location`, `mapsUrl`, `supportPhone`, `alertPhone` (configured alert number, empty when unset), `checkInTime`, `checkOutTime`, `paymentInstructions`, `bankName`, `accountName`, `iban`, `staffHandoffEnabled`.
+- Read-only operational: `ownerPhone` fallback, `ownerAlertNumber` effective recipient (`configured alert phone || ownerPhone`), `whatsappStatus`, and `whatsappNumber`.
+- `alertPhoneConfigured` from the frozen contract is authoritative for whether a configured alert phone exists. The editable draft binds only to the configured value and stays empty when unset; saving submits that draft and never copies the fallback `ownerPhone` into the configured alert number. The dashboard warns when the effective alert number matches the known linked business number.
 - IBAN is optional, normalized by removing spaces/hyphens and uppercasing, and validated as 2 letters + 2 digits + 11-30 alphanumerics (max 34). Bank/account names are trimmed and capped at 120 characters. Missing structured transfer fields are shown to the owner. Free-text `paymentInstructions` remains supported and can be used alone or alongside structured fields.
 
 ### Booking DTO
-- Statuses map exactly: `awaiting_payment` -> `awaiting-payment`, `confirmed`, `cancelled`, and `expired` separately (never collapsed into cancelled).
+- Statuses map exactly using engine spelling: `awaiting-payment`, `confirmed`, `cancelled`, and `expired` separately (never collapsed into cancelled).
 - Payment state: `paymentStatus` (`unpaid`, `claimed`, `paid`), `holdExpiresAt` for temporary holds, and `confirmationDelivery` (`sent`, `pending`, `failed`, `not_sent`, or null when not applicable).
 - Owner-only `resend-confirmation` returns the booking with current `confirmationDelivery`; the dashboard displays delivery state and exposes resend only to owners.
-- Manual booking creation sends explicit `status: 'confirmed'` only when the owner selects it; the default remains awaiting payment. No manual proof upload was added.
+- Manual booking creation omits `status` for the default awaiting-payment flow and sends explicit `status: 'confirmed'` only when the owner selects it. No manual proof upload was added.
 
 ### Bot template catalog
-Dashboard `src/data/botMessages.ts` matches the engine Stay bot keys, default templates, variable catalogs, and required variables. `payment_reminder` requires booking id, amount (`المبلغ_المطلوب`), deadline (`مهلة_الدفع`), and transfer details (`بيانات_التحويل`) and its default template contains them. Preview context supplies live stay/apartment/booking/transfer/hold values plus safe sample fallbacks for every allowed variable. Local snapshot reconciliation refreshes stale defaults, preserves owner-customized templates when all variables remain allowed and required variables are present, and resets overrides that violate required/allowed variables.
+Dashboard `src/data/botMessages.ts` matches the engine Stay bot keys, default templates, variable catalogs, and required variables. `booking_received` requires booking id (`رقم_الحجز`), amount (`المبلغ_المطلوب`), and payment deadline (`مهلة_الدفع`); `payment_reminder` requires booking id, amount, deadline, and transfer details (`بيانات_التحويل`), and their default templates contain them. Preview context supplies live stay/apartment/booking/transfer/hold values plus safe sample fallbacks for every allowed variable. Local snapshot reconciliation refreshes stale defaults, preserves owner-customized templates when all variables remain allowed and required variables are present, and resets overrides that violate required/allowed variables.
 
 ### Error mapping
 
@@ -121,12 +121,12 @@ Entry-detail fields exist so an owner can maintain the information a confirmed g
 - `pending`: shows the QR region when a QR payload exists, or the phone-pairing panel when a pairing code exists. During a QR regeneration gap (`qrStatus` `waiting`/`preparing` with no QR yet), it shows waiting/preparing text with automatic polling retry rather than an engine-error banner. Pairing codes are credential-like, normalized to 8 alphanumeric characters, displayed grouped as `XXXX-XXXX`, copyable, and replaceable with a new code.
 - `unknown`: preserved as unknown and never shown as disconnected; the page shows an honest unknown-state notice and keeps auto-refreshing.
 - `disconnected` or unavailable: shows honest disconnected/unavailable messaging and owner relinking controls. Unsupported engine responses (404/405/501) become a typed unavailable error instead of fake data; network/status failures show an explicit error with retry.
-- Reception sees connection status only: QR/pairing regions, tabs, codes, payloads, and linking instructions are hidden, and repository reads strip payloads.
+- Reception cannot open this owner-only route (navigation is hidden and direct navigation falls back to Today). The page also defensively hides QR/pairing regions, tabs, codes, payloads, and linking instructions, and repository reads strip payloads.
 - Polling runs every 4 seconds while not connected/unknown/preparing, refreshes on focus/visibility, and stops once connected. No state is invented locally.
 
 ## Local demo mode
 
-When the local-data flag is explicitly enabled, `createLocalRepositories` seeds the demo Stay into `localStorage` under a versioned snapshot key. The snapshot includes Stay settings, apartments (including coordinates and entry details), coordinators, bookings (payment/delivery/hold state), subscription (neutral undecided pricing), bot-message overrides, and WhatsApp connection/QR state. Snapshot normalization fills fields missing from older saved snapshots with safe empty/default/null values, validates coordinate pairs, and reconciles bot templates as described above. Local mode is for demos and tests only; production must use the engine API.
+When the local-data flag is explicitly enabled, `createLocalRepositories` seeds the demo Stay into `localStorage` under a versioned snapshot key. The snapshot includes Stay settings (including configured alert draft and owner-phone fallback), apartments (including coordinates and entry details), coordinators, bookings (payment/delivery/hold state), subscription (neutral undecided pricing), bot-message overrides, and WhatsApp connection/QR state. Snapshot normalization fills fields missing from older saved snapshots with safe empty/default/null values, keeps the alert draft empty whenever no configured alert exists, derives the effective alert recipient from configured-or-fallback, validates coordinate pairs, and reconciles bot templates as described above. Local mode is for demos and tests only; production must use the engine API.
 
 ## Shared design system
 

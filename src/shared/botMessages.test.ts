@@ -136,6 +136,15 @@ describe('shared bot message helpers', () => {
       expect(preview).not.toMatch(/[٠-٩]/);
       expect(preview).not.toMatch(clinicTerms);
     }
+    const bookingReceived = BOT_MESSAGE_DEFINITIONS.find(
+      (item) => item.key === 'booking_received',
+    )!;
+    expect(bookingReceived.requiredVariables).toEqual(
+      expect.arrayContaining(['رقم_الحجز', 'المبلغ_المطلوب', 'مهلة_الدفع']),
+    );
+    for (const required of bookingReceived.requiredVariables) {
+      expect(bookingReceived.defaultTemplate).toContain(`{{${required}}}`);
+    }
     const payment = BOT_MESSAGE_DEFINITIONS.find((item) => item.key === 'payment_reminder')!;
     expect(payment.requiredVariables).toEqual(
       expect.arrayContaining(['المبلغ_المطلوب', 'مهلة_الدفع', 'بيانات_التحويل']),

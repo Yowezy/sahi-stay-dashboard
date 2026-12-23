@@ -51,7 +51,9 @@ describe('API mappers', () => {
     expect(mapApiStay(API_STAY)).toMatchObject({
       stayId: 'stay-1',
       stayName: 'صاحي للشقق',
+      ownerPhone: '+966 55 123 4567',
       ownerAlertNumber: '+966 55 123 4567',
+      alertPhone: '+966 55 123 4567',
       alertPhoneConfigured: true,
       supportPhone: '0551234567',
       bankName: 'بنك تجريبي',
@@ -67,7 +69,11 @@ describe('API mappers', () => {
         ownerPhone: '+966 55 000 0000',
         alertPhoneConfigured: false,
       }),
-    ).toMatchObject({ ownerAlertNumber: '+966 55 000 0000', alertPhoneConfigured: false });
+    ).toMatchObject({
+      ownerAlertNumber: '+966 55 000 0000',
+      alertPhone: '',
+      alertPhoneConfigured: false,
+    });
     expect(
       mapApiStay({ ...API_STAY, staffHandoffEnabled: undefined }),
     ).toMatchObject({ staffHandoffEnabled: false });
@@ -232,7 +238,7 @@ describe('API mappers', () => {
       location: ' موقع ',
       mapsUrl: ' https://maps.google.com/?q=x ',
       supportPhone: ' 0551234567 ',
-      ownerAlertNumber: ' 0500000001 ',
+      alertPhone: ' 0500000001 ',
       checkInTime: '15:00',
       checkOutTime: '12:00',
       paymentInstructions: ' تعليمات ',
@@ -427,6 +433,10 @@ describe('API repositories', () => {
       status: 'awaiting-payment',
     });
     expect(createdBooking.reference).toBe('SS-NEW123');
+    const bookingPost = mock.requests.find(
+      (request) => request.method === 'POST' && request.path === '/api/bookings',
+    );
+    expect(bookingPost?.body).not.toHaveProperty('status');
     expect((await repositories.bookings.confirm('booking-seed-1')).status).toBe('confirmed');
     expect((await repositories.bookings.get('booking-seed-1'))?.status).toBe('confirmed');
     expect((await repositories.bookings.cancel('booking-seed-1')).status).toBe('cancelled');
@@ -451,7 +461,7 @@ describe('API repositories', () => {
       location: 'حي النخيل',
       mapsUrl: 'https://maps.google.com/?q=stay',
       supportPhone: '0551234567',
-      ownerAlertNumber: '0500000001',
+      alertPhone: '0500000001',
       checkInTime: '15:00',
       checkOutTime: '12:00',
       paymentInstructions: 'حوّل المبلغ.',
@@ -461,6 +471,7 @@ describe('API repositories', () => {
       staffHandoffEnabled: true,
     });
     expect(updatedStay.stayName).toBe('صاحي للشقق الجديد');
+    expect(updatedStay.alertPhone).toBe('0500000001');
     expect(updatedStay.ownerAlertNumber).toBe('0500000001');
     expect(updatedStay.bankName).toBe('بنك تجريبي');
     expect(updatedStay.iban).toBe('SA0000000000000000000000');

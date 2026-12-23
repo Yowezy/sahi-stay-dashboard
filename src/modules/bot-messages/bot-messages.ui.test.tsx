@@ -55,9 +55,21 @@ describe('Bot messages page', () => {
         ?.isModified,
     ).toBe(false);
 
+    // booking_received also requires the amount and payment deadline variables.
+    fireEvent.change(textarea, { target: { value: 'حجز {{رقم_الحجز}} فقط' } });
+    expect(screen.getAllByText(/متغير \{\{المبلغ_المطلوب\}\} إلزامي/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/متغير \{\{مهلة_الدفع\}\} إلزامي/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+    await waitFor(async () => {
+      expect(
+        (await repositories.botMessages.list()).find((item) => item.key === 'booking_received')
+          ?.isModified,
+      ).toBe(false);
+    });
+
     // A complete template saves and updates the live preview.
     const updatedTemplate =
-      'تم استلام حجزك في {{اسم_الشقة}} رقم {{رقم_الحجز}} من {{تاريخ_الوصول}} إلى {{تاريخ_المغادرة}} ({{عدد_الليالي}}) بإجمالي {{المبلغ_الإجمالي}} ر.س.';
+      'تم استلام حجزك في {{اسم_الشقة}} رقم {{رقم_الحجز}} من {{تاريخ_الوصول}} إلى {{تاريخ_المغادرة}} ({{عدد_الليالي}}) بإجمالي {{المبلغ_الإجمالي}} ر.س. المبلغ المطلوب {{المبلغ_المطلوب}} خلال {{مهلة_الدفع}}.';
     fireEvent.change(textarea, { target: { value: updatedTemplate } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     await waitFor(async () => {

@@ -98,7 +98,7 @@ function DashboardApp({
   initialPath?: string;
 }) {
   const { path } = useHashRoute('/today', initialPath);
-  const route = findRoute(path);
+  const route = findRoute(path, repositories.capabilities);
 
   useEffect(() => {
     document.title = `${route.label} · صاحي للشقق`;

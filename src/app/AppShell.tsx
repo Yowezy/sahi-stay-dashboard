@@ -9,7 +9,7 @@ import { todayRiyadh } from '../data/time';
 import { useAuthOptional } from './AuthProvider';
 import { useData } from './DataProvider';
 import type { RouteDefinition, RouteId } from './routes';
-import { ROUTES } from './routes';
+import { canAccessRoute, ROUTES } from './routes';
 import { useRepoQuery } from './useRepoQuery';
 import { cn } from '@/lib/utils';
 
@@ -58,6 +58,10 @@ export function AppShell({ route, children }: AppShellProps) {
 
   const stayName = data?.settings.stayName ?? 'جاري التحميل…';
   const subscription = data?.subscription ?? null;
+  const navGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    ids: group.ids.filter((id) => canAccessRoute(id, repositories.capabilities)),
+  })).filter((group) => group.ids.length > 0);
 
   function skipToContent() {
     const main = document.getElementById('main-content');
@@ -162,7 +166,7 @@ export function AppShell({ route, children }: AppShellProps) {
         </Card>
 
         <nav className="sidebar-nav flex flex-col" aria-label="أقسام اللوحة">
-          {NAV_GROUPS.map((group) => (
+          {navGroups.map((group) => (
             <div className="nav-group mb-3 flex flex-col gap-1" key={group.title}>
               <span className="nav-group-title px-3 pb-1 text-[11px] font-semibold text-muted-foreground">
                 {group.title}

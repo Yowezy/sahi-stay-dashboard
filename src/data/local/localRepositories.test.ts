@@ -364,7 +364,7 @@ describe('local repositories', () => {
       location: 'حي الملقا',
       mapsUrl: 'https://maps.app.goo.gl/new-location',
       supportPhone: '0550000000',
-      ownerAlertNumber: '0500000009',
+      alertPhone: '0500000009',
       checkInTime: '16:00',
       checkOutTime: '11:00',
       paymentInstructions: 'حوّل المبلغ ثم أرسل الإيصال.',
@@ -377,6 +377,7 @@ describe('local repositories', () => {
     expect(updated.checkInTime).toBe('16:00');
     expect(updated.checkOutTime).toBe('11:00');
     expect(updated.staffHandoffEnabled).toBe(true);
+    expect(updated.alertPhone).toBe('0500000009');
     expect(updated.ownerAlertNumber).toBe('0500000009');
     expect(updated.alertPhoneConfigured).toBe(true);
     expect(updated.iban).toBe('SA0000000000000000000000');
@@ -391,7 +392,7 @@ describe('local repositories', () => {
         location: 'حي الملقا',
         mapsUrl: '',
         supportPhone: '',
-        ownerAlertNumber: '',
+        alertPhone: '',
         checkInTime: '16:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
@@ -409,7 +410,7 @@ describe('local repositories', () => {
         location: 'حي الملقا',
         mapsUrl: 'https://example.com/maps',
         supportPhone: '',
-        ownerAlertNumber: '',
+        alertPhone: '',
         checkInTime: '16:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
@@ -427,7 +428,7 @@ describe('local repositories', () => {
         location: 'حي الملقا',
         mapsUrl: 'https://maps.google.com/?q=stay',
         supportPhone: '',
-        ownerAlertNumber: '',
+        alertPhone: '',
         checkInTime: '25:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
@@ -445,7 +446,7 @@ describe('local repositories', () => {
         location: 'حي الملقا',
         mapsUrl: 'https://maps.google.com/?q=stay',
         supportPhone: 'abc',
-        ownerAlertNumber: '',
+        alertPhone: '',
         checkInTime: '16:00',
         checkOutTime: '11:00',
         paymentInstructions: 'حوّل المبلغ.',
@@ -517,6 +518,9 @@ describe('local repositories', () => {
       repositories.botMessages.update('booking_received', 'نص بدون متغير الحجز'),
     ).rejects.toMatchObject({ code: 'required_variable_missing' });
     await expect(
+      repositories.botMessages.update('booking_received', 'حجز {{رقم_الحجز}} فقط'),
+    ).rejects.toMatchObject({ code: 'required_variable_missing' });
+    await expect(
       repositories.botMessages.update('payment_reminder', 'حجز {{رقم_الحجز}} بدون بيانات تحويل'),
     ).rejects.toMatchObject({ code: 'required_variable_missing' });
     await expect(
@@ -575,7 +579,7 @@ describe('local repositories', () => {
       location: 'حي الاختبار',
       mapsUrl: 'https://maps.google.com/?q=stay',
       supportPhone: '',
-      ownerAlertNumber: ' 0500000009 ',
+      alertPhone: ' 0500000009 ',
       checkInTime: '15:00',
       checkOutTime: '12:00',
       paymentInstructions: '',
@@ -586,6 +590,7 @@ describe('local repositories', () => {
     });
     expect(updated).toMatchObject({
       ownerAlertNumber: '0500000009',
+      alertPhone: '0500000009',
       alertPhoneConfigured: true,
       bankName: 'بنك تجريبي',
       accountName: 'صاحي للشقق',
@@ -594,6 +599,7 @@ describe('local repositories', () => {
     const reloaded = createLocalRepositories({ storage, today: TODAY, now: () => NOW });
     expect(await reloaded.settings.get()).toMatchObject({
       ownerAlertNumber: '0500000009',
+      alertPhone: '0500000009',
       alertPhoneConfigured: true,
       bankName: 'بنك تجريبي',
       accountName: 'صاحي للشقق',
@@ -602,9 +608,15 @@ describe('local repositories', () => {
     await expect(
       repositories.settings.update({
         ...updated,
-        ownerAlertNumber: '12',
+        alertPhone: '12',
       }),
     ).rejects.toMatchObject({ code: 'invalid_phone' });
+    const cleared = await repositories.settings.update({ ...updated, alertPhone: '' });
+    expect(cleared).toMatchObject({
+      alertPhone: '',
+      alertPhoneConfigured: false,
+      ownerAlertNumber: updated.ownerPhone,
+    });
     await expect(
       repositories.settings.update({ ...updated, iban: 'NOT-AN-IBAN' }),
     ).rejects.toMatchObject({ code: 'invalid_iban' });

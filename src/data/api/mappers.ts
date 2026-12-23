@@ -216,9 +216,7 @@ export function toApiCreateBookingBody(input: CreateBookingInput): ApiCreateBook
     checkOut: input.checkOut,
     coordinatorId: input.coordinatorId ?? null,
     notes: input.notes?.trim() ?? '',
-    ...(input.status === 'confirmed' || input.status === 'awaiting-payment'
-      ? { status: input.status }
-      : {}),
+    ...(input.status === 'confirmed' ? { status: 'confirmed' as const } : {}),
   };
 }
 
@@ -248,6 +246,15 @@ function mapQrStatus(value: unknown, status: WhatsAppConnectionStatus): WhatsApp
 }
 
 export function mapApiStay(dto: ApiStay): StaySettings {
+  const ownerPhone = normalizeText(dto.ownerPhone);
+  const rawAlertPhone = normalizeText(dto.ownerAlertNumber);
+  // The frozen alertPhoneConfigured flag is authoritative. Only the configured
+  // alertPhone belongs in the editable draft; ownerAlertNumber remains the
+  // effective recipient (configured value or read-only ownerPhone fallback).
+  const alertPhoneConfigured =
+    typeof dto.alertPhoneConfigured === 'boolean'
+      ? dto.alertPhoneConfigured
+      : Boolean(rawAlertPhone.trim() && rawAlertPhone.trim() !== ownerPhone.trim());
   return {
     stayId: dto.id,
     stayName: dto.name,
@@ -255,14 +262,10 @@ export function mapApiStay(dto: ApiStay): StaySettings {
     description: normalizeText(dto.description),
     location: normalizeText(dto.location),
     mapsUrl: normalizeText(dto.mapsUrl),
-    ownerAlertNumber: normalizeText(dto.ownerAlertNumber) || normalizeText(dto.ownerPhone),
-    alertPhoneConfigured:
-      typeof dto.alertPhoneConfigured === 'boolean'
-        ? dto.alertPhoneConfigured
-        : Boolean(
-            normalizeText(dto.ownerAlertNumber).trim() &&
-              normalizeText(dto.ownerAlertNumber).trim() !== normalizeText(dto.ownerPhone).trim(),
-          ),
+    ownerPhone,
+    ownerAlertNumber: rawAlertPhone || ownerPhone,
+    alertPhone: alertPhoneConfigured ? rawAlertPhone : '',
+    alertPhoneConfigured,
     supportPhone: normalizeText(dto.supportPhone),
     checkInTime: normalizeText(dto.checkInTime) || '15:00',
     checkOutTime: normalizeText(dto.checkOutTime) || '12:00',
@@ -284,7 +287,7 @@ export function toApiStayBody(input: StaySettingsUpdate): ApiStayUpdateBody {
     location: input.location.trim(),
     mapsUrl: input.mapsUrl.trim(),
     supportPhone: input.supportPhone.trim(),
-    ownerAlertNumber: input.ownerAlertNumber.trim(),
+    ownerAlertNumber: input.alertPhone.trim(),
     checkInTime: input.checkInTime,
     checkOutTime: input.checkOutTime,
     paymentInstructions: input.paymentInstructions.trim(),

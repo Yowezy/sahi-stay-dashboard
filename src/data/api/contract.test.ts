@@ -7,6 +7,7 @@ import {
   mapApiSubscription,
   mapApiWhatsAppConnection,
   toApiApartmentBody,
+  toApiStayBody,
 } from './mappers';
 import type {
   ApiApartment,
@@ -50,7 +51,7 @@ const bookingDto: ApiBooking = {
   checkOut: '2026-12-22',
   nights: 2,
   totalSar: 600,
-  status: 'awaiting_payment',
+  status: 'awaiting-payment',
   paymentStatus: 'unpaid',
   holdExpiresAt: '2026-12-19T12:00:00.000Z',
   confirmationDelivery: null,
@@ -100,24 +101,60 @@ const whatsappDto: ApiWhatsAppConnection = {
 
 describe('frozen engine/dashboard contract fields', () => {
   it('maps stay alert, payment, and structured transfer fields', () => {
-    expect(mapApiStay(stayDto)).toMatchObject({
+    const configured = mapApiStay(stayDto);
+    expect(configured).toMatchObject({
+      ownerPhone: '+966 50 000 0000',
       ownerAlertNumber: '0500000001',
+      alertPhone: '0500000001',
       alertPhoneConfigured: true,
       bankName: 'بنك تجريبي',
       accountName: 'صاحي للشقق',
       iban: 'SA0000000000000000000000',
     });
+    expect(toApiStayBody(configured).ownerAlertNumber).toBe('0500000001');
+
+    const fallback = mapApiStay({
+      ...stayDto,
+      ownerAlertNumber: '',
+      ownerPhone: '+966 50 000 0000',
+      alertPhoneConfigured: false,
+    });
+    expect(fallback).toMatchObject({
+      ownerPhone: '+966 50 000 0000',
+      ownerAlertNumber: '+966 50 000 0000',
+      alertPhone: '',
+      alertPhoneConfigured: false,
+    });
+    expect(toApiStayBody(fallback).ownerAlertNumber).toBe('');
+
+    // The frozen alertPhoneConfigured flag is authoritative over inferred comparisons.
     expect(
       mapApiStay({
         ...stayDto,
-        ownerAlertNumber: '',
-        ownerPhone: '+966 50 000 0000',
         alertPhoneConfigured: false,
+        ownerAlertNumber: '0500000001',
+        ownerPhone: '+966 50 000 0000',
       }),
     ).toMatchObject({
-      ownerAlertNumber: '+966 50 000 0000',
+      ownerAlertNumber: '0500000001',
+      alertPhone: '',
       alertPhoneConfigured: false,
     });
+    // A configured draft never falls back to ownerPhone when the configured value is empty.
+    const configuredEmpty = mapApiStay({
+      ...stayDto,
+      alertPhoneConfigured: true,
+      ownerAlertNumber: '',
+      ownerPhone: '+966 50 000 0000',
+    });
+    expect(configuredEmpty).toMatchObject({
+      ownerAlertNumber: '+966 50 000 0000',
+      alertPhone: '',
+      alertPhoneConfigured: true,
+    });
+    expect(toApiStayBody(configuredEmpty).ownerAlertNumber).toBe('');
+
+    // Older engines without the flag still distinguish configured vs fallback.
     expect(
       mapApiStay({
         ...stayDto,
@@ -125,7 +162,10 @@ describe('frozen engine/dashboard contract fields', () => {
         ownerAlertNumber: '0500000001',
         ownerPhone: '+966 50 000 0000',
       }),
-    ).toMatchObject({ alertPhoneConfigured: true });
+    ).toMatchObject({
+      alertPhone: '0500000001',
+      alertPhoneConfigured: true,
+    });
     expect(
       mapApiStay({
         ...stayDto,
@@ -133,7 +173,7 @@ describe('frozen engine/dashboard contract fields', () => {
         ownerAlertNumber: '+966 50 000 0000',
         ownerPhone: '+966 50 000 0000',
       }),
-    ).toMatchObject({ alertPhoneConfigured: false });
+    ).toMatchObject({ alertPhone: '', alertPhoneConfigured: false });
   });
 
   it('maps booking status, paymentState, hold expiry, and confirmation delivery', () => {
@@ -249,7 +289,7 @@ describe('frozen engine/dashboard contract fields', () => {
     ).toMatchObject({ status: 'unknown', qrStatus: 'unknown' });
   });
 
-  it('sends explicit manual confirmed status while keeping awaiting-payment default optional', () => {
+  it('sends explicit manual confirmed status and omits status for the awaiting-payment default', () => {
     const base = {
       guestName: ' ضيف اختبار ',
       guestPhone: ' 0500000003 ',
@@ -262,9 +302,9 @@ describe('frozen engine/dashboard contract fields', () => {
       status: 'confirmed',
       guestName: 'ضيف اختبار',
     });
-    expect(toApiCreateBookingBody({ ...base, status: 'awaiting-payment' })).toMatchObject({
-      status: 'awaiting-payment',
-    });
+    expect(toApiCreateBookingBody({ ...base, status: 'awaiting-payment' })).not.toHaveProperty(
+      'status',
+    );
     expect(toApiCreateBookingBody(base)).not.toHaveProperty('status');
   });
 

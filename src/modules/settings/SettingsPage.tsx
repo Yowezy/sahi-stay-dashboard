@@ -42,7 +42,7 @@ const FIELD_IDS: Record<keyof SettingsFormDraft, string> = {
   mapsUrl: 'settings-maps-url',
   description: 'settings-description',
   supportPhone: 'settings-support-phone',
-  ownerAlertNumber: 'settings-owner-alert-number',
+  alertPhone: 'settings-owner-alert-number',
   checkInTime: 'settings-check-in-time',
   checkOutTime: 'settings-check-out-time',
   paymentInstructions: 'settings-payment-instructions',
@@ -83,7 +83,12 @@ export function SettingsPage() {
     [draft],
   );
   const alertMatchesBusiness = Boolean(
-    draft && settings && samePhoneNumber(draft.ownerAlertNumber, settings.whatsappNumber),
+    draft &&
+      settings &&
+      samePhoneNumber(
+        draft.alertPhone.trim() || settings.ownerPhone || settings.ownerAlertNumber,
+        settings.whatsappNumber,
+      ),
   );
   const dirty = Boolean(draft && baseline && JSON.stringify(draft) !== JSON.stringify(baseline));
   const fieldsDisabled = !canEdit || saving;
@@ -149,7 +154,7 @@ export function SettingsPage() {
         if (draft.supportPhone.trim() && !isValidPhoneNumber(draft.supportPhone)) {
           setErrors({ supportPhone: message });
         } else {
-          setErrors({ ownerAlertNumber: message });
+          setErrors({ alertPhone: message });
         }
       } else if (isApiError(caught) && caught.code === 'invalid_bank_name') {
         setErrors({ bankName: message });
@@ -471,7 +476,7 @@ export function SettingsPage() {
                   <FormField
                     id="settings-owner-alert-number"
                     label="رقم جوال تنبيهات المالك"
-                    error={errors.ownerAlertNumber}
+                    error={errors.alertPhone}
                     hint={
                       settings.alertPhoneConfigured
                         ? 'رقم مخصص لتنبيهات المالك. اتركه فارغاً للرجوع إلى الرقم الاحتياطي.'
@@ -483,16 +488,16 @@ export function SettingsPage() {
                       type="tel"
                       className="ltr"
                       dir="ltr"
-                      value={draft.ownerAlertNumber}
+                      value={draft.alertPhone}
                       maxLength={20}
                       disabled={fieldsDisabled}
                       inputMode="tel"
                       autoComplete="off"
                       placeholder="05xxxxxxxx"
-                      onChange={(event) => updateField('ownerAlertNumber', event.target.value)}
-                      aria-invalid={errors.ownerAlertNumber ? true : undefined}
+                      onChange={(event) => updateField('alertPhone', event.target.value)}
+                      aria-invalid={errors.alertPhone ? true : undefined}
                       aria-describedby={
-                        errors.ownerAlertNumber
+                        errors.alertPhone
                           ? 'settings-owner-alert-number-error settings-owner-alert-number-hint'
                           : 'settings-owner-alert-number-hint'
                       }

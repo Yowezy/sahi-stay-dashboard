@@ -16,7 +16,7 @@ function validDraft(): SettingsFormDraft {
     location: 'حي الياسمين، طريق أنس بن مالك',
     mapsUrl: 'https://maps.google.com/?q=sahi-stay',
     supportPhone: '0551234567',
-    ownerAlertNumber: '0500000001',
+    alertPhone: '0500000001',
     checkInTime: '15:00',
     checkOutTime: '12:00',
     paymentInstructions: 'حوّل المبلغ وأرسل صورة الإيصال في واتساب.',
@@ -40,7 +40,7 @@ describe('settings validation', () => {
       location: '',
       mapsUrl: '',
       supportPhone: '',
-      ownerAlertNumber: '',
+      alertPhone: '',
       checkInTime: '',
       checkOutTime: '',
       paymentInstructions: '',
@@ -97,12 +97,12 @@ describe('settings validation', () => {
   it('validates structured transfer fields, owner alert phone, and IBAN normalization', () => {
     const invalid = validateSettingsDraft({
       ...validDraft(),
-      ownerAlertNumber: '12',
+      alertPhone: '12',
       bankName: 'ب'.repeat(121),
       accountName: 'ح'.repeat(121),
       iban: 'NOT-AN-IBAN',
     });
-    expect(invalid.ownerAlertNumber).toContain('تنبيهات المالك');
+    expect(invalid.alertPhone).toContain('تنبيهات المالك');
     expect(invalid.bankName).toContain('اسم البنك طويل');
     expect(invalid.accountName).toContain('اسم الحساب طويل');
     expect(invalid.iban).toContain('الآيبان');
@@ -116,7 +116,7 @@ describe('settings validation', () => {
     };
     expect(validateSettingsDraft(structuredOnly)).toEqual({});
     expect(
-      validateSettingsDraft({ ...validDraft(), ownerAlertNumber: '' }).ownerAlertNumber,
+      validateSettingsDraft({ ...validDraft(), alertPhone: '' }).alertPhone,
     ).toBeUndefined();
     expect(missingTransferFields(structuredOnly)).toEqual([]);
     expect(
@@ -132,7 +132,9 @@ describe('settings validation', () => {
       description: '',
       location: 'حي الاختبار',
       mapsUrl: 'https://maps.google.com/?q=stay',
+      ownerPhone: '+966 50 000 0000',
       ownerAlertNumber: '0500000001',
+      alertPhone: '0500000001',
       alertPhoneConfigured: true,
       supportPhone: '',
       checkInTime: '15:00',
@@ -146,7 +148,7 @@ describe('settings validation', () => {
       staffHandoffEnabled: false,
     });
     expect(draft).toMatchObject({
-      ownerAlertNumber: '0500000001',
+      alertPhone: '0500000001',
       bankName: 'بنك تجريبي',
       accountName: 'صاحي للشقق',
       iban: 'SA0000000000000000000000',

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { createLocalRepositories, type Repositories } from '../data';
@@ -71,40 +71,41 @@ describe('read-only reception permissions', () => {
     expect(screen.queryByRole('button', { name: /^حذف / })).not.toBeInTheDocument();
   });
 
-  it('shows bot messages and settings as read-only', async () => {
-    const first = renderReadOnly('/bot-messages');
-    expect(first.capabilities.editSettings).toBe(false);
-    await screen.findByRole('heading', { name: 'رسائل البوت', level: 1 });
-    expect(
-      await screen.findByText(/تعديل رسائل البوت متاح لصاحب حساب المنشأة/),
-    ).toBeInTheDocument();
-    await screen.findByText(/يا هلا فيك/);
-    expect(screen.queryByRole('button', { name: 'حفظ' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'استعادة الافتراضي' })).not.toBeInTheDocument();
+  it('hides owner-only routes from reception navigation while keeping safe pages visible', async () => {
+    const repositories = renderReadOnly('/today');
+    expect(repositories.capabilities.editSettings).toBe(false);
+    expect(repositories.capabilities.manageWhatsAppLinking).toBe(false);
+    await screen.findByRole('heading', { name: 'اليوم', level: 1 });
+    const nav = screen.getByRole('navigation', { name: 'أقسام اللوحة' });
+    expect(within(nav).getByRole('link', { name: 'اليوم' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'الحجوزات' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'الشقق' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'المنسقون' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'الحساب' })).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'ربط واتساب' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'رسائل البوت' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'الإعدادات' })).not.toBeInTheDocument();
+    expect(screen.queryByText('التواصل والأتمتة')).not.toBeInTheDocument();
   });
 
-  it('disables the settings form and hides WhatsApp simulation controls', async () => {
-    renderReadOnly('/settings');
-    await screen.findByRole('heading', { name: 'الإعدادات', level: 1 });
-    expect(await screen.findByText(READ_ONLY_NOTE)).toBeInTheDocument();
-    const stayName = await screen.findByLabelText(/اسم المنشأة/);
-    expect(stayName).toBeDisabled();
-    const save = screen.getByRole('button', { name: 'حفظ الإعدادات' });
-    expect(save).toBeDisabled();
-    expect(save).toHaveAttribute('title', expect.stringContaining('صاحب حساب المنشأة'));
-  });
+  it.each(['/settings', '/bot-messages', '/connect-whatsapp'])(
+    'falls back to a safe route when reception opens owner-only route %s',
+    async (path) => {
+      renderReadOnly(path);
+      await screen.findByRole('heading', { name: 'اليوم', level: 1 });
+      expect(screen.queryByRole('heading', { name: 'الإعدادات', level: 1 })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'رسائل البوت', level: 1 }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'ربط واتساب', level: 1 }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
-  it('hides WhatsApp demo simulation buttons without manageWhatsApp capability', async () => {
-    renderReadOnly('/connect-whatsapp');
-    await screen.findByRole('heading', { name: 'ربط واتساب', level: 1 });
-    await waitFor(() => expect(screen.getByTestId('whatsapp-status-badge')).toHaveTextContent('متصل'));
-    expect(
-      screen.queryByRole('region', { name: 'أدوات العرض التجريبي' }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'محاكاة الانقطاع' })).not.toBeInTheDocument();
-    expect(screen.getAllByText(/واتساب مرتبط ويعمل/).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('region', { name: 'رمز QR للربط' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'الربط برقم الهاتف' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'تعليمات الربط' })).not.toBeInTheDocument();
+  it('keeps the safe account page readable for reception', async () => {
+    renderReadOnly('/account');
+    await screen.findByRole('heading', { name: 'الحساب', level: 1 });
+    expect(await screen.findByRole('region', { name: 'تفاصيل الاشتراك' })).toBeInTheDocument();
   });
 });

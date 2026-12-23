@@ -87,6 +87,7 @@ describe('Settings page', () => {
         checkInTime: '16:00',
         checkOutTime: '11:00',
         supportPhone: '0551234567',
+        alertPhone: '0500000009',
         ownerAlertNumber: '0500000009',
         alertPhoneConfigured: true,
         bankName: 'بنك تجريبي',
@@ -114,7 +115,9 @@ describe('Settings page', () => {
   it('shows owner alert fallback/business-number warnings and missing transfer details, then saves them', async () => {
     const storage = new MemoryStorage();
     const seed = createSeedData(FIXED_TODAY);
+    seed.settings.ownerPhone = seed.settings.whatsappNumber;
     seed.settings.ownerAlertNumber = seed.settings.whatsappNumber;
+    seed.settings.alertPhone = seed.settings.whatsappNumber;
     seed.settings.alertPhoneConfigured = false;
     seed.settings.bankName = '';
     seed.settings.accountName = '';
@@ -133,6 +136,7 @@ describe('Settings page', () => {
     expect(screen.getByText(/اسم البنك، اسم الحساب، رقم الآيبان/)).toBeInTheDocument();
 
     const ownerAlertNumber = screen.getByLabelText(/رقم جوال تنبيهات المالك/);
+    expect(ownerAlertNumber).toHaveValue('');
     const bankName = screen.getByLabelText(/اسم البنك/);
     const accountName = screen.getByLabelText(/اسم الحساب/);
     const iban = screen.getByLabelText(/رقم الآيبان/);
@@ -145,6 +149,7 @@ describe('Settings page', () => {
     await waitFor(async () => {
       const saved = await repositories.settings.get();
       expect(saved).toMatchObject({
+        alertPhone: '0500000009',
         ownerAlertNumber: '0500000009',
         alertPhoneConfigured: true,
         bankName: 'بنك تجريبي',
@@ -162,9 +167,44 @@ describe('Settings page', () => {
       now: () => new Date('2026-12-19T07:00:00.000Z'),
     });
     expect(await reloaded.settings.get()).toMatchObject({
+      alertPhone: '0500000009',
       ownerAlertNumber: '0500000009',
       alertPhoneConfigured: true,
       iban: 'SA0000000000000000000000',
+    });
+  });
+
+  it('never saves the ownerPhone fallback as a configured alert number', async () => {
+    const storage = new MemoryStorage();
+    const seed = createSeedData(FIXED_TODAY);
+    seed.settings.ownerPhone = seed.settings.whatsappNumber;
+    seed.settings.ownerAlertNumber = seed.settings.whatsappNumber;
+    seed.settings.alertPhone = seed.settings.whatsappNumber;
+    seed.settings.alertPhoneConfigured = false;
+    storage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ schemaVersion: 1, seedDate: FIXED_TODAY, ...seed }),
+    );
+    const { repositories, user } = renderApp('/settings', storage);
+    await screen.findByRole('heading', { name: 'الإعدادات', level: 1 });
+
+    const alertInput = await screen.findByLabelText(/رقم جوال تنبيهات المالك/);
+    expect(alertInput).toHaveValue('');
+    expect(await screen.findByText(/لا يوجد رقم مخصص لتنبيهات المالك/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/اسم المنشأة/), {
+      target: { value: 'صاحي للشقق المحدث' },
+    });
+    await user.click(screen.getByRole('button', { name: 'حفظ الإعدادات' }));
+    await waitFor(async () => {
+      const saved = await repositories.settings.get();
+      expect(saved).toMatchObject({
+        stayName: 'صاحي للشقق المحدث',
+        ownerPhone: seed.settings.whatsappNumber,
+        ownerAlertNumber: seed.settings.whatsappNumber,
+        alertPhone: '',
+        alertPhoneConfigured: false,
+      });
     });
   });
 });

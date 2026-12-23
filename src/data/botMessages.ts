@@ -73,7 +73,7 @@ export const BOT_MESSAGE_DEFINITIONS: BotMessageDefinition[] = [
       'رقم الحجز: {{رقم_الحجز}}\n' +
       'مهلة تثبيت الحجز: {{مهلة_الدفع}} (بتوقيت الرياض)',
     variables: [...BOOKING_VARS, ...PAYMENT_AND_TRANSFER, ...LOCATION],
-    requiredVariables: [BOOKING_ID],
+    requiredVariables: [BOOKING_ID, 'المبلغ_المطلوب', 'مهلة_الدفع'],
   },
   {
     key: 'booking_confirmed',

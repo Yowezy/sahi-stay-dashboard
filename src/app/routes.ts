@@ -1,4 +1,5 @@
 import type { IconName } from '../components/Icon';
+import type { RepositoryCapabilities } from '../data/types';
 
 export type RouteId =
   | 'today'
@@ -77,6 +78,28 @@ export const ROUTES: RouteDefinition[] = [
   },
 ];
 
-export function findRoute(path: string): RouteDefinition {
-  return ROUTES.find((route) => route.path === path) ?? ROUTES[0];
+const OWNER_ONLY_ROUTE_CAPABILITIES: Partial<Record<RouteId, keyof RepositoryCapabilities>> = {
+  'connect-whatsapp': 'manageWhatsAppLinking',
+  'bot-messages': 'editSettings',
+  settings: 'editSettings',
+};
+
+export function canAccessRoute(
+  routeId: RouteId,
+  capabilities: RepositoryCapabilities,
+): boolean {
+  const capability = OWNER_ONLY_ROUTE_CAPABILITIES[routeId];
+  return !capability || capabilities[capability];
+}
+
+export function findRoute(
+  path: string,
+  capabilities?: RepositoryCapabilities,
+): RouteDefinition {
+  return (
+    ROUTES.find(
+      (route) =>
+        route.path === path && (!capabilities || canAccessRoute(route.id, capabilities)),
+    ) ?? ROUTES[0]
+  );
 }

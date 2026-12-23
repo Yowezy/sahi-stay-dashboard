@@ -153,7 +153,7 @@ export const API_BOOKINGS: ApiBooking[] = [
     checkOut: '2026-12-21',
     nights: 2,
     totalSar: 840,
-    status: 'awaiting_payment',
+    status: 'awaiting-payment',
     paymentStatus: 'claimed',
     holdExpiresAt: '2026-12-19T12:00:00.000Z',
     confirmationDelivery: null,

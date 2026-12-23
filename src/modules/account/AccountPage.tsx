@@ -176,7 +176,7 @@ export function AccountPage() {
                   <dt className="text-[10px] text-primary-foreground/60">رسوم التأسيس</dt>
                   <dd className="mt-1.5 text-xs font-semibold leading-6">
                     {subscription.setupFeeWaived === true
-                      ? 'ملغاة ضمن العرض التأسيسي'
+                      ? 'ملغاة'
                       : subscription.setupFeeWaived === false
                         ? 'تُحتسب حسب الاتفاق'
                         : 'غير محددة'}

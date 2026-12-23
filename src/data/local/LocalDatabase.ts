@@ -115,12 +115,19 @@ function normalizeSnapshot(snapshot: DatabaseSnapshot): DatabaseSnapshot {
   });
   const settings = snapshot.settings;
   settings.staffHandoffEnabled = settings.staffHandoffEnabled === true;
-  settings.ownerAlertNumber =
+  const storedOwnerAlertNumber =
     typeof settings.ownerAlertNumber === 'string' ? settings.ownerAlertNumber : '';
+  const storedAlertPhone = typeof settings.alertPhone === 'string' ? settings.alertPhone : '';
+  settings.ownerPhone =
+    typeof settings.ownerPhone === 'string' ? settings.ownerPhone : storedOwnerAlertNumber;
   settings.alertPhoneConfigured =
     typeof settings.alertPhoneConfigured === 'boolean'
       ? settings.alertPhoneConfigured
-      : Boolean(settings.ownerAlertNumber);
+      : Boolean(storedAlertPhone || storedOwnerAlertNumber);
+  settings.alertPhone = settings.alertPhoneConfigured
+    ? storedAlertPhone || storedOwnerAlertNumber
+    : '';
+  settings.ownerAlertNumber = settings.alertPhone || settings.ownerPhone;
   settings.bankName = typeof settings.bankName === 'string' ? settings.bankName : '';
   settings.accountName = typeof settings.accountName === 'string' ? settings.accountName : '';
   settings.iban = typeof settings.iban === 'string' ? settings.iban : '';
