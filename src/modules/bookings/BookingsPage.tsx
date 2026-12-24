@@ -104,7 +104,7 @@ export function BookingsPage() {
           {BOOKING_CHIPS.map((chip) => {
             const label = chip.id === 'awaiting-confirmation' && canWrite && pendingCount > 0 ? `${chip.label} (${formatNumber(pendingCount)})` : chip.label;
             const active = filters.chip === chip.id;
-            return <button key={chip.id} type="button" aria-pressed={active} onClick={() => updateFilters({ ...filters, chip: chip.id })} className={cn('booking-chip min-h-12 shrink-0 border px-3 text-sm font-medium', active ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted')}>{label}</button>;
+            return <button key={chip.id} type="button" aria-pressed={active} onClick={() => updateFilters({ ...filters, chip: chip.id })} className={cn('booking-chip min-h-12 lg:min-h-10 shrink-0 border px-3 text-sm font-medium', active ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted')}>{label}</button>;
           })}
         </div>
         <Card className={cn('filter-card gap-3 py-4', filtersOpen && 'is-open')}>

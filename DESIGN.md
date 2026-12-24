@@ -2,12 +2,12 @@
 
 This document records the scale, typography, color, RTL and code-splitting rules implemented for the SAHI STAY dashboard. The mobile scale (`< lg`) follows the **STC Bank reference values**: body 16, secondary 14, caption minimum 12, page title 24, section titles 20, card titles 17, stat numbers 30, subscription price 32, primary CTA 52, secondary buttons 48, inputs/selects 52, tabs 56/44, chips 44, tags/badges 28, icons 24/20/16, page/card padding 16, section gaps 24, item gaps 12, list rows 64, and card/dialog radius 16 with control radius 12.
 
-Desktop (≥ 1024px / `lg`) keeps the original design tokens and layout. All mobile scale rules live in `src/index.css` inside `@media (max-width: 1023px)` and are scoped to `:where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'])`; mobile-only sidebar rules keep the sidebar design intact and apply the STC scale to its nav items, icons, caption floor, close/logout controls, stay card and badges.
+Desktop (≥ 1024px / `lg`) uses the approved standard operational scale below; layout and identity are preserved. All mobile scale rules live in `src/index.css` inside `@media (max-width: 1023px)` and are scoped to `:where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'])`; mobile-only sidebar rules keep the sidebar design intact and apply the STC scale to its nav items, icons, caption floor, close/logout controls, stay card and badges.
 
 ## Breakpoints and scope
 
 - Mobile scale: `< lg` → `@media (max-width: 1023px)` only. No desktop value is changed.
-- Desktop: `≥ 1024px` → existing tokens/utilities keep their desktop values.
+- Desktop: `≥ 1024px` → standard scale: default button/input/select 36px with 14px text, badge 24px/12px, card/dialog/sheet base 14px with 17px titles, table 14px with roomier cells, tabs/filter controls 40px/14px, alert 14px with 16px inline / 12px block padding.
 - Mobile scope selectors: `#main-content`, `.mobile-topbar`, `.auth-screen`, `[data-slot='dialog-content']`, plus separate mobile-only rules under the same media query for `.sidebar` (nav sizing, caption floor, controls, card and badge scale within the sidebar design).
 - Sidebar mobile nav: `.nav-link` `48px` min-height with `15px` text, `.nav-icon` `24px` glyph in a `32px` box; close button `44px × 44px` with `24px` icon; logout `48px` / `16px`; stay card radius `16px` with `16px` padding; sidebar badges `28px`/`13px` semibold; the stay name stays fully visible and wraps.
 
@@ -173,4 +173,4 @@ shadcn/ui (radix-mira, olive, RTL) is the component base; Sahi tokens, Arabic RT
 - Booking status filters are buttons with `aria-pressed`, not Tabs without panels. Desktop bookings remain a semantic table with caption and column scope; mobile remains compact rows.
 - Forms use the shadcn Field composition through `FormField`: label, control, description, and error are programmatically associated; required and invalid states are exposed.
 - Static alerts are not assertive live regions. `role="alert"` is reserved for dynamic errors. Reduced-motion preferences disable non-essential animation.
-- Desktop density is unchanged in the live narrow improvement. A separate 36px-control / 14px-text desktop preview requires owner approval before adoption.
+- Standard desktop scale was approved by the owner on 2026-12-24 after preview: 36px default controls, 14px UI text, 24px badges, 17px card/dialog titles, 14px tables, 40px tabs/filters. Mobile scale below `lg` is unchanged.
