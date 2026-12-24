@@ -29,15 +29,15 @@ function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (b: Booking
         <span className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex flex-wrap items-center gap-2"><strong className="text-sm font-semibold">{booking.guestName}</strong>
             <StatusBadge status={booking.status} label={p.primaryLabel} tone={p.tone} /></span>
-          <span className="text-[11px] text-muted-foreground" dir="ltr">{booking.reference}</span>
+          <span className="text-xs text-muted-foreground" dir="ltr">{booking.reference}</span>
         </span>
-        <span className="today-row-meta text-[11px] leading-5 text-muted-foreground">
+        <span className="today-row-meta text-xs leading-5 text-muted-foreground">
           <span className="block truncate">{booking.apartmentName}</span>
           <span className="block"><bdi>{formatDateRangeAr(booking.checkIn, booking.checkOut)}</bdi> · {formatNights(booking.nights)} · <strong className="font-semibold text-foreground">{formatSar(booking.totalSar)}</strong></span>
           {booking.coordinatorName ? <span className="block truncate">المنسق: {booking.coordinatorName}</span> : null}
         </span>
         {p.secondaryLabel || (p.showHoldExpiry && booking.holdExpiresAt) ? (
-          <span className="text-[11px] leading-5 text-muted-foreground">
+          <span className="text-xs leading-5 text-muted-foreground">
             {p.secondaryLabel ?? ''}{p.secondaryLabel && p.showHoldExpiry && booking.holdExpiresAt ? ' · ' : ''}
             {p.showHoldExpiry && booking.holdExpiresAt ? `ينتهي التثبيت: ${formatDateTimeAr(booking.holdExpiresAt)}` : ''}
           </span>) : null}
@@ -167,15 +167,13 @@ export function TodayPage() {
           {stats.map((stat) => (
             <a key={stat.label} href={stat.href} className="block" aria-label={`${stat.label}: ${formatNumber(stat.value)}`}>
               <Card className="stat-card py-4 transition-colors hover:bg-muted/40"><CardContent className="flex items-center justify-between gap-3">
-                <div className="min-w-0"><span className="card-subtitle block text-[11px] text-muted-foreground">{stat.label}</span>
+                <div className="min-w-0"><span className="card-subtitle block text-xs text-muted-foreground">{stat.label}</span>
                   <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">{formatNumber(stat.value)}</strong></div>
                 <span className="grid size-10 shrink-0 place-items-center bg-muted text-foreground" aria-hidden="true"><Icon name={stat.icon} size={20} /></span>
               </CardContent></Card>
             </a>))}
         </section>
-        <p className="text-xs text-muted-foreground" role="status">
-          إشغال الليلة: {formatNumber(summary.occupied)} من {formatNumber(apartments.length)} شقة · المتاح الليلة: {formatNumber(summary.availableTonight)}
-        </p>
+        <p className="text-xs text-muted-foreground" role="status">المتاح الليلة: {formatNumber(summary.availableTonight)} من {formatNumber(apartments.length)} شقة</p>
         <div className="day-columns grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Section label="وصول اليوم" title="وصول اليوم" countLabel={`${formatNumber(summary.arrivals.length)} حجز`} bookings={summary.arrivals}
             emptyTitle="ما فيه وصول اليوم" emptyDesc="ما فيه حجوزات مؤكدة وصولها اليوم خارج قسم يحتاج إجراء." onOpen={openBooking} />

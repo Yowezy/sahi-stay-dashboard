@@ -15,10 +15,10 @@ export function PageHeader({ eyebrow, title, description, actions }: PageHeaderP
           <span className="size-2 shrink-0 bg-[var(--brand-lime)] ring-1 ring-foreground/15" aria-hidden="true" />
           {eyebrow}
         </p>
-        <h1 className="font-heading text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+        <h1 className="font-heading text-3xl font-bold leading-[1.4] sm:text-4xl">
           {title}
         </h1>
-        <p className="max-w-2xl text-sm leading-7 text-muted-foreground">{description}</p>
+        <p className="max-w-2xl text-sm leading-[1.7] text-muted-foreground">{description}</p>
       </div>
       {actions ? (
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div>

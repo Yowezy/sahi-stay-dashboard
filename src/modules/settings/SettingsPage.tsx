@@ -188,7 +188,7 @@ export function SettingsPage() {
                 <h2 className="card-title font-heading text-sm font-semibold">
                   بيانات المنشأة
                 </h2>
-                <p className="card-subtitle mt-0.5 text-[11px] leading-5 text-muted-foreground">
+                <p className="card-subtitle mt-0.5 text-xs leading-5 text-muted-foreground">
                   تظهر هذه البيانات في ردود البوت ورسائل الضيوف.
                 </p>
               </CardHeader>
@@ -260,7 +260,7 @@ export function SettingsPage() {
                 <h2 className="card-title font-heading text-sm font-semibold">
                   أوقات الدخول والخروج والتواصل
                 </h2>
-                <p className="card-subtitle mt-0.5 text-[11px] leading-5 text-muted-foreground">
+                <p className="card-subtitle mt-0.5 text-xs leading-5 text-muted-foreground">
                   تظهر للضيوف في رسالة تأكيد الحجز وتعليمات الوصول. كل الأوقات بتوقيت الرياض.
                 </p>
               </CardHeader>
@@ -373,7 +373,7 @@ export function SettingsPage() {
                   </FormField>
                 </div>
                 {!settings.alertPhoneConfigured ? (
-                  <p className="mt-3 border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] leading-5 text-amber-950">
+                  <p className="mt-3 border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-5 text-amber-950">
                     تنبيه: لا يوجد رقم مخصص لتنبيهات المالك حالياً؛ التنبيهات قد تستخدم رقم
                     المالك الاحتياطي.
                   </p>
@@ -398,7 +398,7 @@ export function SettingsPage() {
                 <h2 className="card-title font-heading text-sm font-semibold">
                   التحويل لموظف
                 </h2>
-                <p className="card-subtitle mt-0.5 text-[11px] leading-5 text-muted-foreground">
+                <p className="card-subtitle mt-0.5 text-xs leading-5 text-muted-foreground">
                   عند التفعيل تتحول محادثة الضيف إلى موظف بدل ردود البوت التلقائية.
                 </p>
               </CardHeader>
@@ -423,7 +423,7 @@ export function SettingsPage() {
                 <h2 className="card-title font-heading text-sm font-semibold">
                   تعليمات الدفع للضيوف
                 </h2>
-                <p className="card-subtitle mt-0.5 text-[11px] leading-5 text-muted-foreground">
+                <p className="card-subtitle mt-0.5 text-xs leading-5 text-muted-foreground">
                   تُرسل للضيف مع رسالة استلام الحجز. لا توجد بوابة دفع في اللوحة؛ التأكيد يدوي بعد
                   مراجعة إثبات التحويل.
                 </p>
@@ -540,7 +540,7 @@ export function SettingsPage() {
               >
                 استعادة القيم المحفوظة
               </Button>
-              <span className="action-note ms-auto text-[11px] text-muted-foreground">
+              <span className="action-note ms-auto text-xs text-muted-foreground">
                 {!canEdit
                   ? 'حسابك للعرض فقط. التعديل متاح لصاحب الحساب.'
                   : dirty

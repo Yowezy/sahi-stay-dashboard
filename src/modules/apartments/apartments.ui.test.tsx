@@ -7,12 +7,12 @@ describe('Apartments page', () => {
     const { repositories, user } = renderApp('/apartments');
     await screen.findByRole('heading', { name: 'الشقق', level: 1 });
 
-    const yasmin = await screen.findByRole('article', { name: 'شقة الياسمين' });
+    const yasmin = (await screen.findByRole('heading', { name: 'شقة الياسمين' })).closest('li')!;
     expect(within(yasmin).getByText('420 ر.س / ليلة')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'فتح موقع شقة الياسمين على الخريطة' }),
     ).toHaveAttribute('href', expect.stringContaining('https://maps.google.com/'));
-    expect(screen.getAllByRole('article')).toHaveLength(5);
+    expect(within(screen.getByRole('list', { name: 'قائمة الشقق' })).getAllByRole('heading', { level: 2 })).toHaveLength(5);
 
     await user.click(screen.getByRole('button', { name: 'شقة جديدة' }));
     const dialog = await screen.findByRole('dialog', { name: 'شقة جديدة' });
@@ -70,7 +70,7 @@ describe('Apartments page', () => {
       pricePerNightSar: 450,
       blockedDates: ['2026-12-25'],
     });
-    const newCard = await screen.findByRole('article', { name: 'شقة النخيل' });
+    const newCard = (await screen.findByRole('heading', { name: 'شقة النخيل' })).closest('li')!;
     expect(within(newCard).getByText('450 ر.س / ليلة')).toBeInTheDocument();
 
     // Deleting an apartment with upcoming active bookings is blocked with a calm message.
@@ -118,7 +118,7 @@ describe('Apartments page', () => {
       expect(screen.queryByRole('dialog', { name: 'تعديل الشقة' })).not.toBeInTheDocument();
     });
     expect(
-      await screen.findByRole('article', { name: 'شقة الياسمين' }),
+      (await screen.findByRole('heading', { name: 'شقة الياسمين' })).closest('li')!,
     ).toHaveTextContent('430 ر.س / ليلة');
   });
 
@@ -188,7 +188,7 @@ describe('Apartments page', () => {
       additionalEntryInstructions: 'TEST-ONLY-EXTRA\nسطر ثاني',
     });
 
-    const card = await screen.findByRole('article', { name: 'شقة الدخول' });
+    const card = (await screen.findByRole('heading', { name: 'شقة الدخول' })).closest('li')!;
     expect(card).not.toHaveTextContent('TEST-ONLY-CODE-0000');
     expect(card).not.toHaveTextContent('TEST-ONLY-PASS-0000');
 
@@ -280,7 +280,7 @@ describe('Apartments page', () => {
       (item) => item.name === 'شقة الدبوس',
     );
     expect(created).toMatchObject({ latitude: 12.3456, longitude: 45.6789 });
-    const card = await screen.findByRole('article', { name: 'شقة الدبوس' });
+    const card = (await screen.findByRole('heading', { name: 'شقة الدبوس' })).closest('li')!;
     expect(within(card).getByRole('link', { name: 'فتح دبوس شقة الدبوس على الخريطة' })).toHaveAttribute(
       'href',
       'https://maps.google.com/?q=12.3456,45.6789',
@@ -303,7 +303,7 @@ describe('Apartments page', () => {
       (item) => item.name === 'شقة الدبوس',
     );
     expect(updated).toMatchObject({ latitude: null, longitude: null });
-    const updatedCard = await screen.findByRole('article', { name: 'شقة الدبوس' });
+    const updatedCard = (await screen.findByRole('heading', { name: 'شقة الدبوس' })).closest('li')!;
     expect(within(updatedCard).queryByRole('link', { name: 'فتح دبوس شقة الدبوس على الخريطة' })).not.toBeInTheDocument();
     expect(within(updatedCard).getByRole('link', { name: 'فتح موقع شقة الدبوس على الخريطة' })).toBeInTheDocument();
   });
@@ -313,7 +313,7 @@ describe('Apartments page', () => {
     await screen.findByRole('heading', { name: 'الشقق', level: 1 });
 
     // Text-only apartment: own text link, no pin.
-    const yasmin = await screen.findByRole('article', { name: 'شقة الياسمين' });
+    const yasmin = (await screen.findByRole('heading', { name: 'شقة الياسمين' })).closest('li')!;
     expect(within(yasmin).getByRole('link', { name: 'فتح موقع شقة الياسمين على الخريطة' })).toBeInTheDocument();
     expect(within(yasmin).queryByRole('link', { name: /فتح دبوس/ })).not.toBeInTheDocument();
 
@@ -331,7 +331,7 @@ describe('Apartments page', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'شقة جديدة' })).not.toBeInTheDocument();
     });
-    const neither = await screen.findByRole('article', { name: 'شقة بلا موقع' });
+    const neither = (await screen.findByRole('heading', { name: 'شقة بلا موقع' })).closest('li')!;
     expect(
       within(neither).queryByRole('link', { name: /فتح (موقع|دبوس) شقة بلا موقع على الخريطة/ }),
     ).not.toBeInTheDocument();
@@ -356,7 +356,7 @@ describe('Apartments page', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'شقة جديدة' })).not.toBeInTheDocument();
     });
-    const pinOnly = await screen.findByRole('article', { name: 'شقة دبوس فقط' });
+    const pinOnly = (await screen.findByRole('heading', { name: 'شقة دبوس فقط' })).closest('li')!;
     expect(
       within(pinOnly).getByRole('link', { name: 'فتح دبوس شقة دبوس فقط على الخريطة' }),
     ).toHaveAttribute('href', 'https://maps.google.com/?q=12.3456,45.6789');

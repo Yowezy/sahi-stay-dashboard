@@ -46,7 +46,7 @@ export function LoginPage() {
             height={77}
           />
           <h1 className="auth-title mt-1 font-heading text-xl font-bold">تسجيل الدخول</h1>
-          <p className="auth-sub text-[11px] leading-5 text-muted-foreground">
+          <p className="auth-sub text-xs leading-5 text-muted-foreground">
             لوحة إدارة الشقق — ادخل ببيانات حسابك في صاحي للشقق.
           </p>
         </header>
@@ -54,7 +54,7 @@ export function LoginPage() {
         <form className="auth-form flex flex-col gap-3" noValidate onSubmit={handleSubmit}>
           {error ? (
             <p
-              className="auth-error flex items-start gap-2 border border-destructive/30 bg-destructive/5 px-3 py-2 text-[11px] font-medium text-destructive"
+              className="auth-error flex items-start gap-2 border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-medium text-destructive"
               role="alert"
             >
               <Icon name="warning" size={16} className="mt-0.5 shrink-0" />
@@ -96,7 +96,7 @@ export function LoginPage() {
           </Button>
         </form>
 
-        <p className="auth-foot text-center text-[10px] text-muted-foreground">
+        <p className="auth-foot text-center text-xs text-muted-foreground">
           الجلسة تنتهي تلقائياً عند إغلاق التبويب.
         </p>
       </Card>

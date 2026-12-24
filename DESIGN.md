@@ -152,11 +152,11 @@ shadcn/ui (radix-mira, olive, RTL) is the component base; Sahi tokens, Arabic RT
 
 | Surface | shadcn primitive | Sahi adaptation |
 |---|---|---|
-| Desktop navigation | Sidebar pattern composed from semantic nav + Button/Badge/Separator | Approved 240px inline-start sidebar kept; no stock SidebarProvider (would change approved desktop geometry) |
+| Desktop navigation | Sidebar pattern composed from semantic nav + Button/Badge/Separator | Approved 288px inline-start sidebar kept; no stock SidebarProvider (would change approved desktop geometry) |
 | Mobile navigation | Custom bottom nav from semantic nav + Badge | 5 labelled destinations, safe-area, count badge hidden at zero/unknown |
 | Today needs-action | Alert + Badge + Card list rows | WhatsApp disconnected = Alert with action; checking = muted Alert, never needs-action; connected = no card |
 | Confirmation queue | Card + Badge + AlertDialog | Proof/amount/expiry together, sticky confirm, reject/cancel separated, no bulk confirm |
-| Bookings filters | Tabs (peer views) + Input search + NativeSelect advanced filters | Status tabs scroll on mobile at 44px; search always visible; advanced filters collapsible below lg |
+| Bookings filters | Filter buttons (`aria-pressed`) + Input search + NativeSelect advanced filters | Status filters scroll on mobile with 48px touch height; search always visible; advanced filters collapsible below lg |
 | Bookings data | Table desktop / compact list rows mobile | Same filtered data, whole-row tap, load 20 then more |
 | Booking detail | Sheet (inline-end/left in RTL) + Separator | Full-screen mobile 100dvh, 640px desktop, sticky header/footer, accessible title, Arabic close label |
 | Confirm dialogs | AlertDialog | Destructive/irreversible only; busy/error behavior preserved |
@@ -165,3 +165,12 @@ shadcn/ui (radix-mira, olive, RTL) is the component base; Sahi tokens, Arabic RT
 | Apartments | Card/CardFooter + Badge + Separator + Empty | Availability contained 7-column grid; entry secrets never on cards |
 | Empty/loading/error | Empty + Skeleton + Alert | Distinct first-use/no-results/error/loading; unknown never renders as empty or zero |
 | Feedback | Sonner toast + Alert | Transient success = toast; persistent fault = Alert |
+
+## Narrow design-system improvement (2026-12-24)
+
+- Arabic local text floor is 12px; essential decision metadata is 13-14px. Arabic letter-spacing is always zero.
+- Primary actions and booking filters use 48px touch height on mobile; secondary targets are at least 44px.
+- Booking status filters are buttons with `aria-pressed`, not Tabs without panels. Desktop bookings remain a semantic table with caption and column scope; mobile remains compact rows.
+- Forms use the shadcn Field composition through `FormField`: label, control, description, and error are programmatically associated; required and invalid states are exposed.
+- Static alerts are not assertive live regions. `role="alert"` is reserved for dynamic errors. Reduced-motion preferences disable non-essential animation.
+- Desktop density is unchanged in the live narrow improvement. A separate 36px-control / 14px-text desktop preview requires owner approval before adoption.

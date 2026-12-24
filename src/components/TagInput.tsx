@@ -70,7 +70,7 @@ export function TagInput({
               <Badge
                 variant="secondary"
                 className={cn(
-                  'tag-chip h-auto max-w-full gap-1 px-2 py-1 text-[11px] font-medium whitespace-normal',
+                  'tag-chip h-auto max-w-full gap-1 px-2 py-1 text-xs font-medium whitespace-normal',
                   disabled && 'opacity-60',
                 )}
               >

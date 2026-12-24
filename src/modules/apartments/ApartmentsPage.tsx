@@ -123,13 +123,13 @@ export function ApartmentsPage() {
             const textLocation = apartment.locationUrl.trim();
             return (
             <li key={apartment.id} className="min-w-0">
-              <Card className="apartment-card h-full gap-4 py-4" role="article" aria-label={apartment.name}>
+              <Card className="apartment-card h-full gap-4 py-4">
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 px-4">
                   <div className="min-w-0">
                     <h2 className="card-title break-words font-heading text-base font-bold">
                       {apartment.name}
                     </h2>
-                    <p className="card-subtitle mt-1 text-[11px] leading-5 text-muted-foreground">
+                    <p className="card-subtitle mt-1 text-xs leading-5 text-muted-foreground">
                       {[apartment.district, apartment.city].filter(Boolean).join('، ')}
                     </p>
                   </div>
@@ -140,17 +140,17 @@ export function ApartmentsPage() {
                 <CardContent className="flex flex-col gap-3 px-4">
                   <ul className="flex flex-wrap gap-1.5" aria-label="تفاصيل الشقة">
                     <li>
-                      <Badge variant="outline" className="text-[10px]">
+                      <Badge variant="outline" className="text-xs">
                         {apartment.maxGuests} ضيوف
                       </Badge>
                     </li>
                     <li>
-                      <Badge variant="outline" className="text-[10px]">
+                      <Badge variant="outline" className="text-xs">
                         {apartment.bedrooms} غرف نوم
                       </Badge>
                     </li>
                     <li>
-                      <Badge variant="outline" className="text-[10px]">
+                      <Badge variant="outline" className="text-xs">
                         {apartment.bathrooms} حمامات
                       </Badge>
                     </li>
@@ -161,10 +161,10 @@ export function ApartmentsPage() {
                       href={pinUrl}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="inline-flex w-fit max-w-full items-center gap-1.5 text-[11px] font-semibold text-foreground underline-offset-4 hover:underline"
+                      className="inline-flex min-h-11 w-fit max-w-full items-center gap-1.5 text-xs font-semibold text-foreground underline-offset-4 hover:underline"
                       aria-label={`فتح دبوس ${apartment.name} على الخريطة`}
                     >
-                      <Icon name="pin" size={15} className="shrink-0" />
+                      <Icon name="pin" size={16} className="shrink-0" />
                       <span>دبوس الإحداثيات</span>
                     </a>
                   ) : textLocation ? (
@@ -172,23 +172,23 @@ export function ApartmentsPage() {
                       href={textLocation}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="inline-flex w-fit max-w-full items-center gap-1.5 text-[11px] font-semibold text-foreground underline-offset-4 hover:underline"
+                      className="inline-flex min-h-11 w-fit max-w-full items-center gap-1.5 text-xs font-semibold text-foreground underline-offset-4 hover:underline"
                       aria-label={`فتح موقع ${apartment.name} على الخريطة`}
                     >
-                      <Icon name="pin" size={15} className="shrink-0" />
+                      <Icon name="pin" size={16} className="shrink-0" />
                       <span className="truncate" dir="ltr">
                         {textLocation}
                       </span>
-                      <Icon name="external" size={14} className="shrink-0" />
+                      <Icon name="external" size={16} className="shrink-0" />
                     </a>
                   ) : null}
 
                   {apartment.notes ? (
-                    <p className="text-[11px] leading-5 text-muted-foreground">{apartment.notes}</p>
+                    <p className="text-xs leading-5 text-muted-foreground">{apartment.notes}</p>
                   ) : null}
 
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-[11px] font-semibold text-muted-foreground">
+                    <span className="text-xs font-semibold text-muted-foreground">
                       الإتاحة — الأيام القادمة
                     </span>
                     <ApartmentCalendar
@@ -210,7 +210,7 @@ export function ApartmentsPage() {
                         onClick={() => openEdit(apartment)}
                         aria-label={`تعديل ${apartment.name}`}
                       >
-                        <Icon name="edit" size={14} />
+                        <Icon name="edit" size={16} />
                         تعديل
                       </Button>
                       <Button
@@ -221,7 +221,7 @@ export function ApartmentsPage() {
                         aria-label={`حذف ${apartment.name}`}
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
-                        <Icon name="trash" size={14} />
+                        <Icon name="trash" size={16} />
                         حذف
                       </Button>
                     </CardFooter></>

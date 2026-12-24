@@ -221,7 +221,7 @@ describe('Bookings page', () => {
     await waitFor(async () => {
       expect((await repositories.bookings.get(id))?.status).toBe('cancelled');
     });
-    await user.click(screen.getByRole('tab', { name: 'ملغي' }));
+    await user.click(screen.getByRole('button', { name: 'ملغي' }));
     await waitFor(() => {
       const cancelledRow = within(screen.getByRole('table', { name: 'جدول الحجوزات' })).getByText(reference).closest('tr')!;
       expect(within(cancelledRow).getAllByText('ملغي')).toHaveLength(1);
@@ -234,7 +234,7 @@ describe('Bookings page', () => {
     // Status filter shows only cancelled bookings and clear filters resets everything.
     await user.clear(search);
     await waitFor(() => expect(search).toHaveValue(''));
-    await user.click(screen.getByRole('tab', { name: 'مؤكد' }));
+    await user.click(screen.getByRole('button', { name: 'مؤكد' }));
     await waitFor(() => {
       const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
       expect(within(currentTable).getByText('منى العبدالله')).toBeInTheDocument();
@@ -275,7 +275,7 @@ describe('Bookings page', () => {
     const table = await screen.findByRole('table', { name: 'جدول الحجوزات' });
     expect(within(table).queryByText('SS-EXP123')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'منتهي' }));
+    await user.click(screen.getByRole('button', { name: 'منتهي' }));
     await waitFor(() => {
       const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
       const expiredRow = within(currentTable).getByText('SS-EXP123').closest('tr')!;

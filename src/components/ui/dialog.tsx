@@ -92,7 +92,7 @@ function DialogContent({
             >
               <RiCloseLine
               />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">إغلاق</span>
             </Button>
           </DialogPrimitive.Close>
         )}
@@ -131,7 +131,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
+          <Button variant="outline">إغلاق</Button>
         </DialogPrimitive.Close>
       )}
     </div>

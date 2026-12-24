@@ -197,12 +197,12 @@ export function CoordinatorFormModal({
         <fieldset className="field flex min-w-0 flex-col gap-1.5 sm:col-span-2">
           <legend className="field-label text-xs font-medium">
             الشقق المسندة
-            <span className="ms-1 text-[10px] font-normal text-muted-foreground">
+            <span className="ms-1 text-xs font-normal text-muted-foreground">
               (اتركها فارغة = كل الشقق)
             </span>
           </legend>
           {apartments.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">ما فيه شقق مسجلة بعد.</p>
+            <p className="text-xs text-muted-foreground">ما فيه شقق مسجلة بعد.</p>
           ) : (
             <div className="check-grid grid grid-cols-1 gap-2 sm:grid-cols-2">
               {apartments.map((apartment) => {
@@ -225,7 +225,7 @@ export function CoordinatorFormModal({
             </div>
           )}
           {errors.apartmentIds ? (
-            <p className="field-error text-[11px] font-medium leading-5 text-destructive">
+            <p className="field-error text-xs font-medium leading-5 text-destructive">
               {errors.apartmentIds}
             </p>
           ) : null}

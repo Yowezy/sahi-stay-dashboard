@@ -58,7 +58,7 @@ function phoneLinks(phone: string): { tel: string; whatsapp: string } {
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="booking-fact flex min-w-0 flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
       <span className="break-words text-xs font-medium leading-5">{children}</span>
     </div>
   );
@@ -226,7 +226,7 @@ export function BookingDetailDrawer({
                 tone={presentation.tone}
               />
               {queueLabel ? (
-                <span className="shrink-0 text-[11px] text-muted-foreground">{queueLabel}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{queueLabel}</span>
               ) : null}
             </div>
             <Button

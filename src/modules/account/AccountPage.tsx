@@ -85,13 +85,13 @@ export function AccountPage() {
                   <Icon name="account" size={18} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <span className="sub-detail-label block text-[10px] text-muted-foreground">
+                  <span className="sub-detail-label block text-xs text-muted-foreground">
                     تسجيل الدخول
                   </span>
                   <strong className="sub-detail-value mt-0.5 block break-words text-xs font-semibold">
                     {roleLabel ?? 'وضع البيانات التجريبية — بدون تسجيل دخول'}
                   </strong>
-                  <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     {roleLabel
                       ? 'الجلسة تنتهي تلقائياً عند إغلاق التبويب. تسجيل الخروج متاح من القائمة الجانبية.'
                       : 'البيانات التجريبية محفوظة محلياً على هذا الجهاز.'}
@@ -105,7 +105,7 @@ export function AccountPage() {
             <Card className="sub-hero gap-5 border-0 bg-primary py-5 text-primary-foreground ring-0 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3 px-4 sm:px-0">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-2 text-[11px] font-semibold text-[var(--brand-lime)]">
+                  <p className="flex items-center gap-2 text-xs font-semibold text-[var(--brand-lime)]">
                     <span
                       className="size-2 shrink-0 bg-[var(--brand-lime)]"
                       aria-hidden="true"
@@ -119,7 +119,7 @@ export function AccountPage() {
                 <Badge
                   variant="outline"
                   className={cn(
-                    'sub-status h-auto shrink-0 border-primary-foreground/30 px-3 py-1 text-[11px] font-semibold text-primary-foreground',
+                    'sub-status h-auto shrink-0 border-primary-foreground/30 px-3 py-1 text-xs font-semibold text-primary-foreground',
                     subscription.status === 'trial' &&
                       'border-[var(--brand-lime)]/50 bg-[var(--brand-lime)]/15 text-[var(--brand-lime)]',
                     subscription.status === 'past_due' &&
@@ -149,7 +149,7 @@ export function AccountPage() {
                     </strong>
                   )}
                 </div>
-                <p className="sub-price-note max-w-xs text-[11px] leading-5 text-primary-foreground/70">
+                <p className="sub-price-note max-w-xs text-xs leading-5 text-primary-foreground/70">
                   {lockEndDate
                     ? `السعر مثبت حتى ${formatDateAr(lockEndDate)}.`
                     : subscription.lockedMonths !== null
@@ -160,7 +160,7 @@ export function AccountPage() {
 
               <dl className="sub-terms mx-4 grid grid-cols-1 divide-y border border-primary-foreground/15 sm:mx-0 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
                 <div className="sub-term px-3.5 py-3">
-                  <dt className="text-[10px] text-primary-foreground/60">الدفع المقدّم</dt>
+                  <dt className="text-xs text-primary-foreground/60">الدفع المقدّم</dt>
                   <dd className="mt-1.5 text-xs font-semibold leading-6">
                     {subscription.upfrontMonths !== null &&
                     subscription.upfrontTotalSar !== null
@@ -173,7 +173,7 @@ export function AccountPage() {
                   </dd>
                 </div>
                 <div className="sub-term px-3.5 py-3">
-                  <dt className="text-[10px] text-primary-foreground/60">رسوم إضافية</dt>
+                  <dt className="text-xs text-primary-foreground/60">رسوم إضافية</dt>
                   <dd className="mt-1.5 text-xs font-semibold leading-6">
                     {subscription.setupFeeWaived === true
                       ? 'ملغاة'
@@ -183,7 +183,7 @@ export function AccountPage() {
                   </dd>
                 </div>
                 <div className="sub-term px-3.5 py-3">
-                  <dt className="text-[10px] text-primary-foreground/60">مدة التثبيت</dt>
+                  <dt className="text-xs text-primary-foreground/60">مدة التثبيت</dt>
                   <dd className="mt-1.5 text-xs font-semibold leading-6">
                     {subscription.lockedMonths !== null
                       ? `${formatNumber(subscription.lockedMonths)} شهراً بسعر ثابت`
@@ -240,7 +240,7 @@ export function AccountPage() {
                   <Icon name="check" size={18} />
                 </span>
                 <div className="min-w-0">
-                  <span className="sub-detail-label block text-[10px] text-muted-foreground">
+                  <span className="sub-detail-label block text-xs text-muted-foreground">
                     حالة الاشتراك
                   </span>
                   <strong className="sub-detail-value mt-0.5 block break-words text-xs font-semibold">
@@ -258,7 +258,7 @@ export function AccountPage() {
                   <Icon name="calendar" size={18} />
                 </span>
                 <div className="min-w-0">
-                  <span className="sub-detail-label block text-[10px] text-muted-foreground">
+                  <span className="sub-detail-label block text-xs text-muted-foreground">
                     تاريخ البدء
                   </span>
                   <strong className="sub-detail-value middle mt-0.5 block break-words text-xs font-semibold">
@@ -280,7 +280,7 @@ export function AccountPage() {
                   <Icon name="account" size={18} />
                 </span>
                 <div className="min-w-0">
-                  <span className="sub-detail-label block text-[10px] text-muted-foreground">
+                  <span className="sub-detail-label block text-xs text-muted-foreground">
                     تثبيت السعر
                   </span>
                   <strong className="sub-detail-value middle mt-0.5 block break-words text-xs font-semibold">

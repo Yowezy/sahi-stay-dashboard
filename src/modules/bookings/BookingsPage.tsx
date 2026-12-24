@@ -12,7 +12,6 @@ import { Card, CardContent } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { NativeSelect, NativeSelectOption } from '../../components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
-import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
 import { todayRiyadh } from '../../data/time';
 import type { Booking } from '../../data/types';
@@ -23,7 +22,7 @@ import { BOOKING_SOURCE_LABELS } from '../../shared/labels';
 import { cn } from '@/lib/utils';
 import { BookingDetailDrawer } from './BookingDetailDrawer';
 import { BookingFormModal } from './BookingFormModal';
-import { BOOKING_CHIPS, DEFAULT_BOOKING_FILTERS, filterBookings, parseBookingFilters, serializeBookingFilters, type BookingChip, type BookingFilters, type BookingSort } from './bookingFilters';
+import { BOOKING_CHIPS, DEFAULT_BOOKING_FILTERS, filterBookings, parseBookingFilters, serializeBookingFilters, type BookingFilters, type BookingSort } from './bookingFilters';
 import { confirmationCount, needsConfirmation } from './confirmationQueue';
 
 const PAGE_SIZE = 20;
@@ -101,21 +100,16 @@ export function BookingsPage() {
       {loading && !data ? <LoadingState /> : error || !data ? (
         <ErrorState onRetry={() => invalidate()} message={errorMessage ?? undefined} />
       ) : (<>
-        <Tabs value={filters.chip} onValueChange={(value) => updateFilters({ ...filters, chip: value as BookingChip })} dir="rtl">
-          <TabsList className="booking-chip-row flex w-full justify-start gap-2 overflow-x-auto bg-transparent p-0 pb-1" aria-label="فلاتر حالة الحجز">
-            {BOOKING_CHIPS.map((chip) => {
-              const label = chip.id === 'awaiting-confirmation' && canWrite && pendingCount > 0
-                ? `${chip.label} (${formatNumber(pendingCount)})` : chip.label;
-              return (
-                <TabsTrigger key={chip.id} value={chip.id} className="booking-chip shrink-0 border px-3 text-xs font-medium data-active:border-primary data-active:bg-primary data-active:text-primary-foreground">
-                  {label}
-                </TabsTrigger>);
-            })}
-          </TabsList>
-        </Tabs>
+        <div className="booking-chip-row flex w-full justify-start gap-2 overflow-x-auto pb-1" role="group" aria-label="فلاتر حالة الحجز">
+          {BOOKING_CHIPS.map((chip) => {
+            const label = chip.id === 'awaiting-confirmation' && canWrite && pendingCount > 0 ? `${chip.label} (${formatNumber(pendingCount)})` : chip.label;
+            const active = filters.chip === chip.id;
+            return <button key={chip.id} type="button" aria-pressed={active} onClick={() => updateFilters({ ...filters, chip: chip.id })} className={cn('booking-chip min-h-12 shrink-0 border px-3 text-sm font-medium', active ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted')}>{label}</button>;
+          })}
+        </div>
         <Card className={cn('filter-card gap-3 py-4', filtersOpen && 'is-open')}>
-          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <button type="button" className="filter-toggle flex min-h-11 items-center justify-between gap-2 border border-border bg-card px-3 text-sm font-semibold lg:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
+          <CardContent id="bookings-advanced-filters" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <button type="button" className="filter-toggle flex min-h-11 items-center justify-between gap-2 border border-border bg-card px-3 text-sm font-semibold lg:hidden" aria-expanded={filtersOpen} aria-controls="bookings-advanced-filters" onClick={() => setFiltersOpen((open) => !open)}>
               <span>الفلاتر والترتيب{hasFilters ? ' · مفعّلة' : ''}</span>
               <span aria-hidden="true">{filtersOpen ? 'إخفاء' : 'إظهار'}</span>
             </button>
@@ -152,12 +146,12 @@ export function BookingsPage() {
             </div>
             <div className="field flex min-w-0 flex-col gap-1.5">
               <label htmlFor="bookings-from-filter" className="field-label text-xs font-medium">من تاريخ</label>
-              <Input id="bookings-from-filter" type="date" value={filters.from}
+              <Input id="bookings-from-filter" type="date" dir="ltr" max={filters.to || undefined} value={filters.from}
                 onChange={(e) => updateFilters({ ...filters, from: e.target.value })} />
             </div>
             <div className="field flex min-w-0 flex-col gap-1.5">
               <label htmlFor="bookings-to-filter" className="field-label text-xs font-medium">إلى تاريخ</label>
-              <Input id="bookings-to-filter" type="date" value={filters.to}
+              <Input id="bookings-to-filter" type="date" dir="ltr" min={filters.from || undefined} value={filters.to}
                 onChange={(e) => updateFilters({ ...filters, to: e.target.value })} />
             </div>
             <div className="field flex min-w-0 flex-col gap-1.5">
@@ -175,7 +169,8 @@ export function BookingsPage() {
               </div>) : null}
           </CardContent>
         </Card>
-        <p className="text-xs text-muted-foreground" role="status">{formatNumber(filtered.length)} حجز مطابق</p>
+        {filters.from && filters.to && filters.from > filters.to ? <p className="text-sm font-medium text-destructive" role="alert">تاريخ البداية بعد تاريخ النهاية. عدّل النطاق.</p> : null}
+        <p className="text-xs text-muted-foreground" aria-live="polite">{formatNumber(filtered.length)} حجز مطابق</p>
         {bookings.length === 0 ? (
           <Card><CardContent><EmptyState icon="bookings" title="ما فيه حجوزات" description="ابدأ بإضافة أول حجز يدوي." /></CardContent></Card>
         ) : filtered.length === 0 ? (
@@ -183,11 +178,10 @@ export function BookingsPage() {
             action={<Button type="button" variant="outline" size="sm" onClick={() => updateFilters(DEFAULT_BOOKING_FILTERS)}>مسح الفلاتر</Button>} /></CardContent></Card>
         ) : (<>
           <Card className="table-card gap-0 overflow-hidden py-0">
-            <div className="overflow-x-auto">
-              <Table className="bookings-table" aria-label="جدول الحجوزات">
+              <Table className="bookings-table" aria-label="جدول الحجوزات"><caption className="sr-only">حجوزات الشقق مع الضيف والشقة والإقامة والإجمالي والحالة وإثبات الدفع</caption>
                 <TableHeader><TableRow>
-                  <TableHead>الضيف</TableHead><TableHead>الشقة</TableHead><TableHead>الإقامة</TableHead>
-                  <TableHead>الإجمالي</TableHead><TableHead>الحالة</TableHead><TableHead>إثبات الدفع</TableHead><TableHead>الإجراءات</TableHead>
+                  <TableHead scope="col">الضيف</TableHead><TableHead scope="col">الشقة</TableHead><TableHead scope="col">الإقامة</TableHead>
+                  <TableHead scope="col" className="text-end">الإجمالي</TableHead><TableHead scope="col">الحالة</TableHead><TableHead scope="col">إثبات الدفع</TableHead><TableHead scope="col">الإجراءات</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
                   {visible.map((booking) => {
@@ -196,28 +190,28 @@ export function BookingsPage() {
                       <TableRow key={booking.id} className={cn(booking.status === 'cancelled' && 'row-cancelled')}>
                         <TableCell data-label="الضيف"><div className="cell-stack flex min-w-0 flex-col gap-0.5">
                           <strong className="break-words text-xs font-semibold">{booking.guestName}</strong>
-                          <span className="text-[11px] text-muted-foreground" dir="ltr">{booking.guestPhone}</span>
-                          <span className="text-[11px] text-muted-foreground" dir="ltr">{booking.reference}</span>
+                          <span className="text-xs text-muted-foreground" dir="ltr">{booking.guestPhone}</span>
+                          <span className="text-xs text-muted-foreground" dir="ltr">{booking.reference}</span>
                         </div></TableCell>
                         <TableCell data-label="الشقة"><div className="cell-stack flex min-w-0 flex-col gap-0.5">
                           <strong className="break-words text-xs font-semibold">{booking.apartmentName}</strong>
-                          <span className="text-[11px] text-muted-foreground">{booking.coordinatorName || 'بدون منسق'}</span>
+                          <span className="text-xs text-muted-foreground">{booking.coordinatorName || 'بدون منسق'}</span>
                         </div></TableCell>
                         <TableCell data-label="الإقامة"><div className="cell-stack flex min-w-0 flex-col gap-0.5">
                           <strong className="text-xs font-semibold"><bdi>{formatDateRangeAr(booking.checkIn, booking.checkOut)}</bdi></strong>
-                          <span className="booking-stay-meta text-[11px] text-muted-foreground">{formatNights(booking.nights)} · {BOOKING_SOURCE_LABELS[booking.source]}</span>
+                          <span className="booking-stay-meta text-xs text-muted-foreground">{formatNights(booking.nights)} · {BOOKING_SOURCE_LABELS[booking.source]}</span>
                         </div></TableCell>
-                        <TableCell data-label="الإجمالي"><strong className="font-heading text-sm font-semibold">{formatSar(booking.totalSar)}</strong></TableCell>
+                        <TableCell data-label="الإجمالي" className="text-end tabular-nums"><strong className="font-heading text-sm font-semibold tabular-nums">{formatSar(booking.totalSar)}</strong></TableCell>
                         <TableCell data-label="الحالة"><div className="cell-stack flex min-w-0 flex-col items-start gap-1">
                           <StatusBadge status={booking.status} label={p.primaryLabel} tone={p.tone} />
-                          {p.secondaryLabel ? <span className="text-[11px] text-muted-foreground">{p.secondaryLabel}</span> : null}
-                          {p.showHoldExpiry && booking.holdExpiresAt ? <span className="text-[11px] text-muted-foreground">ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}</span> : null}
+                          {p.secondaryLabel ? <span className="text-xs text-muted-foreground">{p.secondaryLabel}</span> : null}
+                          {p.showHoldExpiry && booking.holdExpiresAt ? <span className="text-xs text-muted-foreground">ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}</span> : null}
                         </div></TableCell>
                         <TableCell data-label="إثبات الدفع">
-                          {!canWrite ? <span className="text-[11px] text-muted-foreground">غير متاح</span>
-                            : needsConfirmation(booking) ? <span className="text-[11px] font-semibold">وصل — بانتظار المراجعة</span>
-                            : booking.paymentProofUrl ? <span className="text-[11px] text-muted-foreground">مرفق</span>
-                            : <span className="text-[11px] text-muted-foreground">بدون إثبات</span>}
+                          {!canWrite ? <span className="text-xs text-muted-foreground">غير متاح</span>
+                            : needsConfirmation(booking) ? <span className="text-xs font-semibold">وصل — بانتظار المراجعة</span>
+                            : booking.paymentProofUrl ? <span className="text-xs text-muted-foreground">مرفق</span>
+                            : <span className="text-xs text-muted-foreground">بدون إثبات</span>}
                         </TableCell>
                         <TableCell data-label="الإجراءات">
                           <Button type="button" variant="outline" size="sm" onClick={() => openBooking(booking)}
@@ -229,7 +223,6 @@ export function BookingsPage() {
                   })}
                 </TableBody>
               </Table>
-            </div>
           </Card>
           {visibleCount < filtered.length ? (
             <Button type="button" variant="outline" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>

@@ -24,11 +24,11 @@ export function PlatformAdminNotice() {
           <h1 className="auth-title mt-1 font-heading text-xl font-bold">
             هذا الحساب ليس حساب منشأة
           </h1>
-          <p className="auth-sub text-[11px] leading-5 text-muted-foreground">
+          <p className="auth-sub text-xs leading-5 text-muted-foreground">
             حساب إدارة المنصة ما يدخل لوحة صاحي للشقق. لوحة إدارة المنصة منتج منفصل.
           </p>
         </header>
-        <div className="info-strip flex items-start gap-2.5 border border-border bg-muted/40 px-3 py-2.5 text-[11px] leading-5">
+        <div className="info-strip flex items-start gap-2.5 border border-border bg-muted/40 px-3 py-2.5 text-xs leading-5">
           <Icon name="warning" size={17} className="mt-0.5 shrink-0 text-muted-foreground" />
           <p>سجّل الخروج واستخدم حساب المنشأة (مالك أو استقبال) عشان تكمل.</p>
         </div>

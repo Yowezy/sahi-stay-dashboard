@@ -58,7 +58,7 @@ describe('read-only reception permissions', () => {
     renderReadOnly('/apartments');
     await screen.findByRole('heading', { name: 'الشقق', level: 1 });
     expect(await screen.findByText(READ_ONLY_NOTE)).toBeInTheDocument();
-    await screen.findByRole('article', { name: 'شقة الياسمين' });
+    await screen.findByRole('heading', { name: 'شقة الياسمين' });
     expect(screen.queryByRole('button', { name: 'شقة جديدة' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^تعديل / })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^حذف / })).not.toBeInTheDocument();

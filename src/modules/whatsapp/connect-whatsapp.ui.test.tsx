@@ -70,7 +70,7 @@ describe('Connect WhatsApp page', () => {
     expect(qr).toHaveAttribute('aria-label', 'رمز QR لربط واتساب');
     expect(qr.querySelectorAll('rect').length).toBeGreaterThan(10);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'الربط برقم الهاتف' }));
+    fireEvent.click(screen.getByRole('button', { name: 'الربط برقم الهاتف' }));
     const phoneInput = screen.getByLabelText(/رقم الهاتف مع رمز الدولة/);
     fireEvent.change(phoneInput, { target: { value: '+966 50 123 4567' } });
     fireEvent.click(screen.getByRole('button', { name: 'متابعة' }));
@@ -230,7 +230,7 @@ describe('Connect WhatsApp page', () => {
 
     render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
 
-    fireEvent.click(await screen.findByRole('tab', { name: 'الربط برقم الهاتف' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'الربط برقم الهاتف' }));
     fireEvent.change(screen.getByLabelText(/رقم الهاتف مع رمز الدولة/), {
       target: { value: '+966 50 123 4567' },
     });
@@ -425,7 +425,7 @@ describe('Connect WhatsApp page', () => {
     expect(screen.queryByTestId('pairing-qr')).not.toBeInTheDocument();
     expect(screen.queryByTestId('pairing-code')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'الربط برقم الهاتف' }));
+    fireEvent.click(screen.getByRole('button', { name: 'الربط برقم الهاتف' }));
     fireEvent.change(screen.getByLabelText(/رقم الهاتف مع رمز الدولة/), {
       target: { value: '+966 50 123 4567' },
     });

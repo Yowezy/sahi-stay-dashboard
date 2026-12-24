@@ -291,7 +291,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
 
         {pinUrl ? (
           <div
-            className="flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/40 px-3 py-2 text-[11px] lg:col-span-2"
+            className="flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/40 px-3 py-2 text-xs lg:col-span-2"
             data-testid="apartment-pin-preview"
           >
             <span className="text-muted-foreground" dir="ltr">
@@ -371,7 +371,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
 
         <div className="flex flex-col gap-1 border-t pt-4 lg:col-span-2">
           <h3 className="font-heading text-sm font-semibold">تفاصيل الدخول</h3>
-          <p className="card-subtitle text-[11px] leading-5 text-muted-foreground">
+          <p className="card-subtitle text-xs leading-5 text-muted-foreground">
             تُرسل تفاصيل الدخول للضيف بعد تأكيد الحجز فقط.
           </p>
         </div>
@@ -514,7 +514,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
         <div className="flex flex-col gap-2 border-t pt-3 lg:col-span-2">
           <div className="min-w-0">
             <h3 className="font-heading text-sm font-semibold">تقويم الإتاحة</h3>
-            <p className="card-subtitle mt-0.5 text-[11px] leading-5 text-muted-foreground">
+            <p className="card-subtitle mt-0.5 text-xs leading-5 text-muted-foreground">
               الأيام القادمة (30 يوماً). اضغط على أي يوم متاح لإغلاقه يدوياً، أو على يوم مغلق لفتحه.
               الأيام المحجوزة لا يمكن إغلاقها.
             </p>

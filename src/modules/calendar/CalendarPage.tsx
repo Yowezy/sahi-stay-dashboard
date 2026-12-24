@@ -121,13 +121,14 @@ export function CalendarPage() {
         }
       />
 
-      <div className="calendar-legend flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="دليل ألوان التقويم">
-        <Badge variant="outline"><span className="calendar-swatch calendar-cell-confirmed" aria-hidden="true" />مؤكد</Badge>
-        <Badge variant="outline"><span className="calendar-swatch calendar-cell-awaiting-confirmation" aria-hidden="true" />بانتظار التأكيد</Badge>
-        <Badge variant="outline"><span className="calendar-swatch calendar-cell-awaiting-payment" aria-hidden="true" />بانتظار الدفع</Badge>
-        <Badge variant="outline"><span className="calendar-swatch calendar-cell-blocked" aria-hidden="true" />مغلقة</Badge>
-        <Badge variant="outline"><span className="calendar-swatch calendar-cell-available" aria-hidden="true" />متاحة</Badge>
-      </div>
+      <ul className="calendar-legend flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label="دليل ألوان التقويم">
+        <li><Badge variant="outline"><span className="calendar-swatch calendar-cell-confirmed" aria-hidden="true" />مؤكد</Badge></li>
+        <li><Badge variant="outline"><span className="calendar-swatch calendar-cell-awaiting-confirmation" aria-hidden="true" />بانتظار التأكيد</Badge></li>
+        <li><Badge variant="outline"><span className="calendar-swatch calendar-cell-awaiting-payment" aria-hidden="true" />بانتظار الدفع</Badge></li>
+        <li><Badge variant="outline"><span className="calendar-swatch calendar-cell-blocked" aria-hidden="true" />مغلقة</Badge></li>
+        <li><Badge variant="outline"><span className="calendar-swatch calendar-cell-available" aria-hidden="true" />متاحة</Badge></li>
+        <li><Badge variant="outline">وصول / مغادرة</Badge></li>
+      </ul>
 
       {loading && !data ? (
         <LoadingState />
@@ -141,7 +142,7 @@ export function CalendarPage() {
         </Card>
       ) : (
         <>
-        <p className="text-[11px] text-muted-foreground lg:hidden">اسحب أفقيًا لعرض باقي الأيام. اسم الشقة ثابت.</p>
+        <p className="text-xs text-muted-foreground lg:hidden">اسحب أفقيًا لعرض باقي الأيام. اسم الشقة ثابت.</p>
         <Card className="calendar-card gap-0 overflow-hidden py-0">
           <div ref={scrollRef} className="calendar-scroll overflow-x-auto">
             <table className="occupancy-calendar" aria-label={`تقويم الشقق من ${formatDateAr(start)}`}>
@@ -150,13 +151,13 @@ export function CalendarPage() {
                   <th scope="col" className="calendar-apartment-head">الشقة</th>
                   {dates.map((date) => (
                     <th key={date} scope="col" className={cn(date === today && 'calendar-today')}>
-                      <span className="block text-[10px] font-medium text-muted-foreground">
+                      <span className="block text-xs font-medium text-muted-foreground">
                         {WEEKDAY_AR[weekdayOfDate(date)]}
                       </span>
                       <span className="block text-xs font-semibold">
                         {formatNumber(Number(date.slice(8, 10)))}
                       </span>
-                      <span className="calendar-month block text-[10px] text-muted-foreground">
+                      <span className="calendar-month block text-xs text-muted-foreground">
                         {formatDateAr(date, { weekday: false, year: false }).split(' ').slice(1).join(' ')}
                       </span>
                     </th>
@@ -170,7 +171,7 @@ export function CalendarPage() {
                     <tr key={apartment.id}>
                       <th scope="row" className="calendar-apartment-cell">
                         <span className="block break-words text-xs font-semibold">{apartment.name}</span>
-                        <span className="block text-[10px] font-normal text-muted-foreground">
+                        <span className="block text-xs font-normal text-muted-foreground">
                           {apartment.district}
                         </span>
                       </th>
@@ -179,11 +180,11 @@ export function CalendarPage() {
                         const label = cellLabel(booking, night.status);
                         const content = booking ? (
                           <>
-                            <span className="block truncate text-[10px] font-semibold">{booking.guestName}</span>
-                            <span className="block truncate text-[9px]">{label}</span>
+                            <span className="block truncate text-xs font-semibold">{booking.guestName}</span>
+                            <span className="block truncate text-xs">{label}</span>
                           </>
                         ) : (
-                          <span className="block text-[9px]">{label}</span>
+                          <span className="block text-xs">{label}</span>
                         );
                         return (
                           <td key={night.date} className={cn('calendar-cell', cellTone(booking, night.status))}>

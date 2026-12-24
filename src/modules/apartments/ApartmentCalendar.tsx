@@ -53,7 +53,7 @@ export function ApartmentCalendar({
 
   return (
     <div className="apartment-calendar flex min-w-0 flex-col gap-2">
-      <ul className="calendar-legend flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+      <ul className="calendar-legend flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
         <li className="inline-flex items-center gap-1.5">
           <span className="size-2.5 border border-emerald-300 bg-emerald-100" aria-hidden="true" />
           متاح
@@ -81,7 +81,7 @@ export function ApartmentCalendar({
               <span className="block text-xs font-semibold leading-tight">
                 {night.date.slice(8, 10)}
               </span>
-              <span className="mt-0.5 block text-[10px] leading-tight">{statusLabel}</span>
+              <span className="mt-0.5 block text-xs leading-tight">{statusLabel}</span>
             </>
           );
           return (

@@ -33,7 +33,7 @@ export function StatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        'status-badge h-auto px-2 py-0.5 text-[10px] leading-4 [&>svg]:size-3.5!',
+        'status-badge h-auto px-2 py-0.5 text-xs leading-4 [&>svg]:size-3.5!',
         STATUS_CLASS[resolvedTone],
       )}
     >

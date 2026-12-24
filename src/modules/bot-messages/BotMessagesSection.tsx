@@ -411,7 +411,7 @@ export function BotMessagesSection() {
           <h2 id="bot-messages-title" className="font-heading text-base font-bold">
             رسائل البوت
           </h2>
-          <p className="text-[11px] leading-5 text-muted-foreground">
+          <p className="text-xs leading-5 text-muted-foreground">
             عدّل نصوص الردود الأساسية للبوت. المتغيرات مثل {'{{اسم_المنشأة}}'} محمية
             ويستبدلها المحرك تلقائياً، وما فيه تنسيق أو روابط حرة.
           </p>
@@ -420,7 +420,7 @@ export function BotMessagesSection() {
         <div className="flex min-w-0 flex-col gap-4 px-4">
           {!canEdit ? (
             <p
-              className="border border-border bg-muted/50 px-3 py-2 text-[11px] leading-5 text-muted-foreground"
+              className="border border-border bg-muted/50 px-3 py-2 text-xs leading-5 text-muted-foreground"
               role="note"
             >
               عرض فقط. تعديل رسائل البوت متاح لصاحب حساب المنشأة.
@@ -440,7 +440,7 @@ export function BotMessagesSection() {
                 <div className="bot-mobile-picker flex min-w-0 flex-col gap-1.5 lg:hidden">
                   <Label
                     htmlFor="bot-message-mobile-select"
-                    className="text-[11px] font-medium"
+                    className="text-xs font-medium"
                   >
                     اختر الرسالة
                   </Label>
@@ -503,7 +503,7 @@ export function BotMessagesSection() {
                               <Badge
                                 variant="outline"
                                 className={cn(
-                                  'bot-badge shrink-0 text-[10px]',
+                                  'bot-badge shrink-0 text-xs',
                                   message.isModified
                                     ? 'is-modified border-transparent bg-[var(--brand-lime)] text-primary'
                                     : 'is-default',
@@ -524,7 +524,7 @@ export function BotMessagesSection() {
                                 <Badge
                                   variant="outline"
                                   className={cn(
-                                    'bot-badge shrink-0 text-[10px]',
+                                    'bot-badge shrink-0 text-xs',
                                     message.isModified
                                       ? 'is-modified border-transparent bg-[var(--brand-lime)] text-primary'
                                       : 'is-default',
@@ -533,7 +533,7 @@ export function BotMessagesSection() {
                                   {badge}
                                 </Badge>
                               </div>
-                              <p className="bot-message-readonly-text break-words whitespace-pre-wrap text-[11px] leading-5 text-muted-foreground">
+                              <p className="bot-message-readonly-text break-words whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
                                 {message.template}
                               </p>
                             </div>
@@ -562,7 +562,7 @@ export function BotMessagesSection() {
                           <Badge
                             variant="outline"
                             className={cn(
-                              'bot-badge h-auto text-[10px]',
+                              'bot-badge h-auto text-xs',
                               selected.isModified
                                 ? 'is-modified border-transparent bg-[var(--brand-lime)] text-primary'
                                 : 'is-default',
@@ -617,7 +617,7 @@ export function BotMessagesSection() {
                           </div>
                         </FormField>
                         <p
-                          className="-mt-1 text-[10px] text-muted-foreground"
+                          className="-mt-1 text-xs text-muted-foreground"
                           aria-live="polite"
                         >
                           {draftTemplate.length} / {MAX_BOT_TEMPLATE_LENGTH} حرف
@@ -625,7 +625,7 @@ export function BotMessagesSection() {
 
                         {variables.length > 0 ? (
                           <div className="bot-variables flex min-w-0 flex-col gap-1.5">
-                            <span className="section-label text-[11px] font-semibold text-muted-foreground">
+                            <span className="section-label text-xs font-semibold text-muted-foreground">
                               المتغيرات المتاحة لهذه الرسالة
                             </span>
                             <div className="bot-variable-list flex flex-wrap gap-1.5">
@@ -638,7 +638,7 @@ export function BotMessagesSection() {
                                     variant="outline"
                                     size="sm"
                                     className={cn(
-                                      'bot-variable-chip h-auto max-w-full gap-1.5 px-2 py-1 text-[10px]',
+                                      'bot-variable-chip h-auto max-w-full gap-1.5 px-2 py-1 text-xs',
                                       required &&
                                         'is-required border-primary/30 bg-[var(--brand-lime)]/20',
                                     )}
@@ -664,7 +664,7 @@ export function BotMessagesSection() {
                         {deleteWarning ? (
                           <p
                             id="bot-delete-warning"
-                            className="bot-delete-warning border border-destructive/30 bg-destructive/5 px-3 py-2 text-[11px] font-medium text-destructive"
+                            className="bot-delete-warning border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-medium text-destructive"
                             role="alert"
                           >
                             {deleteWarning}
@@ -673,7 +673,7 @@ export function BotMessagesSection() {
 
                         {missingVariables.length > 0 ? (
                           <div
-                            className="bot-required-warning flex flex-col gap-0.5 border border-destructive/30 bg-destructive/5 px-3 py-2 text-[11px] font-medium text-destructive"
+                            className="bot-required-warning flex flex-col gap-0.5 border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-medium text-destructive"
                             role="alert"
                           >
                             {missingVariables.map((name) => (
@@ -687,14 +687,14 @@ export function BotMessagesSection() {
                           role="group"
                           aria-label="معاينة رسالة واتساب"
                         >
-                          <span className="section-label text-[11px] font-semibold text-muted-foreground">
+                          <span className="section-label text-xs font-semibold text-muted-foreground">
                             معاينة واتساب
                           </span>
-                          <div className="bot-preview-bubble ms-auto max-w-[85%] bg-[#e7f6d5] px-3 py-2 text-[11px] leading-5 text-stone-900">
+                          <div className="bot-preview-bubble ms-auto max-w-[85%] bg-[#e7f6d5] px-3 py-2 text-xs leading-5 text-stone-900">
                             <p className="bot-preview-text break-words whitespace-pre-wrap">
                               {previewText}
                             </p>
-                            <span className="bot-preview-time mt-1 block text-end text-[9px] text-stone-500">
+                            <span className="bot-preview-time mt-1 block text-end text-xs text-stone-500">
                               {formatTimeAr('10:00')}
                             </span>
                           </div>
@@ -719,7 +719,7 @@ export function BotMessagesSection() {
                         </div>
                       </form>
                     ) : (
-                      <p className="border border-border bg-muted/30 px-3 py-4 text-center text-[11px] text-muted-foreground">
+                      <p className="border border-border bg-muted/30 px-3 py-4 text-center text-xs text-muted-foreground">
                         اختر رسالة من القائمة لتعديل نصها.
                       </p>
                     )}

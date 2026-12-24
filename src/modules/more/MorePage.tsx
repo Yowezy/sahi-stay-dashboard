@@ -36,7 +36,7 @@ export function MorePage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <strong className="block text-sm font-semibold">{route.label}</strong>
-                      <span className="block truncate text-[11px] text-muted-foreground">
+                      <span className="block truncate text-xs text-muted-foreground">
                         {route.description}
                       </span>
                     </span>

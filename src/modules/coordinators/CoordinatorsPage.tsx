@@ -132,9 +132,9 @@ export function CoordinatorsPage() {
                       <h2 className="card-title break-words font-heading text-base font-bold">
                         {coordinator.name}
                       </h2>
-                      <p className="mt-1 text-[11px] text-muted-foreground">{coordinator.role}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{coordinator.role}</p>
                     </div>
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-xs">
                       {coordinator.apartmentIds.length === 0
                         ? 'كل الشقق'
                         : `${coordinator.apartmentIds.length} شقق`}
@@ -152,16 +152,16 @@ export function CoordinatorsPage() {
                     </a>
 
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[11px] font-semibold text-muted-foreground">
+                      <span className="text-xs font-semibold text-muted-foreground">
                         الشقق المسندة
                       </span>
                       {assignedNames.length === 0 ? (
-                        <p className="text-[11px] text-muted-foreground">كل الشقق</p>
+                        <p className="text-xs text-muted-foreground">كل الشقق</p>
                       ) : (
                         <ul className="flex flex-wrap gap-1.5">
                           {assignedNames.map((name) => (
                             <li key={name}>
-                              <Badge variant="secondary" className="h-auto text-[10px]">
+                              <Badge variant="secondary" className="h-auto text-xs">
                                 {name}
                               </Badge>
                             </li>
@@ -171,7 +171,7 @@ export function CoordinatorsPage() {
                     </div>
 
                     {coordinator.notes ? (
-                      <p className="text-[11px] leading-5 text-muted-foreground">
+                      <p className="text-xs leading-5 text-muted-foreground">
                         {coordinator.notes}
                       </p>
                     ) : null}

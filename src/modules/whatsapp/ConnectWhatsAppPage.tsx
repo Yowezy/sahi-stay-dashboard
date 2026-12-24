@@ -281,7 +281,7 @@ export function ConnectWhatsAppPage() {
             <Card className="gap-4 border-0 bg-primary py-5 text-primary-foreground ring-0">
               <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 px-5">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-2 text-[11px] font-semibold text-[var(--brand-lime)]">
+                  <p className="flex items-center gap-2 text-xs font-semibold text-[var(--brand-lime)]">
                     <Icon name="whatsapp" size={16} />
                     قناة الحجوزات والردود التلقائية
                   </p>
@@ -294,7 +294,7 @@ export function ConnectWhatsAppPage() {
                   role="status"
                   aria-live="polite"
                   data-testid="whatsapp-status-badge"
-                  className={`h-auto px-3 py-1 text-[11px] font-semibold ${STATUS_BADGE_CLASS[status]}`}
+                  className={`h-auto px-3 py-1 text-xs font-semibold ${STATUS_BADGE_CLASS[status]}`}
                 >
                   {WHATSAPP_STATUS_LABELS[status]}
                 </Badge>
@@ -302,7 +302,7 @@ export function ConnectWhatsAppPage() {
               <CardContent className="flex flex-col gap-4 px-5">
                 <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="border border-primary-foreground/15 bg-primary-foreground/5 p-3">
-                    <dt className="text-[10px] text-primary-foreground/60">رقم واتساب المنشأة</dt>
+                    <dt className="text-xs text-primary-foreground/60">رقم واتساب المنشأة</dt>
                     <dd
                       className="mt-1 text-sm font-semibold"
                       dir={phoneNumber ? 'ltr' : undefined}
@@ -311,7 +311,7 @@ export function ConnectWhatsAppPage() {
                     </dd>
                   </div>
                   <div className="border border-primary-foreground/15 bg-primary-foreground/5 p-3">
-                    <dt className="text-[10px] text-primary-foreground/60">وقت الاتصال</dt>
+                    <dt className="text-xs text-primary-foreground/60">وقت الاتصال</dt>
                     <dd className="mt-1 text-xs font-semibold leading-6">
                       {status === 'connected'
                         ? formatConnectedAt(connection.connectedAt)
@@ -326,7 +326,7 @@ export function ConnectWhatsAppPage() {
                     واتساب مرتبط ويعمل
                   </strong>
                 ) : null}
-                <p className="text-[11px] leading-5 text-primary-foreground/70">
+                <p className="text-xs leading-5 text-primary-foreground/70">
                   {STATUS_DESCRIPTION[status]}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
@@ -444,7 +444,7 @@ export function ConnectWhatsAppPage() {
               <Card className="gap-4 py-4">
                 <CardContent className="flex flex-col gap-3 px-4">
                   <LoadingState label="يتم الآن استكمال الربط…" />
-                  <p className="text-center text-[11px] leading-5 text-muted-foreground">
+                  <p className="text-center text-xs leading-5 text-muted-foreground">
                     لا تغلق الصفحة. تتحدث حالة الاتصال هنا تلقائياً بعد اكتمال الربط.
                   </p>
                 </CardContent>
@@ -458,7 +458,7 @@ export function ConnectWhatsAppPage() {
                   <h2 className="card-title font-heading text-sm font-semibold">
                     خطوات التأكد بعد الربط
                   </h2>
-                  <p className="card-subtitle mt-1 text-[11px] leading-5 text-muted-foreground">
+                  <p className="card-subtitle mt-1 text-xs leading-5 text-muted-foreground">
                     تأكد من عمل البوت والحجز قبل استقبال حجوزات الضيوف.
                   </p>
                 </CardHeader>
@@ -501,20 +501,19 @@ export function ConnectWhatsAppPage() {
                     <h2 className="card-title font-heading text-sm font-semibold">
                       ربط جهاز واتساب
                     </h2>
-                    <p className="card-subtitle mt-1 text-[11px] leading-5 text-muted-foreground">
+                    <p className="card-subtitle mt-1 text-xs leading-5 text-muted-foreground">
                       اختر طريقة الربط بنفس خطوات واتساب ويب: امسح رمز QR أو اربط برقم الهاتف.
                     </p>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4 px-4">
                     <div
                       className="grid grid-cols-2 gap-2"
-                      role="tablist"
+                      role="group"
                       aria-label="طريقة الربط"
                     >
                       <Button
                         type="button"
-                        role="tab"
-                        aria-selected={method === 'qr'}
+                        aria-pressed={method === 'qr'}
                         variant={method === 'qr' ? 'default' : 'outline'}
                         size="sm"
                         onClick={() => setMethod('qr')}
@@ -523,8 +522,7 @@ export function ConnectWhatsAppPage() {
                       </Button>
                       <Button
                         type="button"
-                        role="tab"
-                        aria-selected={method === 'phone'}
+                        aria-pressed={method === 'phone'}
                         variant={method === 'phone' ? 'default' : 'outline'}
                         size="sm"
                         onClick={() => setMethod('phone')}
@@ -544,7 +542,7 @@ export function ConnectWhatsAppPage() {
                             <div className="w-full max-w-[220px] border border-border bg-white p-3">
                               <PairingQr payload={connection.qrPayload ?? ''} />
                             </div>
-                            <p className="text-center text-[11px] leading-5 text-muted-foreground">
+                            <p className="text-center text-xs leading-5 text-muted-foreground">
                               امسح الرمز من تطبيق واتساب في جوال المنشأة عبر الأجهزة المرتبطة ←
                               ربط جهاز.
                             </p>
@@ -564,7 +562,7 @@ export function ConnectWhatsAppPage() {
                             <div className="flex min-h-52 w-full max-w-[220px] flex-col items-center justify-center gap-2 border border-dashed border-border bg-muted/30 p-4 text-center">
                               <Icon name="qr" size={32} />
                               <span
-                                className="text-[11px] leading-5 text-muted-foreground"
+                                className="text-xs leading-5 text-muted-foreground"
                                 data-testid={qrWaiting ? 'whatsapp-qr-preparing' : undefined}
                               >
                                 {qrWaiting
@@ -616,7 +614,7 @@ export function ConnectWhatsAppPage() {
 
                         {hasPairingCode ? (
                           <div className="flex flex-col items-center gap-2">
-                            <span className="text-[11px] font-medium text-muted-foreground">
+                            <span className="text-xs font-medium text-muted-foreground">
                               رمز الربط المكوّن من 8 خانات
                             </span>
                             <div
@@ -640,7 +638,7 @@ export function ConnectWhatsAppPage() {
                                 نسخ الرمز
                               </Button>
                             </div>
-                            <p className="text-center text-[11px] leading-5 text-muted-foreground">
+                            <p className="text-center text-xs leading-5 text-muted-foreground">
                               أدخل الرمز في تطبيق واتساب على الجوال عند طلب الربط برقم الهاتف.
                             </p>
                           </div>
@@ -670,7 +668,7 @@ export function ConnectWhatsAppPage() {
                   <h2 className="card-title font-heading text-sm font-semibold">
                     خطوات الربط من جوال المنشأة
                   </h2>
-                  <p className="card-subtitle mt-1 text-[11px] leading-5 text-muted-foreground">
+                  <p className="card-subtitle mt-1 text-xs leading-5 text-muted-foreground">
                     تعمل هذه الخطوات من تطبيق واتساب الرسمي على جوال المنشأة (وليس واتساب بزنس
                     API).
                   </p>
@@ -698,12 +696,12 @@ export function ConnectWhatsAppPage() {
                       تاريخ الوصول والمغادرة.
                     </li>
                   </ol>
-                  <p className="mt-4 border border-border bg-muted/40 px-3.5 py-2.5 text-[11px] leading-5 text-muted-foreground">
+                  <p className="mt-4 border border-border bg-muted/40 px-3.5 py-2.5 text-xs leading-5 text-muted-foreground">
                     لا تشارك رمز QR أو رمز الربط مع أي أحد. الرمز يفتح جلسة واتساب المنشأة ويجب
                     أن يُدخل من الجوال المسؤول فقط.
                   </p>
                   {settings ? (
-                    <dl className="mt-3 grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-2">
+                    <dl className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                       <div className="border border-border px-3 py-2">
                         <dt className="text-muted-foreground">اسم المنشأة</dt>
                         <dd className="mt-0.5 font-semibold">{settings.stayName}</dd>
@@ -729,7 +727,7 @@ export function ConnectWhatsAppPage() {
                   <h2 className="card-title font-heading text-sm font-semibold">
                     محاكاة حالة الاتصال (عرض تجريبي)
                   </h2>
-                  <p className="card-subtitle mt-1 text-[11px] leading-5 text-muted-foreground">
+                  <p className="card-subtitle mt-1 text-xs leading-5 text-muted-foreground">
                     هذه الأزرار تظهر في البيانات المحلية فقط لتجربة الحالات المختلفة. في النسخة
                     المتصلة بالمحرك تُدار الحالة من خدمة واتساب.
                   </p>

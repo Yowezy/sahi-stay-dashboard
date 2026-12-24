@@ -44,7 +44,7 @@ export function AppShell({ route, children }: AppShellProps) {
     id === 'confirmation' && pendingCount !== null && pendingCount > 0
       ? `${label}، ${formatNumber(pendingCount)} إثبات بانتظار قرارك` : label;
   const badge = pendingCount !== null && pendingCount > 0 ? (
-    <Badge className="nav-count-badge ms-auto min-w-5 bg-[var(--brand-lime)] px-1 text-[11px] font-bold text-primary" aria-hidden="true">{formatNumber(pendingCount)}</Badge>
+    <Badge className="nav-count-badge ms-auto min-w-5 bg-[var(--brand-lime)] px-1 text-xs font-bold text-primary" aria-hidden="true">{pendingCount > 99 ? '99+' : formatNumber(pendingCount)}</Badge>
   ) : null;
 
   return (
@@ -55,30 +55,31 @@ export function AppShell({ route, children }: AppShellProps) {
         <a href="#/today" className="mobile-brand flex min-h-10 min-w-0 flex-1 items-center" aria-label="صاحي للشقق — لوحة إدارة الشقق">
           <img className="brand-logo h-auto w-[122px]" src="/sahi-logo.svg" alt="صاحي للشقق" width={217} height={77} />
         </a>
+        {whatsappStatus === 'disconnected' && canConfirm ? <a href="#/connect-whatsapp" className="min-h-11 shrink-0 px-2 text-xs font-semibold text-destructive">واتساب غير متصل</a> : null}
         {isLocal ? <DemoBadge label="تجريبي" /> : null}
       </header>
-      <aside id="app-sidebar" className="sidebar fixed inset-y-0 start-0 z-[60] hidden h-dvh w-72 flex-col gap-4 overflow-y-auto border-e bg-sidebar p-4 lg:flex" aria-label="القائمة الرئيسية">
+      <aside id="app-sidebar" className="sidebar fixed inset-y-0 start-0 z-[60] hidden h-dvh w-72 flex-col gap-4 overflow-hidden border-e bg-sidebar p-4 lg:flex" aria-label="القائمة الرئيسية">
         <div className="sidebar-head flex items-center px-1">
           <a href="#/today" className="sidebar-brand flex min-h-10 items-center" aria-label="صاحي للشقق — لوحة إدارة الشقق">
             <img className="brand-logo h-auto w-[170px]" src="/sahi-logo.svg" alt="صاحي للشقق" width={217} height={77} />
           </a>
         </div>
         <Card size="sm" className="stay-block shrink-0 gap-1.5 overflow-visible bg-muted/60 px-3.5 py-3 ring-0">
-          <span className="stay-label text-[11px] font-medium text-muted-foreground">المنشأة الحالية</span>
+          <span className="stay-label text-xs font-medium text-muted-foreground">المنشأة الحالية</span>
           <strong className="block w-full break-words text-sm font-semibold leading-6 [overflow-wrap:anywhere]">{stayName}</strong>
           {isLocal ? <DemoBadge label="بيانات تجريبية" /> : null}
         </Card>
-        <nav className="sidebar-nav flex flex-col" aria-label="أقسام اللوحة">
+        <nav className="sidebar-nav flex min-h-0 flex-1 flex-col overflow-y-auto" aria-label="أقسام اللوحة">
           {navGroups.map((group) => (
             <div className="nav-group mb-3 flex flex-col gap-1" key={group.title}>
-              <span className="nav-group-title px-3 pb-1 text-[11px] font-semibold text-muted-foreground">{group.title}</span>
+              <span className="nav-group-title px-3 pb-1 text-xs font-semibold text-muted-foreground">{group.title}</span>
               <ul className="nav-list flex flex-col gap-0.5">
                 {group.ids.map((id) => {
                   const item = ROUTES.find((c) => c.id === id); if (!item) return null;
                   const active = route.id === item.id;
                   return (<li key={item.id}><a href={`#${item.path}`} aria-current={active ? 'page' : undefined} aria-label={labelFor(item.id, item.label)}
                     className={cn('nav-link flex min-h-10 items-center gap-2.5 px-2.5 text-sm font-medium transition-colors', active ? 'is-active bg-primary text-primary-foreground hover:bg-primary/90' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
-                    <span className={cn('nav-icon grid size-7 shrink-0 place-items-center', active ? 'bg-primary-foreground/10 text-[var(--brand-lime)]' : 'bg-muted text-foreground')} aria-hidden="true"><Icon name={item.icon} size={17} /></span>
+                    <span className={cn('nav-icon grid size-7 shrink-0 place-items-center', active ? 'bg-primary-foreground/10 text-[var(--brand-lime)]' : 'bg-muted text-foreground')} aria-hidden="true"><Icon name={item.icon} size={20} /></span>
                     <span className="nav-label truncate">{item.label}</span>
                     {item.id === 'confirmation' ? badge : null}
                   </a></li>);
@@ -99,13 +100,9 @@ export function AppShell({ route, children }: AppShellProps) {
       </aside>
       <div className="main-wrap flex min-h-dvh flex-col lg:ps-72">
         <div className="main-topbar hidden items-center justify-between gap-4 px-10 pt-5 lg:flex">
-          <div className="breadcrumbs flex items-center gap-2 text-xs text-muted-foreground" aria-label="مسار الصفحة">
-            <span>لوحة صاحي للشقق</span><span aria-hidden="true" className="crumb-sep opacity-40">/</span>
-            <strong className="font-medium text-foreground">{route.label}</strong>
-          </div>
           <div className="topbar-meta flex flex-wrap items-center justify-end gap-2.5">
-            <span className="topbar-date inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Icon name="today" size={15} />{formatDateAr(todayRiyadh())}</span>
-            <Badge variant="outline" className="local-chip h-auto bg-background px-2.5 py-1 text-[10px] font-medium text-muted-foreground">{isLocal ? 'حفظ محلي على هذا الجهاز' : 'متصل بمحرك صاحي للشقق'}</Badge>
+            <span className="topbar-date inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Icon name="today" size={16} />{formatDateAr(todayRiyadh())}</span>
+            <Badge variant="outline" className="local-chip h-auto bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{isLocal ? 'حفظ محلي على هذا الجهاز' : 'متصل بمحرك صاحي للشقق'}</Badge>
           </div>
         </div>
         <main id="main-content" className="main-content mx-auto w-full max-w-[1440px] flex-1 px-4 pb-28 pt-5 outline-none sm:px-6 lg:px-10 lg:pb-16 lg:pt-7" tabIndex={-1}>{children}</main>
@@ -114,9 +111,9 @@ export function AppShell({ route, children }: AppShellProps) {
         {mobileIds.map((id) => {
           const item = ROUTES.find((c) => c.id === id); if (!item) return null;
           const active = mobileActiveId === item.id;
-          return (<a key={item.id} href={`#${item.path}`} className={cn('mobile-bottom-nav-link', active && 'is-active')} aria-current={active ? 'page' : undefined} aria-label={labelFor(item.id, item.label)}>
-            <span className="mobile-bottom-nav-icon" aria-hidden="true"><Icon name={item.icon} size={22} />
-              {item.id === 'confirmation' && pendingCount !== null && pendingCount > 0 ? <Badge className="mobile-bottom-nav-badge">{formatNumber(pendingCount)}</Badge> : null}
+          return (<a key={item.id} href={`#${item.path}`} className={cn('mobile-bottom-nav-link', active && 'is-active')} aria-current={active ? (route.id === item.id ? 'page' : 'location') : undefined} aria-label={labelFor(item.id, item.label)}>
+            <span className="mobile-bottom-nav-icon" aria-hidden="true"><Icon name={item.icon} size={24} />
+              {item.id === 'confirmation' && pendingCount !== null && pendingCount > 0 ? <Badge className="mobile-bottom-nav-badge">{pendingCount > 99 ? '99+' : formatNumber(pendingCount)}</Badge> : null}
             </span>
             <span className="mobile-bottom-nav-label">{item.id === 'confirmation' ? 'التأكيد' : item.label}</span>
           </a>);
