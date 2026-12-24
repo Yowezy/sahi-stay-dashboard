@@ -1050,37 +1050,309 @@
   }
 }
 
-/* Confirmation queue / bottom navigation / booking drawer / calendar (2026-12-24) */
-.mobile-bottom-nav{display:none}
-@media (max-width:1023.5px){
-  .mobile-bottom-nav{position:fixed;inset-inline:0;bottom:0;z-index:45;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;min-height:64px;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--border);background:color-mix(in srgb,var(--background) 96%,transparent);backdrop-filter:blur(8px)}
-  .mobile-bottom-nav-link{display:flex;min-height:64px;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;color:var(--muted-foreground);font-size:13px;font-weight:500;line-height:1.2}
-  .mobile-bottom-nav-link.is-active{color:var(--foreground);font-weight:700;box-shadow:inset 0 2px 0 var(--brand-lime)}
-  .mobile-bottom-nav-icon{position:relative;display:grid;place-items:center;width:24px;height:24px}
-  .mobile-bottom-nav-badge{position:absolute;inset-inline-start:14px;top:-6px;min-width:18px;padding:0 4px;background:var(--brand-lime);color:var(--primary);font-size:11px;font-weight:800;line-height:18px;text-align:center}
-  .mobile-bottom-nav-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .main-content{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+/* Confirmation queue / bottom navigation / booking drawer / calendar (2026-12-24).
+   Values come from DESIGN.md: existing color tokens, status palette,
+   12px item rhythm, 16px card/dialog radius on mobile, 44px touch floor. */
+.mobile-bottom-nav {
+  display: none;
 }
-.booking-chip{min-height:44px}
-.confirmation-queue-row{min-height:44px}
-.booking-detail-drawer{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-height:100dvh!important;transform:none!important;border-radius:0}
-@media (min-width:1024px){
-  .booking-detail-drawer{inset-inline-start:auto!important;inset-inline-end:0!important;width:min(640px,92vw)!important}
+
+@media (max-width: 1023.5px) {
+  .mobile-bottom-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 45;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    min-height: 64px;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--background) 96%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .mobile-bottom-nav-link {
+    display: flex;
+    min-height: 64px;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 2px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .mobile-bottom-nav-link.is-active {
+    color: var(--foreground);
+    font-weight: 700;
+    box-shadow: inset 0 2px 0 var(--brand-lime);
+  }
+  .mobile-bottom-nav-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+  }
+  .mobile-bottom-nav-badge {
+    position: absolute;
+    inset-inline-start: 14px;
+    top: -6px;
+    min-width: 20px;
+    padding: 0 4px;
+    background: var(--brand-lime);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 20px;
+    text-align: center;
+  }
+  .mobile-bottom-nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .main-content {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
 }
-.booking-detail-actions{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-.calendar-grid{border-collapse:separate;border-spacing:0;min-width:980px;width:100%}
-.calendar-grid th,.calendar-grid td{border-bottom:1px solid var(--border);border-inline-end:1px solid var(--border);padding:6px;vertical-align:top;min-width:56px}
-.calendar-grid thead th{position:sticky;top:0;background:var(--card);z-index:2;text-align:center}
-.calendar-apartment-head,.calendar-apartment-cell{position:sticky;inset-inline-start:0;z-index:3;background:var(--card);min-width:132px;max-width:160px;text-align:start}
-.calendar-grid thead .calendar-apartment-head{z-index:4}
-.calendar-today{box-shadow:inset 0 -3px 0 var(--brand-lime)}
-.calendar-cell{height:52px}
-.calendar-cell-button,.calendar-cell-static{display:flex;min-height:44px;width:100%;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:4px;text-align:start}
-.calendar-cell-confirmed{background:#e7f6ec}
-.calendar-cell-awaiting-confirmation{background:#fff3cd;box-shadow:inset 0 0 0 1px #e3b505}
-.calendar-cell-awaiting-payment{background:repeating-linear-gradient(45deg,#fdf6e3,#fdf6e3 6px,#f7ead0 6px,#f7ead0 12px)}
-.calendar-cell-blocked{background:var(--muted);color:var(--muted-foreground)}
-.calendar-cell-available{background:var(--card);color:var(--muted-foreground)}
-.calendar-cell-past{background:var(--muted);opacity:.55}
-.calendar-swatch{display:inline-block;width:12px;height:12px;margin-inline-end:4px;border:1px solid var(--border);vertical-align:-1px}
-.proof-viewer img{max-height:60dvh}
+
+#main-content,
+#main-content .page {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.booking-chip,
+.confirmation-queue-row {
+  min-height: 44px;
+}
+.confirmation-queue-row {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* The shared Dialog centers itself with Tailwind's `translate` property and a
+   zoom animation. A drawer must cancel both, not only `transform`, or it is
+   shifted half its height above the viewport. */
+.booking-detail-drawer {
+  position: fixed !important;
+  inset: 0 !important;
+  display: flex !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 0 !important;
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  animation: none !important;
+}
+.booking-detail-drawer > [data-slot='dialog-header'],
+.booking-detail-actions {
+  flex-shrink: 0;
+}
+.booking-detail-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.booking-detail-actions {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  background: var(--background);
+}
+@media (min-width: 1024px) {
+  .booking-detail-drawer {
+    inset-inline-start: auto !important;
+    inset-inline-end: 0 !important;
+    width: min(640px, 92vw) !important;
+  }
+}
+
+/* Apartment availability inside a card. This grid is intentionally separate
+   from the occupancy table below; sharing one class gave it the table's
+   980px minimum width and pushed day cells outside the card. */
+.apartment-calendar,
+.apartment-availability-grid {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.apartment-availability-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.apartment-availability-grid > li {
+  min-width: 0;
+}
+.apartment-availability-grid .calendar-day {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  overflow: hidden;
+  padding-inline: 2px;
+}
+.apartment-availability-grid .calendar-day span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Occupancy calendar: apartments against dates. Horizontal scrolling is
+   contained in the card; the page itself never scrolls sideways. */
+.calendar-card,
+.calendar-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+.calendar-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: stable;
+}
+.occupancy-calendar {
+  width: 100%;
+  min-width: 1040px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.occupancy-calendar th,
+.occupancy-calendar td {
+  min-width: 64px;
+  padding: 4px;
+  border-bottom: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
+  vertical-align: top;
+}
+.occupancy-calendar thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 4px;
+  background: var(--card);
+  text-align: center;
+}
+.occupancy-calendar .calendar-apartment-head,
+.occupancy-calendar .calendar-apartment-cell {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+  width: 144px;
+  min-width: 144px;
+  max-width: 144px;
+  padding: 8px 12px;
+  background: var(--card);
+  text-align: start;
+  box-shadow: -1px 0 0 var(--border);
+}
+.occupancy-calendar thead .calendar-apartment-head {
+  z-index: 4;
+}
+.calendar-today {
+  box-shadow: inset 0 -3px 0 var(--brand-lime);
+}
+.calendar-cell {
+  height: 56px;
+}
+.calendar-cell-button,
+.calendar-cell-static {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  overflow: hidden;
+  padding: 4px 6px;
+  border-radius: var(--radius);
+  text-align: start;
+}
+.calendar-cell-button {
+  transition: background-color 100ms ease, box-shadow 100ms ease;
+}
+.calendar-cell-button:hover {
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.calendar-cell-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.calendar-cell-button > span,
+.calendar-cell-static > span {
+  max-width: 100%;
+}
+/* Status fills reuse the StatusBadge / apartment-calendar palette. */
+.calendar-cell-confirmed {
+  background: #ecfdf5;
+  color: #064e3b;
+}
+.calendar-cell-awaiting-confirmation {
+  background: #fffbeb;
+  color: #78350f;
+  box-shadow: inset 0 0 0 1px #fde68a;
+}
+.calendar-cell-awaiting-payment {
+  background: repeating-linear-gradient(45deg, #fffbeb, #fffbeb 6px, #fef3c7 6px, #fef3c7 12px);
+  color: #78350f;
+}
+.calendar-cell-blocked,
+.calendar-cell-past {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.calendar-cell-available {
+  background: var(--card);
+  color: var(--muted-foreground);
+}
+.calendar-cell-past {
+  opacity: 0.55;
+}
+.calendar-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 4px;
+  border: 1px solid var(--border);
+  vertical-align: -1px;
+}
+.proof-viewer img {
+  max-width: 100%;
+  max-height: 60dvh;
+}
+
+@media (max-width: 1023.5px) {
+  .occupancy-calendar {
+    min-width: 920px;
+  }
+  .occupancy-calendar th,
+  .occupancy-calendar td {
+    min-width: 56px;
+  }
+  .occupancy-calendar .calendar-apartment-head,
+  .occupancy-calendar .calendar-apartment-cell {
+    width: 120px;
+    min-width: 120px;
+    max-width: 120px;
+    padding-inline: 8px;
+  }
+  .booking-detail-actions .booking-confirm-button {
+    flex: 1 1 100%;
+  }
+}

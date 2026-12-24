@@ -127,7 +127,7 @@ export function CalendarPage() {
       ) : (
         <Card className="calendar-card gap-0 overflow-hidden py-0">
           <div className="calendar-scroll overflow-x-auto">
-            <table className="calendar-grid" aria-label={`تقويم الشقق من ${formatDateAr(start)}`}>
+            <table className="occupancy-calendar" aria-label={`تقويم الشقق من ${formatDateAr(start)}`}>
               <thead>
                 <tr>
                   <th scope="col" className="calendar-apartment-head">الشقة</th>

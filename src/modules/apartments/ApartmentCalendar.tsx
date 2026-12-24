@@ -67,7 +67,7 @@ export function ApartmentCalendar({
           مغلق يدوياً
         </li>
       </ul>
-      <ol className="calendar-grid grid grid-cols-7 gap-1.5" aria-label="تقويم الإتاحة">
+      <ol className="apartment-availability-grid" aria-label="تقويم الإتاحة">
         {nights.map((night) => {
           const interactive =
             editable &&

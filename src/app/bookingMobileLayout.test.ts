@@ -17,3 +17,34 @@ describe('mobile booking card layout guards', () => {
     expect(css).toMatch(/#main-content \.day-item strong\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
   });
 });
+
+const apartmentCalendar = readFileSync(
+  'src/modules/apartments/ApartmentCalendar.tsx',
+  'utf8',
+);
+const calendarPage = readFileSync('src/modules/calendar/CalendarPage.tsx', 'utf8');
+
+describe('booking drawer and calendar layout guards', () => {
+  it('cancels the shared dialog centering translate and zoom for the drawer', () => {
+    expect(css).toMatch(/\.booking-detail-drawer\s*\{[^}]*translate:\s*none !important;/s);
+    expect(css).toMatch(/\.booking-detail-drawer\s*\{[^}]*scale:\s*none !important;/s);
+    expect(css).toMatch(/\.booking-detail-drawer\s*\{[^}]*animation:\s*none !important;/s);
+    expect(css).toMatch(/\.booking-detail-body\s*\{[^}]*overflow-y:\s*auto;/s);
+  });
+
+  it('keeps apartment availability inside its card instead of the occupancy table width', () => {
+    expect(apartmentCalendar).toContain('apartment-availability-grid');
+    expect(apartmentCalendar).not.toContain('calendar-grid');
+    expect(calendarPage).toContain('occupancy-calendar');
+    expect(css).toMatch(
+      /\.apartment-availability-grid\s*\{[^}]*grid-template-columns:\s*repeat\(7, minmax\(0, 1fr\)\);/s,
+    );
+    expect(css).not.toMatch(/\.apartment-availability-grid\s*\{[^}]*min-width:\s*980px/s);
+  });
+
+  it('contains calendar horizontal scrolling inside the card on mobile', () => {
+    expect(css).toMatch(/\.calendar-scroll\s*\{[^}]*overflow-x:\s*auto;/s);
+    expect(css).toMatch(/\.calendar-scroll\s*\{[^}]*max-width:\s*100%;/s);
+    expect(css).toMatch(/\.mobile-bottom-nav-badge\s*\{[^}]*font-size:\s*12px;/s);
+  });
+});
