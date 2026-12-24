@@ -2,20 +2,22 @@ import type { Booking, BookingSource } from '../../data/types';
 import { needsConfirmation } from './confirmationQueue';
 
 export type BookingChip =
+  | 'all'
   | 'needs-action'
   | 'awaiting-confirmation'
   | 'awaiting-payment'
-  | 'arrivals-today'
-  | 'departures-today'
   | 'confirmed'
   | 'cancelled'
-  | 'expired'
-  | 'all';
+  | 'expired';
+
+/** Date dimension of the bookings register, separate from the status chip. */
+export type BookingDatePreset = 'all' | 'arrivals-today' | 'departures-today' | 'custom';
 
 export type BookingSort = 'urgency' | 'arrival' | 'created';
 
 export interface BookingFilters {
   chip: BookingChip;
+  preset: BookingDatePreset;
   search: string;
   apartmentId: string;
   coordinatorId: string;
@@ -27,6 +29,7 @@ export interface BookingFilters {
 
 export const DEFAULT_BOOKING_FILTERS: BookingFilters = {
   chip: 'needs-action',
+  preset: 'all',
   search: '',
   apartmentId: 'all',
   coordinatorId: 'all',
@@ -37,31 +40,63 @@ export const DEFAULT_BOOKING_FILTERS: BookingFilters = {
 };
 
 export const BOOKING_CHIPS: Array<{ id: BookingChip; label: string }> = [
+  { id: 'all', label: 'الكل' },
   { id: 'needs-action', label: 'يحتاج إجراء' },
   { id: 'awaiting-confirmation', label: 'بانتظار التأكيد' },
   { id: 'awaiting-payment', label: 'بانتظار الدفع' },
-  { id: 'arrivals-today', label: 'وصول اليوم' },
-  { id: 'departures-today', label: 'مغادرة اليوم' },
   { id: 'confirmed', label: 'مؤكد' },
   { id: 'cancelled', label: 'ملغي' },
   { id: 'expired', label: 'منتهي' },
-  { id: 'all', label: 'الكل' },
+];
+
+export const BOOKING_DATE_PRESETS: Array<{ id: BookingDatePreset; label: string }> = [
+  { id: 'all', label: 'كل التواريخ' },
+  { id: 'arrivals-today', label: 'وصول اليوم' },
+  { id: 'departures-today', label: 'مغادرة اليوم' },
+  { id: 'custom', label: 'نطاق مخصص' },
 ];
 
 const CHIP_IDS = new Set(BOOKING_CHIPS.map((chip) => chip.id));
 
 export function parseBookingFilters(params: URLSearchParams): BookingFilters {
   const chip = params.get('chip') ?? '';
+  const presetParam = params.get('preset') ?? '';
   const sort = params.get('sort') ?? '';
   const source = params.get('source') ?? '';
+  const from = params.get('from') ?? '';
+  const to = params.get('to') ?? '';
+  // Legacy links carried the date presets as chips; map them onto the date
+  // dimension with the status chip reset to «الكل».
+  const legacyPreset: BookingDatePreset | null =
+    chip === 'arrivals-today' || chip === 'departures-today' ? chip : null;
+  let preset: BookingDatePreset = 'all';
+  if (presetParam === 'all') {
+    preset = 'all';
+  } else if (
+    presetParam === 'arrivals-today' ||
+    presetParam === 'departures-today' ||
+    presetParam === 'custom'
+  ) {
+    preset = presetParam;
+  } else if (legacyPreset) {
+    preset = legacyPreset;
+  } else if (from || to) {
+    // Older links with only a raw range are a custom stay-date range.
+    preset = 'custom';
+  }
   return {
-    chip: CHIP_IDS.has(chip as BookingChip) ? (chip as BookingChip) : DEFAULT_BOOKING_FILTERS.chip,
+    chip: legacyPreset
+      ? 'all'
+      : CHIP_IDS.has(chip as BookingChip)
+        ? (chip as BookingChip)
+        : DEFAULT_BOOKING_FILTERS.chip,
+    preset,
     search: params.get('q') ?? '',
     apartmentId: params.get('apartment') || 'all',
     coordinatorId: params.get('coordinator') || 'all',
     source: source === 'whatsapp' || source === 'manual' ? source : 'all',
-    from: params.get('from') ?? '',
-    to: params.get('to') ?? '',
+    from: preset === 'custom' ? from : '',
+    to: preset === 'custom' ? to : '',
     sort: sort === 'arrival' || sort === 'created' ? sort : 'urgency',
   };
 }
@@ -69,12 +104,13 @@ export function parseBookingFilters(params: URLSearchParams): BookingFilters {
 export function serializeBookingFilters(filters: BookingFilters): URLSearchParams {
   const params = new URLSearchParams();
   if (filters.chip !== DEFAULT_BOOKING_FILTERS.chip) params.set('chip', filters.chip);
+  if (filters.preset !== DEFAULT_BOOKING_FILTERS.preset) params.set('preset', filters.preset);
   if (filters.search.trim()) params.set('q', filters.search.trim());
   if (filters.apartmentId !== 'all') params.set('apartment', filters.apartmentId);
   if (filters.coordinatorId !== 'all') params.set('coordinator', filters.coordinatorId);
   if (filters.source !== 'all') params.set('source', filters.source);
-  if (filters.from) params.set('from', filters.from);
-  if (filters.to) params.set('to', filters.to);
+  if (filters.preset === 'custom' && filters.from) params.set('from', filters.from);
+  if (filters.preset === 'custom' && filters.to) params.set('to', filters.to);
   if (filters.sort !== DEFAULT_BOOKING_FILTERS.sort) params.set('sort', filters.sort);
   return params;
 }
@@ -104,21 +140,32 @@ export function needsAction(booking: Booking, today: string): boolean {
 function matchesChip(booking: Booking, chip: BookingChip, today: string): boolean {
   switch (chip) {
     case 'needs-action':
-      return needsAction(booking, today) || (booking.status === 'confirmed' && booking.checkOut >= today);
+      // One definition shared with Today: only bookings that need action.
+      return needsAction(booking, today);
     case 'awaiting-confirmation':
       return needsConfirmation(booking);
     case 'awaiting-payment':
       return booking.status === 'awaiting-payment' && booking.paymentStatus === 'unpaid';
-    case 'arrivals-today':
-      return booking.checkIn === today && booking.status !== 'cancelled' && booking.status !== 'expired';
-    case 'departures-today':
-      return booking.checkOut === today && booking.status !== 'cancelled' && booking.status !== 'expired';
     case 'confirmed':
       return booking.status === 'confirmed';
     case 'cancelled':
       return booking.status === 'cancelled';
     case 'expired':
       return booking.status === 'expired';
+    case 'all':
+      return true;
+  }
+}
+
+function matchesPreset(booking: Booking, filters: BookingFilters, today: string): boolean {
+  switch (filters.preset) {
+    case 'arrivals-today':
+      return booking.checkIn === today && booking.status !== 'cancelled' && booking.status !== 'expired';
+    case 'departures-today':
+      return booking.checkOut === today && booking.status !== 'cancelled' && booking.status !== 'expired';
+    case 'custom':
+      // Stay-overlap semantics: the stay intersects the chosen range.
+      return (!filters.from || booking.checkOut > filters.from) && (!filters.to || booking.checkIn <= filters.to);
     case 'all':
       return true;
   }
@@ -143,14 +190,13 @@ export function filterBookings(
   const queryPhone = normalizePhone(filters.search);
   return bookings
     .filter((booking) => matchesChip(booking, filters.chip, today))
+    .filter((booking) => matchesPreset(booking, filters, today))
     .filter((booking) => filters.apartmentId === 'all' || booking.apartmentId === filters.apartmentId)
     .filter(
       (booking) =>
         filters.coordinatorId === 'all' || booking.coordinatorId === filters.coordinatorId,
     )
     .filter((booking) => filters.source === 'all' || booking.source === filters.source)
-    .filter((booking) => !filters.from || booking.checkOut > filters.from)
-    .filter((booking) => !filters.to || booking.checkIn <= filters.to)
     .filter((booking) => {
       if (!query) return true;
       const haystack = [

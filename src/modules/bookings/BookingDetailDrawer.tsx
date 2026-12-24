@@ -276,7 +276,7 @@ export function BookingDetailDrawer({
               <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={links.tel}
-                  className="inline-flex min-h-8 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted"
+                  className="action-link inline-flex min-h-11 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted"
                 >
                   <Icon name="phone" size={14} />
                   اتصال بالضيف
@@ -285,7 +285,7 @@ export function BookingDetailDrawer({
                   href={links.whatsapp}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="inline-flex min-h-8 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted"
+                  className="action-link inline-flex min-h-11 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted"
                 >
                   <Icon name="whatsapp" size={14} />
                   واتساب الضيف

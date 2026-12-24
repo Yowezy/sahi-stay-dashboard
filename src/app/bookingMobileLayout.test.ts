@@ -58,7 +58,8 @@ describe('compact mobile bookings and calendar guards', () => {
     expect(css).toMatch(
       /#main-content \.bookings-table td\[data-label='الإجراءات'\]\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;/s,
     );
-    expect(css).toMatch(/\.filter-card:not\(\.is-open\) \.field:not\(\.filter-search\)/);
+    expect(css).not.toContain('.filter-card');
+    expect(css).toMatch(/#main-content \.applied-filter-remove \{[^}]*min-height: 44px;/s);
   });
 
   it('keeps the mobile calendar apartment column sticky and compact', () => {
@@ -67,5 +68,25 @@ describe('compact mobile bookings and calendar guards', () => {
     );
     expect(css).toMatch(/\.occupancy-calendar\s*\{[^}]*min-width:\s*776px;/s);
     expect(css).toMatch(/\.calendar-month\s*\{[^}]*display:\s*none;/s);
+  });
+});
+
+describe('bookings filter toolbar guards', () => {
+  const bookingsPage = readFileSync('src/modules/bookings/BookingsPage.tsx', 'utf8');
+
+  it('pins the mobile filters button outside the chip scroll area and wraps chips on desktop', () => {
+    expect(bookingsPage).toContain('overflow-x-auto');
+    expect(bookingsPage).toContain('lg:flex-wrap lg:overflow-visible');
+    expect(bookingsPage).toContain('data-testid="bookings-filters-mobile"');
+    expect(bookingsPage).toContain('shrink-0 lg:hidden');
+    expect(css).not.toMatch(/\.booking-chip-row \{[^}]*margin-inline: -16px/s);
+  });
+
+  it('uses a bottom sheet on mobile and a popover on desktop, never the old filter card', () => {
+    expect(bookingsPage).toContain('<SheetContent side="bottom"');
+    expect(bookingsPage).toContain('عرض النتائج');
+    expect(bookingsPage).toContain('<PopoverContent');
+    expect(bookingsPage).not.toContain('filter-card');
+    expect(bookingsPage).not.toContain('الفلاتر والترتيب');
   });
 });

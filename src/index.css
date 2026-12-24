@@ -114,7 +114,7 @@
     --destructive: oklch(0.577 0.245 27.325);
     --border: oklch(0.93 0.007 106.5);
     --input: oklch(0.93 0.007 106.5);
-    --ring: oklch(0.737 0.021 106.9);
+    --ring: oklch(0.45 0.01 106.5);
     --chart-1: oklch(0.897 0.196 126.665);
     --chart-2: oklch(0.768 0.233 130.85);
     --chart-3: oklch(0.648 0.2 131.684);
@@ -128,7 +128,7 @@
     --sidebar-accent: oklch(0.966 0.005 106.5);
     --sidebar-accent-foreground: oklch(0.228 0.013 107.4);
     --sidebar-border: oklch(0.93 0.007 106.5);
-    --sidebar-ring: oklch(0.737 0.021 106.9);
+    --sidebar-ring: oklch(0.45 0.01 106.5);
 }
 
 .dark {
@@ -427,11 +427,6 @@
   #main-content .bookings-table td[data-label='الإجراءات'] button:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: -2px;
-  }
-  /* Advanced filters collapse on mobile; search and status chips stay. */
-  #main-content .filter-card:not(.is-open) .field:not(.filter-search),
-  #main-content .filter-card:not(.is-open) .filter-clear {
-    display: none;
   }
   #main-content .booking-confirm-button {
     width: 100%;
@@ -848,21 +843,6 @@
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) [data-slot='checkbox'] svg {
     width: 16px;
     height: 16px;
-  }
-
-  /* Icon buttons, button icons, tabs scale hooks. */
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) [data-slot='tabs-list'],
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) [role='tablist'] {
-    height: 56px;
-    min-height: 56px;
-    border-radius: 12px;
-  }
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) [data-slot='tabs-trigger'],
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) [role='tab'] {
-    min-height: 44px;
-    border-radius: 9999px;
-    font-size: 15px;
-    line-height: 1.35;
   }
 
   /* Icons: inline/buttons 20px, small indicators 16px; icon/nav actions 24px (QR graphic excluded). */
@@ -1469,8 +1449,6 @@
 @media (max-width: 1023px) {
   /* Status chips: one horizontally scrollable row, DS pill-choice scale. */
   #main-content .booking-chip-row {
-    margin-inline: -16px;
-    padding-inline: 16px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
@@ -1482,15 +1460,12 @@
     font-size: 15px;
     white-space: nowrap;
   }
-  /* Filters: search always visible; advanced fields collapsible (existing
-     rule). Compact card rhythm so controls do not dominate the list. */
-  #main-content .filter-card { padding-block: 12px; }
-  #main-content .filter-card [data-slot='card-content'] { gap: 12px; }
-  #main-content .filter-toggle {
-    min-height: 48px;
-    border-radius: 12px;
-    font-size: 15px;
-  }
+  /* Filters: search first, status chips scroll beside the pinned filters
+     button, advanced fields live in the bottom sheet. Applied-filter chips
+     and styled action links keep the 44px+ touch floor. */
+  #main-content .applied-filter-chip { min-height: 44px; border-radius: 12px; }
+  #main-content .applied-filter-remove { min-width: 44px; min-height: 44px; }
+  .action-link { min-height: 48px; }
   /* Booking row stay meta on its own line; bidi isolate prevents the year
      fusing with the nights label (video: «2026ليلة»). */
   #main-content .bookings-table td[data-label='الإقامة'] .cell-stack {
@@ -1543,8 +1518,9 @@ html { scroll-padding-top: 5rem; scroll-padding-bottom: 6rem; }
   [data-slot='sheet-footer'], [data-slot='dialog-footer'] { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
   .booking-chip { min-height: 48px !important; }
   .switch-row, label:has(> [data-slot='switch']) { min-height: 48px; }
-  a:not([class*='min-h-']) { }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
+
+:root { --sahi-css-build: "2026-12-24-glm-audit-filters-1"; }

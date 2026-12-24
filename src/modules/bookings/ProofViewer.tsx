@@ -118,7 +118,7 @@ export function ProofViewer({ booking, onRefresh }: ProofViewerProps) {
             href={url}
             target="_blank"
             rel="noreferrer noopener"
-            className="inline-flex min-h-8 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted"
+            className="action-link inline-flex min-h-11 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted"
           >
             <Icon name="external" size={14} />
             فتح الأصل

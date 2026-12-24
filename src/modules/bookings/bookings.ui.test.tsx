@@ -3,7 +3,7 @@ import { createSeedData } from '../../data/seed';
 import { STORAGE_KEY } from '../../data/local/LocalDatabase';
 import { MemoryStorage } from '../../test/memoryStorage';
 import { FIXED_TODAY } from '../../test/renderApp';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/renderApp';
 
 async function seedReference(
@@ -29,6 +29,8 @@ describe('Today page', () => {
     // Needs action comes before arrivals in document order.
     expect(needsAction.compareDocumentPosition(screen.getByRole('region', { name: 'وصول اليوم' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByText(/إشغال الليلة/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /وصول اليوم/ })).toHaveAttribute('href', '#/bookings?preset=arrivals-today&chip=all');
+    expect(screen.getByRole('link', { name: /مغادرة اليوم/ })).toHaveAttribute('href', '#/bookings?preset=departures-today&chip=all');
     const queueLink = within(needsAction).getByRole('link', { name: /بانتظار التأكيد/ });
     await user.click(queueLink);
     await screen.findByRole('heading', { name: 'بانتظار التأكيد', level: 1 });
@@ -192,7 +194,8 @@ describe('Bookings page', () => {
     await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
     const table = await screen.findByRole('table', { name: 'جدول الحجوزات' });
     expect(within(table).getByText('خالد الشمري')).toBeInTheDocument();
-    expect(within(table).getByText('منى العبدالله')).toBeInTheDocument();
+    // A healthy confirmed booking needs no action, so the default chip hides it.
+    expect(within(table).queryByText('منى العبدالله')).not.toBeInTheDocument();
 
     const search = screen.getByPlaceholderText('اسم الضيف، الجوال، رقم الحجز، الشقة...');
     await user.type(search, 'خالد');
@@ -213,7 +216,10 @@ describe('Bookings page', () => {
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    await user.click(within(table).getByRole('button', { name: new RegExp(`تفاصيل حجز خالد الشمري ${reference}`) }));
+    // The confirmed booking no longer needs action; reopen it via «مؤكد».
+    await user.click(screen.getByRole('button', { name: 'مؤكد' }));
+    const confirmedTable = await screen.findByRole('table', { name: 'جدول الحجوزات' });
+    await user.click(within(confirmedTable).getByRole('button', { name: new RegExp(`تفاصيل حجز خالد الشمري ${reference}`) }));
     const drawer2 = await screen.findByRole('dialog', { name: /خالد الشمري/ });
     fireEvent.click(within(drawer2).getByRole('button', { name: `إلغاء الحجز ${reference}` }));
     const dialog = await screen.findByRole('alertdialog', { name: 'إلغاء الحجز؟' });
@@ -231,7 +237,8 @@ describe('Bookings page', () => {
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    // Status filter shows only cancelled bookings and clear filters resets everything.
+    // Status filter shows only confirmed bookings; returning to needs-action
+    // hides the healthy confirmed booking again.
     await user.clear(search);
     await waitFor(() => expect(search).toHaveValue(''));
     await user.click(screen.getByRole('button', { name: 'مؤكد' }));
@@ -241,10 +248,11 @@ describe('Bookings page', () => {
       expect(within(currentTable).queryByText('خالد الشمري')).not.toBeInTheDocument();
       expect(within(currentTable).queryByText('لطيفة الغامدي')).not.toBeInTheDocument();
     });
-    await user.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
+    await user.click(screen.getByRole('button', { name: 'يحتاج إجراء' }));
     await waitFor(() => {
       const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
-      expect(within(currentTable).getByText('منى العبدالله')).toBeInTheDocument();
+      expect(within(currentTable).queryByText('منى العبدالله')).not.toBeInTheDocument();
+      expect(within(currentTable).getByText('هند الزهراني')).toBeInTheDocument();
     });
   });
 
@@ -282,7 +290,7 @@ describe('Bookings page', () => {
       expect(within(expiredRow).getByText('منتهي')).toBeInTheDocument();
       expect(within(expiredRow).queryByText('ملغي')).not.toBeInTheDocument();
     });
-    await user.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
+    await user.click(screen.getByRole('button', { name: 'يحتاج إجراء' }));
     await waitFor(async () => {
       const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
       expect(within(currentTable).getByText('منى العبدالله')).toBeInTheDocument();
@@ -300,13 +308,16 @@ describe('Bookings page', () => {
       expect(saved.confirmationDelivery).toBe('sent');
     });
     await user.click(within(drawer).getByRole('button', { name: 'إغلاق تفاصيل الحجز' }));
+    // Once delivery is sent the booking leaves «يحتاج إجراء»; check it under «مؤكد».
+    await user.click(screen.getByRole('button', { name: 'مؤكد' }));
     await waitFor(() => {
       const refreshed = screen.getByRole('table', { name: 'جدول الحجوزات' });
       const refreshedRow = within(refreshed).getByText(confirmed.reference).closest('tr')!;
       expect(within(refreshedRow).queryByText('تم إرسال التأكيد')).not.toBeInTheDocument();
       expect(within(refreshedRow).queryByText('الدفع: مدفوع')).not.toBeInTheDocument();
     });
-    const waitingRow = within(screen.getByRole('table', { name: 'جدول الحجوزات' })).getByText('خالد الشمري').closest('tr')!;
+    await user.click(screen.getByRole('button', { name: 'يحتاج إجراء' }));
+    const waitingRow = within(await screen.findByRole('table', { name: 'جدول الحجوزات' })).getByText('خالد الشمري').closest('tr')!;
     expect(within(waitingRow).getByText('بانتظار التأكيد')).toBeInTheDocument();
     expect(within(waitingRow).queryByText(/ينتهي التثبيت/)).not.toBeInTheDocument();
   });
@@ -393,5 +404,138 @@ describe('Bookings page', () => {
       if (!statusCell) continue;
       expect(within(statusCell).getAllByText(/^(مؤكد|ملغي|منتهي|بانتظار الدفع|بانتظار التأكيد)$/)).toHaveLength(1);
     }
+  });
+
+  it('orders chips with «الكل» first, search before filters, and scrolls the active chip into view', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { user } = renderApp('/bookings');
+    await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
+    const group = await screen.findByRole('group', { name: 'فلاتر حالة الحجز' });
+    const chips = within(group).getAllByRole('button');
+    expect(chips.map((chip) => chip.textContent)).toEqual([
+      'الكل',
+      'يحتاج إجراء',
+      expect.stringContaining('بانتظار التأكيد'),
+      'بانتظار الدفع',
+      'مؤكد',
+      'ملغي',
+      'منتهي',
+    ]);
+    expect(within(group).queryByRole('button', { name: 'وصول اليوم' })).not.toBeInTheDocument();
+    expect(within(group).queryByRole('button', { name: 'مغادرة اليوم' })).not.toBeInTheDocument();
+    // Search precedes the filters trigger; desktop sort is visible in the toolbar.
+    const search = screen.getByPlaceholderText('اسم الضيف، الجوال، رقم الحجز، الشقة...');
+    const mobileFilters = screen.getByTestId('bookings-filters-mobile');
+    expect(search.compareDocumentPosition(mobileFilters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByLabelText('الترتيب')).toHaveValue('urgency');
+    await user.click(within(group).getByRole('button', { name: 'مؤكد' }));
+    await waitFor(() => {
+      expect(within(group).getByRole('button', { name: 'مؤكد' })).toHaveAttribute('aria-pressed', 'true');
+    });
+    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ inline: 'nearest' }));
+    const table = screen.getByRole('table', { name: 'جدول الحجوزات' });
+    expect(within(table).getByText('منى العبدالله')).toBeInTheDocument();
+    expect(within(table).getByText('تركي المطيري')).toBeInTheDocument();
+  });
+
+  it('applies mobile sheet filters explicitly with a live count and removable applied chips', async () => {
+    const { user } = renderApp('/bookings?chip=all');
+    await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
+    const table = await screen.findByRole('table', { name: 'جدول الحجوزات' });
+    expect(within(table).getByText('منى العبدالله')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('bookings-filters-mobile'));
+    const sheet = await screen.findByRole('dialog', { name: 'فلاتر' });
+    await user.selectOptions(within(sheet).getByLabelText('الشقة'), 'apt-malqa');
+    await user.selectOptions(within(sheet).getByLabelText('المصدر'), 'whatsapp');
+    // The list behind the sheet does not change until explicit apply.
+    expect(within(table).getByText('منى العبدالله')).toBeInTheDocument();
+    const apply = within(sheet).getByRole('button', { name: /عرض النتائج/ });
+    expect(apply).toHaveTextContent('عرض النتائج (1)');
+    await user.click(apply);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'فلاتر' })).not.toBeInTheDocument());
+
+    expect(screen.getByText('الشقة: شقة الملقا الفاخرة')).toBeInTheDocument();
+    expect(screen.getByText('المصدر: واتساب')).toBeInTheDocument();
+    expect(screen.getByTestId('bookings-filters-mobile')).toHaveAccessibleName(/2 مفعّلة/);
+    const filteredTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
+    expect(within(filteredTable).getByText('فهد الدوسري')).toBeInTheDocument();
+    expect(within(filteredTable).queryByText('منى العبدالله')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'إزالة فلتر الشقة' }));
+    await waitFor(() => {
+      expect(screen.queryByText('الشقة: شقة الملقا الفاخرة')).not.toBeInTheDocument();
+    });
+    expect(screen.getByText('المصدر: واتساب')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'مسح الكل' }));
+    await waitFor(() => {
+      expect(screen.queryByText('المصدر: واتساب')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'يحتاج إجراء' })).toHaveAttribute('aria-pressed', 'true');
+    });
+    expect(window.location.hash).not.toContain('apartment=');
+    expect(window.location.hash).not.toContain('source=');
+  });
+
+  it('resets only advanced filters from the sheet, keeping chip and search', async () => {
+    const { user } = renderApp('/bookings?chip=all&apartment=apt-malqa&source=whatsapp&q=فهد');
+    await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
+    await screen.findByText('الشقة: شقة الملقا الفاخرة');
+    await user.click(screen.getByTestId('bookings-filters-mobile'));
+    const sheet = await screen.findByRole('dialog', { name: 'فلاتر' });
+    await user.click(within(sheet).getByRole('button', { name: 'إعادة تعيين' }));
+    expect(within(sheet).getByLabelText('الشقة')).toHaveValue('all');
+    expect(within(sheet).getByRole('button', { name: /عرض النتائج/ })).toHaveTextContent('عرض النتائج (1)');
+    await user.click(within(sheet).getByRole('button', { name: /عرض النتائج/ }));
+    await waitFor(() => {
+      expect(screen.queryByText('الشقة: شقة الملقا الفاخرة')).not.toBeInTheDocument();
+    });
+    expect(screen.getByPlaceholderText('اسم الضيف، الجوال، رقم الحجز، الشقة...')).toHaveValue('فهد');
+    expect(screen.getByRole('button', { name: 'الكل' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('labels the custom stay-date range and blocks an invalid range in the sheet', async () => {
+    const { user } = renderApp('/bookings?chip=all');
+    await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
+    await user.click(screen.getByTestId('bookings-filters-mobile'));
+    const sheet = await screen.findByRole('dialog', { name: 'فلاتر' });
+    await user.click(within(sheet).getByRole('radio', { name: 'نطاق مخصص' }));
+    expect(within(sheet).getByText('تاريخ الإقامة')).toBeInTheDocument();
+    expect(within(sheet).getByText('يشمل الحجوزات المتداخلة مع النطاق')).toBeInTheDocument();
+    fireEvent.change(within(sheet).getByLabelText('من تاريخ'), { target: { value: '2026-12-22' } });
+    fireEvent.change(within(sheet).getByLabelText('إلى تاريخ'), { target: { value: '2026-12-20' } });
+    expect(within(sheet).getByRole('alert')).toHaveTextContent('تاريخ البداية بعد تاريخ النهاية');
+    expect(within(sheet).getByRole('button', { name: /عرض النتائج/ })).toBeDisabled();
+  });
+
+  it('auto-applies desktop popover filters and closes with Escape', async () => {
+    const { user } = renderApp('/bookings?chip=all');
+    await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
+    const trigger = screen.getByTestId('bookings-filters-desktop');
+    await user.click(trigger);
+    const source = await screen.findByLabelText('المصدر');
+    await user.selectOptions(source, 'manual');
+    await waitFor(() => {
+      expect(screen.getByText('المصدر: يدوي')).toBeInTheDocument();
+      const table = screen.getByRole('table', { name: 'جدول الحجوزات' });
+      expect(within(table).getByText('منى العبدالله')).toBeInTheDocument();
+      expect(within(table).queryByText('خالد الشمري')).not.toBeInTheDocument();
+    });
+    expect(trigger).toHaveAccessibleName(/1 مفعّلة/);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByLabelText('المصدر')).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('resolves legacy arrivals chip links as a date preset', async () => {
+    renderApp('/bookings?chip=arrivals-today');
+    await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
+    expect(await screen.findByText('التاريخ: وصول اليوم')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'الكل' })).toHaveAttribute('aria-pressed', 'true');
+    const table = screen.getByRole('table', { name: 'جدول الحجوزات' });
+    expect(within(table).getByText('خالد الشمري')).toBeInTheDocument();
+    expect(within(table).getByText('ماجد الحارثي')).toBeInTheDocument();
+    expect(within(table).queryByText('منى العبدالله')).not.toBeInTheDocument();
   });
 });

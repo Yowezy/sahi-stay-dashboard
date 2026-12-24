@@ -114,8 +114,8 @@ export function TodayPage() {
     canWrite
       ? { label: 'بانتظار التأكيد', value: summary.queue.length, icon: 'proof' as const, href: '#/confirmation' }
       : { label: 'يحتاج إجراء', value: summary.action.length, icon: 'proof' as const, href: '#/bookings?chip=needs-action' },
-    { label: 'وصول اليوم', value: summary.arrivals.length, icon: 'today' as const, href: '#/bookings?chip=arrivals-today' },
-    { label: 'مغادرة اليوم', value: summary.departures.length, icon: 'calendar' as const, href: '#/bookings?chip=departures-today' },
+    { label: 'وصول اليوم', value: summary.arrivals.length, icon: 'today' as const, href: '#/bookings?preset=arrivals-today&chip=all' },
+    { label: 'مغادرة اليوم', value: summary.departures.length, icon: 'calendar' as const, href: '#/bookings?preset=departures-today&chip=all' },
     { label: 'إشغال الليلة', value: summary.occupied, icon: 'apartments' as const, href: '#/calendar' },
   ];
   return (
@@ -124,7 +124,7 @@ export function TodayPage() {
         description={`يحتاج إجراء أولًا، ثم وصول اليوم ومغادرته والمقيمون الآن — ${formatDateAr(today)} بتوقيت الرياض.`}
         actions={<>
           {canWrite ? <Button type="button" onClick={() => setFormOpen(true)} disabled={apartments.length === 0}><Icon name="plus" size={16} />حجز جديد</Button> : null}
-          <a href="#/bookings" className="inline-flex min-h-8 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted">كل الحجوزات<span aria-hidden="true">←</span></a>
+          <a href="#/bookings" className="action-link inline-flex min-h-11 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted">كل الحجوزات<span aria-hidden="true">←</span></a>
         </>} />
       {loading && !data ? <LoadingState /> : error || !data ? (
         <ErrorState onRetry={() => invalidate()} message={errorMessage ?? undefined} />

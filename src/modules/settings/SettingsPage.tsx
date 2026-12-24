@@ -12,7 +12,6 @@ import { Alert, AlertDescription } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
 import { Switch } from '../../components/ui/switch';
 import { Textarea } from '../../components/ui/textarea';
 import { isApiError, toArabicErrorMessage } from '../../data/api/errors';
@@ -403,10 +402,10 @@ export function SettingsPage() {
                 </p>
               </CardHeader>
               <CardContent className="px-4">
-                <div className="flex items-center justify-between gap-4 border border-border px-3 py-2.5">
-                  <Label htmlFor="settings-staff-handoff" className="text-xs font-medium">
+                <label htmlFor="settings-staff-handoff" className="switch-row flex min-h-12 cursor-pointer items-center justify-between gap-4 border border-border px-3 py-2.5">
+                  <span className="text-xs font-medium">
                     التحويل لموظف
-                  </Label>
+                  </span>
                   <Switch
                     id="settings-staff-handoff"
                     checked={draft.staffHandoffEnabled}
@@ -414,7 +413,7 @@ export function SettingsPage() {
                     disabled={fieldsDisabled}
                     aria-label="التحويل لموظف"
                   />
-                </div>
+                </label>
               </CardContent>
             </Card>
 

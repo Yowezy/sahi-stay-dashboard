@@ -18,7 +18,7 @@ export function PageHeader({ eyebrow, title, description, actions }: PageHeaderP
         <h1 className="font-heading text-3xl font-bold leading-[1.4] sm:text-4xl">
           {title}
         </h1>
-        <p className="max-w-2xl text-sm leading-[1.7] text-muted-foreground">{description}</p>
+        <p className="hidden max-w-2xl text-sm leading-[1.7] text-muted-foreground lg:block">{description}</p>
       </div>
       {actions ? (
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div>

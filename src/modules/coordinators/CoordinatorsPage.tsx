@@ -143,7 +143,7 @@ export function CoordinatorsPage() {
                   <CardContent className="flex flex-col gap-3 px-4">
                     <a
                       href={`tel:${coordinator.phone}`}
-                      className="inline-flex w-fit items-center gap-1.5 text-xs font-semibold text-foreground underline-offset-4 hover:underline"
+                      className="action-link inline-flex min-h-11 w-fit items-center gap-1.5 py-2 text-xs font-semibold text-foreground underline-offset-4 hover:underline"
                       dir="ltr"
                       aria-label={`اتصال بالمنسق ${coordinator.name}`}
                     >

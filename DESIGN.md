@@ -1,14 +1,14 @@
 # Sahi Stay — Design System (STC Bank mobile reference scale)
 
-This document records the scale, typography, color, RTL and code-splitting rules implemented for the SAHI STAY dashboard. The mobile scale (`< lg`) follows the **STC Bank reference values**: body 16, secondary 14, caption minimum 12, page title 24, section titles 20, card titles 17, stat numbers 30, subscription price 32, primary CTA 52, secondary buttons 48, inputs/selects 52, tabs 56/44, chips 44, tags/badges 28, icons 24/20/16, page/card padding 16, section gaps 24, item gaps 12, list rows 64, and card/dialog radius 16 with control radius 12.
+This document records the scale, typography, color, RTL and code-splitting rules implemented for the SAHI STAY dashboard. The mobile scale (`< lg`) follows the **STC Bank reference values**: body 16, secondary 14, caption minimum 12, page title 24, section titles 20, card titles 17, stat numbers 30, subscription price 32, primary CTA 52, secondary buttons 48, inputs/selects 52, chips 44, tags/badges 28, icons 24/20/16, page/card padding 16, section gaps 24, item gaps 12, list rows 64, and card/dialog radius 16 with control radius 12.
 
-Desktop (≥ 1024px / `lg`) uses the approved standard operational scale below; layout and identity are preserved. All mobile scale rules live in `src/index.css` inside `@media (max-width: 1023px)` and are scoped to `:where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'])`; mobile-only sidebar rules keep the sidebar design intact and apply the STC scale to its nav items, icons, caption floor, close/logout controls, stay card and badges.
+Desktop (≥ 1024px / `lg`) uses the approved standard operational scale below; layout and identity are preserved. All mobile scale rules live in `src/index.css` inside `@media (max-width: 1023px)` and are scoped to `:where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content'])`; mobile-only sidebar rules keep the sidebar design intact and apply the STC scale to its nav items, icons, caption floor, close/logout controls, stay card and badges.
 
 ## Breakpoints and scope
 
 - Mobile scale: `< lg` → `@media (max-width: 1023px)` only. No desktop value is changed.
-- Desktop: `≥ 1024px` → standard scale: default button/input/select 36px with 14px text, badge 24px/12px, card/dialog/sheet base 14px with 17px titles, table 14px with roomier cells, tabs/filter controls 40px/14px, alert 14px with 16px inline / 12px block padding.
-- Mobile scope selectors: `#main-content`, `.mobile-topbar`, `.auth-screen`, `[data-slot='dialog-content']`, plus separate mobile-only rules under the same media query for `.sidebar` (nav sizing, caption floor, controls, card and badge scale within the sidebar design).
+- Desktop: `≥ 1024px` → standard scale: default button/input/select 36px with 14px text, badge 24px/12px, card/dialog/sheet base 14px with 17px titles, table 14px with roomier cells, filter controls 40px/14px, alert 14px with 16px inline / 12px block padding.
+- Mobile scope selectors: `#main-content`, `.mobile-topbar`, `.auth-screen`, `[data-slot='dialog-content']`, `[data-slot='sheet-content']`, `[data-slot='alert-dialog-content']`, plus separate mobile-only rules under the same media query for `.sidebar` (nav sizing, caption floor, controls, card and badge scale within the sidebar design).
 - Sidebar mobile nav: `.nav-link` `48px` min-height with `15px` text, `.nav-icon` `24px` glyph in a `32px` box; close button `44px × 44px` with `24px` icon; logout `48px` / `16px`; stay card radius `16px` with `16px` padding; sidebar badges `28px`/`13px` semibold; the stay name stays fully visible and wraps.
 
 ## Mobile STC Bank reference scale (`< lg`)
@@ -40,7 +40,7 @@ Font families are described under **Thmanyah Serif Display** below. Buttons, chi
 - Textareas: min-height `5.5rem`, text `16px`, line-height 1.5, white surface, radius `12px`, padding `0.75rem 1rem`.
 - Bot template editor (`.bot-template-editor`): text `16px`, line-height 1.5, padding `0.75rem 1rem`, mirror/input/token radius `12px`.
 - Choice chips (`.pill-choice`): min-height `44px`, radius `12px`, text `15px`, gap `0.375rem`. Variable chips (`.bot-variable-chip`): `44px` height, radius `12px`, text `15px`.
-- Tabs scale hooks (no Tabs UI is mounted in this dashboard; kept for any future tabs): container `[data-slot='tabs-list']` / `[role='tablist']` `56px` high, radius `12px`; active pill/trigger `[data-slot='tabs-trigger']` / `[role='tab']` min-height `44px`, text `15px`, fully round.
+- Booking status filter chips (`.booking-chip`): `48px` min-height on mobile (`40px` desktop), radius `12px`, text `15px`; they are `aria-pressed` toggle buttons, not Tabs (see the filter pattern below). Styled action links (`.action-link`: drawer contact links, proof original link, Today all-bookings link, coordinator phone link) are `48px` min-height on mobile; applied-filter remove buttons are `44px × 44px`; the settings staff-handoff switch row is one whole-row label at least `48px` high.
 - Minimum touch target `44px`:
   - buttons are `44/48/52px`, chips `44px`, inputs/selects `52px`, check cards/day toggles and calendar nights min-height `44px`;
   - checkbox / radio: control is `20px`/`16px` with `::after { inset: -14px }` → `48px`/`44px` hit area;
@@ -91,7 +91,7 @@ Declared only inside `@media (max-width: 1023px)` on the scope selector; no new 
 - inputs/selects use white background (`#fff`) on mobile.
 - Status colors (`StatusBadge` emerald/amber/red/stone classes) are frozen and untouched.
 - Mobile alerts/banners (`[data-slot='alert']`, `.info-strip`, bot/confirm/auth warnings) use a white `--card` surface, neutral `--border`, foreground text with colored icons only: amber-700 for readonly/maps/warning strips, refined `--destructive` for error/state icons. Icon-less bot variable/delete warnings and confirm errors use the refined destructive text color.
-- Desktop tokens remain: `--muted-foreground: oklch(0.58 0.031 107.3)`, `--destructive: oklch(0.577 0.245 27.325)`, `--input: oklch(0.93 0.007 106.5)`, `--ring: oklch(0.737 0.021 106.9)`, `--muted: oklch(0.966 0.005 106.5)`.
+- Desktop tokens remain: `--muted-foreground: oklch(0.58 0.031 107.3)`, `--destructive: oklch(0.577 0.245 27.325)`, `--input: oklch(0.93 0.007 106.5)`, `--ring: oklch(0.45 0.01 106.5)` (darkened 2026-12-24 so the desktop focus ring clears 3:1 against `--background` and `--muted`; `--sidebar-ring` matches), `--muted: oklch(0.966 0.005 106.5)`.
 - Brand palette remains black/white/neutral gray/lime `#c6f135`.
 
 ## Thmanyah Serif Display (headings and display numbers)
@@ -102,7 +102,7 @@ Declared only inside `@media (max-width: 1023px)` on the scope selector; no new 
   - `thmanyah-serif-display-Medium.woff2` (weight 500): `e21a2ea53f90d8e57560d34e0f7dd613d0ebd3a6a19a9a2af3e258638f5f6259`
   - `thmanyah-serif-display-Bold.woff2` (weight 700): `d36da84ee5423145415425bdd9c10dc27f57a66afec031bd7b78e662572846ce`
 - `@font-face` in `src/index.css`: `font-display: swap`, weights 400/500/700, `unicode-range` covering Arabic, Arabic Presentation Forms, Latin, Latin-1 and Latin Extended.
-- Variable: `--heading-font-family` defaults to `var(--font-sans)` at `:root` (keeps the sidebar untouched); overridden to `'Thmanyah Serif Display', 'IBM Plex Sans Arabic', sans-serif` only on `#main-content`, `.mobile-topbar`, `.auth-screen`, `[data-slot='dialog-content']`.
+- Variable: `--heading-font-family` defaults to `var(--font-sans)` at `:root` (keeps the sidebar untouched); overridden to `'Thmanyah Serif Display', 'IBM Plex Sans Arabic', sans-serif` only on `#main-content`, `.mobile-topbar`, `.auth-screen`, `[data-slot='dialog-content']`, `[data-slot='sheet-content']`, `[data-slot='alert-dialog-content']`.
 - Applied to:
   - all semantic headings `h1`–`h6` in the scope (page titles, card/section titles, modal/dialog/login titles, empty-state labels), including explicit `font-heading` classes on headings;
   - display numbers: Today stat numbers (`.stat-number`) and subscription amounts only when returned by the engine (plus other display numbers via `font-heading` where already used). Undecided pricing is shown as neutral text, never a hardcoded number.
@@ -112,8 +112,8 @@ Declared only inside `@media (max-width: 1023px)` on the scope selector; no new 
 ## RTL
 
 - Root `Direction.Provider dir="rtl"` wraps the whole app in `src/App.tsx`; `index.html` has `<html lang="ar" dir="rtl">`.
-- Radix primitives default to RTL at the shared level: `RadioGroup` (`src/components/ui/radio-group.tsx`) and `DialogContent` (`src/components/ui/dialog.tsx`) set `dir="rtl"`.
-- Unused primitives not imported by the dashboard were removed (`alert-dialog`, `dropdown-menu`, `field`, `select`, `separator`, `sheet`, `skeleton`, `switch`, `tabs`); the app uses `NativeSelect`. No screen imports were broken.
+- Radix primitives default to RTL at the shared level: `RadioGroup`, `DialogContent`, `SheetContent`, and `PopoverContent` set `dir="rtl"`.
+- Primitives present and used: `alert`, `alert-dialog`, `badge`, `button`, `card`, `checkbox`, `dialog`, `empty`, `field`, `input`, `label`, `native-select`, `popover`, `radio-group`, `separator`, `sheet`, `skeleton`, `sonner`, `switch`, `table`, `textarea`. Removed as unused: `dropdown-menu`, `select`, and `tabs` (deleted 2026-12-24; a list filter has no tab panels). The app uses `NativeSelect`, not a Radix `Select`.
 
 ## Bot messages preview and atomic variable chips
 
@@ -156,7 +156,7 @@ shadcn/ui (radix-mira, olive, RTL) is the component base; Sahi tokens, Arabic RT
 | Mobile navigation | Custom bottom nav from semantic nav + Badge | 5 labelled destinations, safe-area, count badge hidden at zero/unknown |
 | Today needs-action | Alert + Badge + Card list rows | WhatsApp disconnected = Alert with action; checking = muted Alert, never needs-action; connected = no card |
 | Confirmation queue | Card + Badge + AlertDialog | Proof/amount/expiry together, sticky confirm, reject/cancel separated, no bulk confirm |
-| Bookings filters | Filter buttons (`aria-pressed`) + Input search + NativeSelect advanced filters | Status filters scroll on mobile with 48px touch height; search always visible; advanced filters collapsible below lg |
+| Bookings filters | Filter buttons (`aria-pressed`) + Input search + Sheet (mobile) / Popover (desktop) + NativeSelect/RadioGroup fields + applied-filter chips | Search first; 7 status chips («الكل» first) scroll on mobile beside a pinned «فلاتر» button with count badge and wrap on desktop; advanced filters apply explicitly from the mobile bottom sheet («عرض النتائج (N)») and auto-apply in the desktop popover; applied filters render as removable chips with «مسح الكل»; desktop sort stays visible in the toolbar, mobile sort lives in the sheet |
 | Bookings data | Table desktop / compact list rows mobile | Same filtered data, whole-row tap, load 20 then more |
 | Booking detail | Sheet (inline-end/left in RTL) + Separator | Full-screen mobile 100dvh, 640px desktop, sticky header/footer, accessible title, Arabic close label |
 | Confirm dialogs | AlertDialog | Destructive/irreversible only; busy/error behavior preserved |
@@ -170,7 +170,8 @@ shadcn/ui (radix-mira, olive, RTL) is the component base; Sahi tokens, Arabic RT
 
 - Arabic local text floor is 12px; essential decision metadata is 13-14px. Arabic letter-spacing is always zero.
 - Primary actions and booking filters use 48px touch height on mobile; secondary targets are at least 44px.
-- Booking status filters are buttons with `aria-pressed`, not Tabs without panels. Desktop bookings remain a semantic table with caption and column scope; mobile remains compact rows.
+- Booking status filters are buttons with `aria-pressed`, not Tabs without panels and not a ToggleGroup (a single ToggleGroup can be deselected to an empty value; a status filter must always have one). Desktop bookings remain a semantic table with caption and column scope; mobile remains compact rows.
+- Bookings filter pattern (2026-12-24 audit): one status dimension of 7 chips («الكل» first, then «يحتاج إجراء», «بانتظار التأكيد» with count, «بانتظار الدفع», «مؤكد», «ملغي», «منتهي»); «يحتاج إجراء» is the single `needsAction` definition shared with Today. Date presets («كل التواريخ» / «وصول اليوم» / «مغادرة اليوم» / «نطاق مخصص») are a separate `preset` URL dimension inside the filters panel; the custom range is labelled «تاريخ الإقامة» with stay-overlap helper text, and legacy `chip=arrivals-today|departures-today` links parse onto the preset with `chip=all`. Mobile: search first, chips scroll beside the pinned «فلاتر» count button, the active chip is scrolled into view (`scrollIntoView({ inline: 'nearest' })`), advanced filters + sort edit a draft in a bottom Sheet and apply only via «عرض النتائج (N)» (live count; «إعادة تعيين» resets advanced filters only, keeping chip and search). Desktop: search, wrapping chips, visible sort `NativeSelect`, and a «فلاتر» Popover that auto-applies. Applied advanced filters (and a non-default sort) render as removable chips with «مسح الكل» back to defaults; chips and search stay live on both surfaces. The `PageHeader` description is hidden below `lg`. The calendar today column header carries `aria-current="date"`.
 - Forms use the shadcn Field composition through `FormField`: label, control, description, and error are programmatically associated; required and invalid states are exposed.
 - Static alerts are not assertive live regions. `role="alert"` is reserved for dynamic errors. Reduced-motion preferences disable non-essential animation.
-- Standard desktop scale was approved by the owner on 2026-12-24 after preview: 36px default controls, 14px UI text, 24px badges, 17px card/dialog titles, 14px tables, 40px tabs/filters. Mobile scale below `lg` is unchanged.
+- Standard desktop scale was approved by the owner on 2026-12-24 after preview: 36px default controls, 14px UI text, 24px badges, 17px card/dialog titles, 14px tables, 40px filters. Mobile scale below `lg` is unchanged.

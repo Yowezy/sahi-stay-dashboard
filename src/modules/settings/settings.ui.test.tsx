@@ -28,6 +28,12 @@ describe('Settings page', () => {
     expect(accountName).toHaveValue('صاحي للشقق');
     expect(iban).toHaveValue('SA0000000000000000000000');
     expect(staffHandoff).toHaveAttribute('aria-checked', 'false');
+    // The whole switch row is its label: tapping the text toggles once,
+    // and tapping the switch itself does not double-toggle.
+    await user.click(screen.getByText('التحويل لموظف', { selector: 'span' }));
+    expect(staffHandoff).toHaveAttribute('aria-checked', 'true');
+    await user.click(staffHandoff);
+    expect(staffHandoff).toHaveAttribute('aria-checked', 'false');
 
     // WhatsApp status is one link row to the connection page, not a duplicated panel.
     const waRow = screen.getByRole('link', { name: /حالة اتصال واتساب/ });

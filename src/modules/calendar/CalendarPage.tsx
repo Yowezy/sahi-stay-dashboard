@@ -150,7 +150,7 @@ export function CalendarPage() {
                 <tr>
                   <th scope="col" className="calendar-apartment-head">الشقة</th>
                   {dates.map((date) => (
-                    <th key={date} scope="col" className={cn(date === today && 'calendar-today')}>
+                    <th key={date} scope="col" aria-current={date === today ? 'date' : undefined} className={cn(date === today && 'calendar-today')}>
                       <span className="block text-xs font-medium text-muted-foreground">
                         {WEEKDAY_AR[weekdayOfDate(date)]}
                       </span>
