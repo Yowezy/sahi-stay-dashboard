@@ -125,6 +125,8 @@ export function CalendarPage() {
           </CardContent>
         </Card>
       ) : (
+        <>
+        <p className="text-[11px] text-muted-foreground lg:hidden">اسحب أفقيًا لعرض باقي الأيام. اسم الشقة ثابت.</p>
         <Card className="calendar-card gap-0 overflow-hidden py-0">
           <div className="calendar-scroll overflow-x-auto">
             <table className="occupancy-calendar" aria-label={`تقويم الشقق من ${formatDateAr(start)}`}>
@@ -139,7 +141,7 @@ export function CalendarPage() {
                       <span className="block text-xs font-semibold">
                         {formatNumber(Number(date.slice(8, 10)))}
                       </span>
-                      <span className="block text-[10px] text-muted-foreground">
+                      <span className="calendar-month block text-[10px] text-muted-foreground">
                         {formatDateAr(date, { weekday: false, year: false }).split(' ').slice(1).join(' ')}
                       </span>
                     </th>
@@ -202,6 +204,7 @@ export function CalendarPage() {
             </table>
           </div>
         </Card>
+        </>
       )}
 
       <BookingDetailDrawer booking={selected} onClose={closeDetail} />

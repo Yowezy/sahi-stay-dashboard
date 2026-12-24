@@ -11,7 +11,7 @@ describe('mobile booking card layout guards', () => {
     );
     expect(css).not.toContain('padding-left: 8.25rem');
     expect(css).toMatch(
-      /#main-content \.bookings-table td\[data-label='الحالة'\]\s*\{[^}]*position:\s*static;[^}]*order:\s*-1;/s,
+      /#main-content \.bookings-table td\[data-label='الحالة'\]\s*\{[^}]*grid-area:\s*status;[^}]*position:\s*static;/s,
     );
     expect(css).not.toMatch(/\.day-item \.status-badge\s*\{[^}]*position:\s*absolute/s);
     expect(css).toMatch(/#main-content \.day-item strong\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
@@ -46,5 +46,23 @@ describe('booking drawer and calendar layout guards', () => {
     expect(css).toMatch(/\.calendar-scroll\s*\{[^}]*overflow-x:\s*auto;/s);
     expect(css).toMatch(/\.calendar-scroll\s*\{[^}]*max-width:\s*100%;/s);
     expect(css).toMatch(/\.mobile-bottom-nav-badge\s*\{[^}]*font-size:\s*12px;/s);
+  });
+});
+
+describe('compact mobile bookings and calendar guards', () => {
+  it('renders bookings as compact rows with a whole-row tap target', () => {
+    expect(css).toMatch(/#main-content \.bookings-table tr\s*\{[^}]*min-height:\s*72px;/s);
+    expect(css).toMatch(
+      /#main-content \.bookings-table td\[data-label='الإجراءات'\]\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;/s,
+    );
+    expect(css).toMatch(/\.filter-card:not\(\.is-open\) \.field:not\(\.filter-search\)/);
+  });
+
+  it('keeps the mobile calendar apartment column sticky and compact', () => {
+    expect(css).toMatch(
+      /\.occupancy-calendar \.calendar-apartment-cell\s*\{[^}]*right:\s*0;/s,
+    );
+    expect(css).toMatch(/\.occupancy-calendar\s*\{[^}]*min-width:\s*816px;/s);
+    expect(css).toMatch(/\.calendar-month\s*\{[^}]*display:\s*none;/s);
   });
 });

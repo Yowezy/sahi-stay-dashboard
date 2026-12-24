@@ -273,88 +273,153 @@
   min-width: 0;
 }
 
-/* Bookings table becomes separate stacked cards on mobile while keeping
-   the semantic table markup intact for tests and assistive tech. */
+/* Bookings become compact scannable list rows on mobile (design-system list
+   row: 64-72px, title 16 semibold, secondary 14, caption floor 12). The whole
+   row is the tap target through the actions button; details open on tap.
+   Desktop keeps the table. */
 @media (max-width: 1023px) {
   #main-content .table-card {
-    overflow: visible;
-    background: transparent;
+    overflow: hidden;
+    background: var(--card);
     box-shadow: none;
   }
-
   #main-content .table-card > .overflow-x-auto,
   #main-content .table-card [data-slot='table-container'] {
     overflow: visible;
   }
-
   .bookings-table {
     display: block;
     min-width: 0;
   }
-
   .bookings-table thead {
     display: none;
   }
-
   #main-content .bookings-table tbody {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0;
     padding: 0;
-    background: transparent;
+    background: var(--card);
   }
-
   #main-content .bookings-table tr {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-height: 64px;
-    border: 1px solid var(--border);
-    border-radius: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'guest total'
+      'apartment status'
+      'stay status';
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 0.125rem;
+    min-height: 72px;
+    border-bottom: 1px solid var(--border);
     background: var(--card);
-    padding: 1rem;
+    padding: 0.75rem 1rem;
   }
-
-  #main-content .bookings-table tr.row-cancelled {
-    background: var(--card);
+  #main-content .bookings-table tr:last-child {
+    border-bottom: 0;
   }
-
   #main-content .bookings-table td {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
+    display: block;
+    min-width: 0;
     border: 0;
     padding: 0;
     white-space: normal;
   }
-
   #main-content .bookings-table td::before {
-    content: attr(data-label);
-    margin-bottom: 0.125rem;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted-foreground);
-  }
-
-  /* Booking status/details flow first in the mobile card so long Arabic
-     names and metadata wrap without overlapping the status badge. */
-  #main-content .bookings-table td[data-label='الحالة'] {
-    position: static;
-    order: -1;
-    min-width: 0;
-  }
-
-  #main-content .bookings-table td[data-label='الحالة']::before {
     content: none;
   }
-
-  #main-content .bookings-table td[data-label='الإجراءات'] {
-    border-top: 1px solid var(--border);
-    padding-top: 0.75rem;
+  /* Guest: name only; phone/reference live in the detail drawer. */
+  #main-content .bookings-table td[data-label='الضيف'] {
+    grid-area: guest;
   }
-
-  /* Payment confirmation stays visible and spans the full card width on mobile. */
+  #main-content .bookings-table td[data-label='الضيف'] .cell-stack > span {
+    display: none;
+  }
+  #main-content .bookings-table td[data-label='الضيف'] strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  /* Apartment + stay share the meta line. */
+  #main-content .bookings-table td[data-label='الشقة'] {
+    grid-area: apartment;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  #main-content .bookings-table td[data-label='الشقة'] .cell-stack {
+    display: inline;
+  }
+  #main-content .bookings-table td[data-label='الشقة'] strong {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  #main-content .bookings-table td[data-label='الشقة'] .cell-stack > span {
+    display: none;
+  }
+  #main-content .bookings-table td[data-label='الإقامة'] {
+    grid-area: stay;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  #main-content .bookings-table td[data-label='الإقامة'] .cell-stack {
+    display: inline;
+  }
+  #main-content .bookings-table td[data-label='الإقامة'] strong {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  #main-content .bookings-table td[data-label='الإجمالي'] {
+    grid-area: total;
+    text-align: end;
+  }
+  #main-content .bookings-table td[data-label='الحالة'] {
+    grid-area: status;
+    position: static;
+    min-width: 0;
+    text-align: end;
+  }
+  #main-content .bookings-table td[data-label='الحالة'] .cell-stack {
+    align-items: flex-end;
+  }
+  #main-content .bookings-table td[data-label='إثبات الدفع'] {
+    display: none;
+  }
+  /* Whole-row tap target; the button keeps its accessible name. */
+  #main-content .bookings-table td[data-label='الإجراءات'] {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+  }
+  #main-content .bookings-table td[data-label='الإجراءات'] button {
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: transparent;
+    font-size: 0;
+  }
+  #main-content .bookings-table td[data-label='الإجراءات'] button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+  /* Advanced filters collapse on mobile; search and status chips stay. */
+  #main-content .filter-card:not(.is-open) .field:not(.filter-search),
+  #main-content .filter-card:not(.is-open) .filter-clear {
+    display: none;
+  }
   #main-content .booking-confirm-button {
     width: 100%;
   }
@@ -1338,19 +1403,50 @@
 }
 
 @media (max-width: 1023.5px) {
+  /* Compact mobile calendar: sticky apartment column (physical right in RTL,
+     where inset-inline-start misplaces it during horizontal scroll), narrow
+     date columns so about six days fit beside it, month hidden. */
   .occupancy-calendar {
-    min-width: 920px;
+    min-width: 816px;
   }
   .occupancy-calendar th,
   .occupancy-calendar td {
-    min-width: 56px;
+    min-width: 52px;
+    padding: 2px;
+  }
+  .occupancy-calendar thead th {
+    padding: 6px 2px;
   }
   .occupancy-calendar .calendar-apartment-head,
   .occupancy-calendar .calendar-apartment-cell {
-    width: 120px;
-    min-width: 120px;
-    max-width: 120px;
+    right: 0;
+    inset-inline-start: auto;
+    width: 88px;
+    min-width: 88px;
+    max-width: 88px;
     padding-inline: 8px;
+    box-shadow: -1px 0 0 var(--border), -8px 0 12px -8px rgb(0 0 0 / 0.18);
+  }
+  .occupancy-calendar .calendar-apartment-cell span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .calendar-month {
+    display: none;
+  }
+  .calendar-cell {
+    height: 48px;
+  }
+  .calendar-cell-button,
+  .calendar-cell-static {
+    min-height: 44px;
+    align-items: center;
+    padding: 2px;
+    text-align: center;
+  }
+  .calendar-legend {
+    gap: 0.5rem 0.75rem;
   }
   .booking-detail-actions .booking-confirm-button {
     flex: 1 1 100%;

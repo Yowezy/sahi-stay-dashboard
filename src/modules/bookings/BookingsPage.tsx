@@ -37,6 +37,7 @@ export function BookingsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [notice, setNotice] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const deepLinkHandled = useRef<string | null>(null);
   const { data, loading, error, errorMessage } = useRepoQuery(
     () => Promise.all([repositories.bookings.list(), repositories.apartments.list(), repositories.coordinators.list()])
@@ -112,9 +113,13 @@ export function BookingsPage() {
               </button>);
           })}
         </div>
-        <Card className="filter-card gap-3 py-4">
+        <Card className={cn('filter-card gap-3 py-4', filtersOpen && 'is-open')}>
           <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="field flex min-w-0 flex-col gap-1.5">
+            <button type="button" className="filter-toggle flex min-h-11 items-center justify-between gap-2 border border-border bg-card px-3 text-sm font-semibold lg:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
+              <span>الفلاتر والترتيب{hasFilters ? ' · مفعّلة' : ''}</span>
+              <span aria-hidden="true">{filtersOpen ? 'إخفاء' : 'إظهار'}</span>
+            </button>
+            <div className="field filter-search flex min-w-0 flex-col gap-1.5">
               <label htmlFor="bookings-search" className="field-label text-xs font-medium">البحث</label>
               <Input id="bookings-search" type="search" value={filters.search}
                 placeholder="اسم الضيف، الجوال، رقم الحجز، الشقة..."
