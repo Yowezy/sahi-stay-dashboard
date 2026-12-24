@@ -18,6 +18,7 @@ import {
   RiExternalLinkLine,
   RiFileImageLine,
   RiFileList3Line,
+  RiFilter3Line,
   RiGroupLine,
   RiHotelBedLine,
   RiMapPinLine,
@@ -50,6 +51,7 @@ export type IconName =
   | 'plus'
   | 'check'
   | 'search'
+  | 'filter'
   | 'trash'
   | 'edit'
   | 'clock'
@@ -89,6 +91,7 @@ const ICONS: Record<IconName, RemixiconComponentType> = {
   plus: RiAddLine,
   check: RiCheckLine,
   search: RiSearchLine,
+  filter: RiFilter3Line,
   trash: RiDeleteBinLine,
   edit: RiEditLine,
   clock: RiTimeLine,

@@ -1523,4 +1523,4 @@ html { scroll-padding-top: 5rem; scroll-padding-bottom: 6rem; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
 
-:root { --sahi-css-build: "2026-12-24-glm-audit-filters-1"; }
+:root { --sahi-css-build: "2026-12-24-filter-icon-1"; }

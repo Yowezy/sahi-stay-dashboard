@@ -316,6 +316,7 @@ export function BookingsPage() {
               className="shrink-0 lg:hidden"
               aria-label={mobileFilterCount > 0 ? `فلاتر، ${formatNumber(mobileFilterCount)} مفعّلة` : 'فلاتر'}
               onClick={() => { setDraft(filters); setSheetOpen(true); }}>
+              <Icon name="filter" size={20} />
               فلاتر
               {mobileFilterCount > 0 ? <Badge aria-hidden="true">{formatNumber(mobileFilterCount)}</Badge> : null}
             </Button>
@@ -334,6 +335,7 @@ export function BookingsPage() {
               <PopoverTrigger asChild>
                 <Button type="button" variant="outline" data-testid="bookings-filters-desktop"
                   aria-label={desktopFilterCount > 0 ? `فلاتر، ${formatNumber(desktopFilterCount)} مفعّلة` : 'فلاتر'}>
+                  <Icon name="filter" size={18} />
                   فلاتر
                   {desktopFilterCount > 0 ? <Badge aria-hidden="true">{formatNumber(desktopFilterCount)}</Badge> : null}
                 </Button>
@@ -349,7 +351,7 @@ export function BookingsPage() {
         <Sheet open={sheetOpen} onOpenChange={(open) => { setSheetOpen(open); if (open) setDraft(filters); }}>
           <SheetContent side="bottom" className="max-h-[92dvh]">
             <SheetHeader className="px-4 pt-4 pb-2">
-              <SheetTitle>فلاتر</SheetTitle>
+              <SheetTitle className="flex items-center gap-2"><Icon name="filter" size={20} />فلاتر</SheetTitle>
               <SheetDescription className="sr-only">اختر الفلاتر ثم اعرض النتائج</SheetDescription>
             </SheetHeader>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
@@ -374,11 +376,11 @@ export function BookingsPage() {
                 <bdi>{chip.label}</bdi>
                 <button type="button" aria-label={chip.removeLabel} onClick={chip.onRemove}
                   className="applied-filter-remove inline-flex min-h-11 min-w-11 items-center justify-center text-sm lg:min-h-7 lg:min-w-7">
-                  <span aria-hidden="true">×</span>
+                  <Icon name="close" size={16} />
                 </button>
               </span>
             ))}
-            <Button type="button" variant="ghost" size="sm" onClick={() => updateFilters(DEFAULT_BOOKING_FILTERS)}>مسح الكل</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => updateFilters(DEFAULT_BOOKING_FILTERS)}><Icon name="close" size={16} />مسح الكل</Button>
           </div>
         ) : null}
         {filters.preset === 'custom' && filters.from && filters.to && filters.from > filters.to ? <p className="text-sm font-medium text-destructive" role="alert">تاريخ البداية بعد تاريخ النهاية. عدّل النطاق.</p> : null}
@@ -387,7 +389,7 @@ export function BookingsPage() {
           <Card><CardContent><EmptyState icon="bookings" title="ما فيه حجوزات" description="ابدأ بإضافة أول حجز يدوي." /></CardContent></Card>
         ) : filtered.length === 0 ? (
           <Card><CardContent><EmptyState icon="search" title="ما فيه نتائج" description="ما فيه حجوزات تطابق البحث أو الفلاتر الحالية."
-            action={<Button type="button" variant="outline" size="sm" onClick={() => updateFilters(DEFAULT_BOOKING_FILTERS)}>مسح الفلاتر</Button>} /></CardContent></Card>
+            action={<Button type="button" variant="outline" size="sm" onClick={() => updateFilters(DEFAULT_BOOKING_FILTERS)}><Icon name="filter" size={16} />مسح الفلاتر</Button>} /></CardContent></Card>
         ) : (<>
           <Card className="table-card gap-0 overflow-hidden py-0">
               <Table className="bookings-table" aria-label="جدول الحجوزات"><caption className="sr-only">حجوزات الشقق مع الضيف والشقة والإقامة والإجمالي والحالة وإثبات الدفع</caption>
