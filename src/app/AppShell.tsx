@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Separator } from '../components/ui/separator';
 import { confirmationCount } from '../modules/bookings/confirmationQueue';
 import { formatDateAr, formatNumber } from '../shared/format';
 import { todayRiyadh } from '../data/time';
@@ -43,7 +44,7 @@ export function AppShell({ route, children }: AppShellProps) {
     id === 'confirmation' && pendingCount !== null && pendingCount > 0
       ? `${label}، ${formatNumber(pendingCount)} إثبات بانتظار قرارك` : label;
   const badge = pendingCount !== null && pendingCount > 0 ? (
-    <span className="nav-count-badge ms-auto grid min-w-5 place-items-center bg-[var(--brand-lime)] px-1 text-[11px] font-bold text-primary" aria-hidden="true">{formatNumber(pendingCount)}</span>
+    <Badge className="nav-count-badge ms-auto min-w-5 bg-[var(--brand-lime)] px-1 text-[11px] font-bold text-primary" aria-hidden="true">{formatNumber(pendingCount)}</Badge>
   ) : null;
 
   return (
@@ -86,6 +87,7 @@ export function AppShell({ route, children }: AppShellProps) {
             </div>
           ))}
         </nav>
+        <Separator />
         <div className="sidebar-foot mt-auto flex flex-col gap-2 pt-1">
           {canConfirm ? (
             <a href="#/connect-whatsapp" className="sidebar-whatsapp flex items-center gap-2 border border-border px-3 py-2.5 text-xs font-medium transition-colors hover:bg-muted">
@@ -114,7 +116,7 @@ export function AppShell({ route, children }: AppShellProps) {
           const active = mobileActiveId === item.id;
           return (<a key={item.id} href={`#${item.path}`} className={cn('mobile-bottom-nav-link', active && 'is-active')} aria-current={active ? 'page' : undefined} aria-label={labelFor(item.id, item.label)}>
             <span className="mobile-bottom-nav-icon" aria-hidden="true"><Icon name={item.icon} size={22} />
-              {item.id === 'confirmation' && pendingCount !== null && pendingCount > 0 ? <span className="mobile-bottom-nav-badge">{formatNumber(pendingCount)}</span> : null}
+              {item.id === 'confirmation' && pendingCount !== null && pendingCount > 0 ? <Badge className="mobile-bottom-nav-badge">{formatNumber(pendingCount)}</Badge> : null}
             </span>
             <span className="mobile-bottom-nav-label">{item.id === 'confirmation' ? 'التأكيد' : item.label}</span>
           </a>);

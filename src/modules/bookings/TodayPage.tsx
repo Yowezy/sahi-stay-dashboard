@@ -7,6 +7,8 @@ import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { Button } from '../../components/ui/button';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '../../components/ui/alert';
+import { Badge } from '../../components/ui/badge';
 import { Card, CardContent, CardHeader } from '../../components/ui/card';
 import { todayRiyadh } from '../../data/time';
 import type { Booking } from '../../data/types';
@@ -52,7 +54,7 @@ function Section({ label, title, countLabel, bookings, emptyTitle, emptyDesc, on
       <Card className="h-full gap-3 py-4">
         <CardHeader className="flex flex-row items-center justify-between gap-2 px-4">
           <h2 className="card-title font-heading text-sm font-semibold">{title}</h2>
-          <span className="text-[11px] text-muted-foreground">{countLabel}</span>
+          <Badge variant="secondary">{countLabel}</Badge>
         </CardHeader>
         <CardContent className="px-4">
           {bookings.length === 0
@@ -131,7 +133,7 @@ export function TodayPage() {
           <Card className="gap-3 py-4">
             <CardHeader className="flex flex-row items-center justify-between gap-2 px-4">
               <h2 className="card-title font-heading text-sm font-semibold">يحتاج إجراء</h2>
-              <span className="text-[11px] text-muted-foreground">{formatNumber(summary.queue.length + summary.action.length + (whatsappAlert ? 1 : 0))} عنصر</span>
+              <Badge variant="secondary">{formatNumber(summary.queue.length + summary.action.length + (whatsappAlert ? 1 : 0))} عنصر</Badge>
             </CardHeader>
             <CardContent className="flex flex-col gap-3 px-4">
               {canWrite && summary.queue.length > 0 ? (
@@ -143,17 +145,17 @@ export function TodayPage() {
                   <span className="text-xs font-semibold">مراجعة الإثباتات ←</span>
                 </a>) : null}
               {whatsappAlert ? (
-                <a href="#/connect-whatsapp" className="flex flex-wrap items-center justify-between gap-2 border border-border p-4 transition-colors hover:bg-muted">
-                  <span className="flex items-center gap-2"><Icon name="whatsapp" size={18} />
-                    <strong className="text-sm font-semibold">واتساب غير متصل</strong>
-                    <span className="text-xs text-muted-foreground">رسائل الضيوف قد لا تصل أو تُرسل</span></span>
-                  <span className="text-xs font-semibold">فتح الربط ←</span>
-                </a>) : null}
-              {whatsappChecking ? (
-                <p role="status" className="flex items-center gap-2 border border-border bg-muted/40 p-4 text-xs text-muted-foreground">
+                <Alert className="p-4">
                   <Icon name="whatsapp" size={18} />
-                  {whatsappStatus === 'unknown' ? 'جاري التحقق من حالة واتساب…' : 'واتساب بانتظار الربط…'}
-                </p>) : null}
+                  <AlertTitle className="text-sm font-semibold">واتساب غير متصل</AlertTitle>
+                  <AlertDescription className="text-xs">رسائل الضيوف قد لا تصل أو تُرسل</AlertDescription>
+                  <AlertAction><a href="#/connect-whatsapp" className="text-xs font-semibold underline-offset-4 hover:underline">فتح الربط ←</a></AlertAction>
+                </Alert>) : null}
+              {whatsappChecking ? (
+                <Alert role="status" className="bg-muted/40 p-4">
+                  <Icon name="whatsapp" size={18} />
+                  <AlertTitle className="text-xs font-medium text-muted-foreground">{whatsappStatus === 'unknown' ? 'جاري التحقق من حالة واتساب…' : 'واتساب بانتظار الربط…'}</AlertTitle>
+                </Alert>) : null}
               {summary.action.length > 0
                 ? <ul className="flex flex-col gap-3" role="list">{summary.action.map((b) => <BookingRow key={b.id} booking={b} onOpen={openBooking} />)}</ul>
                 : summary.queue.length === 0 && !whatsappAlert && !whatsappChecking

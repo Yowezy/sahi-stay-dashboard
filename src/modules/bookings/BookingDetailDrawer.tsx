@@ -6,12 +6,13 @@ import { Icon } from '../../components/Icon';
 import { StatusBadge } from '../../components/StatusBadge';
 import { Button } from '../../components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '../../components/ui/dialog';
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '../../components/ui/sheet';
+import { Separator } from '../../components/ui/separator';
 import { Textarea } from '../../components/ui/textarea';
 import { toArabicErrorMessage } from '../../data/api/errors';
 import type { Booking } from '../../data/types';
@@ -202,23 +203,23 @@ export function BookingDetailDrawer({
 
   return (
     <>
-      <Dialog
+      <Sheet
         open
         onOpenChange={(nextOpen) => {
           if (!nextOpen && !busy) onClose();
         }}
       >
-        <DialogContent
-          variant="drawer"
+        <SheetContent
+          side="left"
           showCloseButton={false}
-          className="booking-detail-drawer"
+          className="booking-detail-drawer h-[100dvh] gap-0 overflow-hidden p-0"
           aria-label={`تفاصيل الحجز ${booking.reference}`}
         >
-          <DialogHeader className="flex shrink-0 flex-row items-center justify-between gap-3 border-b px-4 py-3 text-start sm:px-5">
+          <SheetHeader className="flex shrink-0 flex-row items-center justify-between gap-3 border-b px-4 py-3 text-start sm:px-5">
             <div className="flex min-w-0 items-center gap-2">
-              <DialogTitle className="min-w-0 truncate font-heading text-sm font-semibold sm:text-base">
+              <SheetTitle className="min-w-0 truncate font-heading text-sm font-semibold sm:text-base">
                 {booking.guestName}
-              </DialogTitle>
+              </SheetTitle>
               <StatusBadge
                 status={booking.status}
                 label={presentation.primaryLabel}
@@ -238,10 +239,10 @@ export function BookingDetailDrawer({
             >
               <Icon name="close" size={17} />
             </Button>
-          </DialogHeader>
-          <DialogDescription className="sr-only">
+          </SheetHeader>
+          <SheetDescription className="sr-only">
             تفاصيل الحجز {booking.reference} وإثبات الدفع والإجراءات
-          </DialogDescription>
+          </SheetDescription>
 
           <div className="booking-detail-body min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
             <section aria-label="نظرة عامة" className="flex flex-col gap-3">
@@ -292,15 +293,17 @@ export function BookingDetailDrawer({
               </div>
             </section>
 
-            {canWrite && (inQueue || booking.paymentProofUrl) ? (
-              <section aria-label="الدفع والإثبات" className="mt-5 flex flex-col gap-2">
+            {canWrite && (inQueue || booking.paymentProofUrl) ? (<>
+              <Separator className="my-5" />
+              <section aria-label="الدفع والإثبات" className=" flex flex-col gap-2">
                 <h3 className="font-heading text-sm font-semibold">الدفع والإثبات</h3>
                 <ProofViewer booking={booking} onRefresh={refreshDetail} />
               </section>
-            ) : null}
+            </>) : null}
 
-            {booking.status === 'confirmed' ? (
-              <section aria-label="الإرسال" className="mt-5 flex flex-col gap-2">
+            {booking.status === 'confirmed' ? (<>
+              <Separator className="my-5" />
+              <section aria-label="الإرسال" className=" flex flex-col gap-2">
                 <h3 className="font-heading text-sm font-semibold">الإرسال</h3>
                 <p className="text-xs leading-5 text-muted-foreground">
                   {booking.confirmationDelivery === 'sent'
@@ -310,9 +313,10 @@ export function BookingDetailDrawer({
                       : 'حالة إرسال التأكيد غير معروفة لهذا الحجز القديم.'}
                 </p>
               </section>
-            ) : null}
+            </>) : null}
 
-            <section aria-label="النشاط" className="mt-5 flex flex-col gap-1">
+            <Separator className="my-5" />
+            <section aria-label="النشاط" className=" flex flex-col gap-1">
               <h3 className="font-heading text-sm font-semibold">النشاط</h3>
               <p className="text-xs leading-5 text-muted-foreground">
                 أُنشئ الحجز: {formatDateTimeAr(booking.createdAt)}
@@ -454,8 +458,8 @@ export function BookingDetailDrawer({
               ) : null}
             </footer>
           ) : null}
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       <ConfirmDialog
         open={cancelOpen}

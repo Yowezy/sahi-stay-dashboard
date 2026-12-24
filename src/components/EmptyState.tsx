@@ -3,6 +3,8 @@ import { Icon, type IconName } from './Icon';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './ui/empty';
+import { Skeleton } from './ui/skeleton';
 import { RiErrorWarningLine } from '@remixicon/react';
 
 interface EmptyStateProps {
@@ -15,37 +17,26 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, action, compact = false }: EmptyStateProps) {
   return (
-    <div
-      className={`empty-state flex flex-col items-center justify-center gap-2 text-center ${
-        compact ? 'px-3 py-6' : 'px-4 py-10'
-      }`}
-    >
-      <span
-        className="empty-icon grid size-10 place-items-center bg-muted text-muted-foreground"
-        aria-hidden="true"
-      >
-        <Icon name={icon} size={22} />
-      </span>
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <p className="max-w-sm text-xs leading-6 text-muted-foreground">{description}</p>
-      {action ? <div className="empty-action mt-2">{action}</div> : null}
-    </div>
+    <Empty className={`empty-state ${compact ? 'px-3 py-6' : 'px-4 py-10'}`}>
+      <EmptyHeader>
+        <EmptyMedia variant="icon" className="empty-icon size-10 bg-muted text-muted-foreground">
+          <Icon name={icon} size={22} />
+        </EmptyMedia>
+        <EmptyTitle className="text-sm font-semibold">{title}</EmptyTitle>
+        <EmptyDescription className="max-w-sm text-xs leading-6">{description}</EmptyDescription>
+      </EmptyHeader>
+      {action ? <EmptyContent className="empty-action mt-2">{action}</EmptyContent> : null}
+    </Empty>
   );
 }
 
 export function LoadingState({ label = 'جاري التحميل…' }: { label?: string }) {
   return (
-    <div
-      className="flex min-h-28 items-center justify-center gap-2 border bg-card p-6 text-xs text-muted-foreground"
-      role="status"
-      aria-live="polite"
-    >
-      <span className="flex items-center gap-1" aria-hidden="true">
-        <span className="size-1.5 animate-pulse bg-foreground/60" />
-        <span className="size-1.5 animate-pulse bg-foreground/40 [animation-delay:150ms]" />
-        <span className="size-1.5 animate-pulse bg-foreground/20 [animation-delay:300ms]" />
-      </span>
-      <span>{label}</span>
+    <div className="flex min-h-28 flex-col justify-center gap-3 border bg-card p-6" role="status" aria-live="polite" aria-label={label}>
+      <Skeleton className="h-4 w-2/5" />
+      <Skeleton className="h-4 w-4/5" />
+      <Skeleton className="h-4 w-3/5" />
+      <span className="text-xs text-muted-foreground">{label}</span>
     </div>
   );
 }

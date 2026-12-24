@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
-import { Button } from './ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from './ui/dialog';
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from './ui/alert-dialog';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -23,9 +24,8 @@ interface ConfirmDialogProps {
 }
 
 /**
- * Confirmation prompt built on the shadcn Dialog primitive, presented as an
- * alertdialog. Non-modal on purpose: the page behind stays readable while the
- * prompt is open, including when an API error is shown inside it.
+ * Confirmation prompt built on the shadcn AlertDialog primitive for
+ * irreversible or guest-facing decisions.
  */
 export function ConfirmDialog({
   open,
@@ -40,23 +40,18 @@ export function ConfirmDialog({
   onClose,
 }: ConfirmDialogProps) {
   return (
-    <Dialog
+    <AlertDialog
       open={open}
-      modal={false}
       onOpenChange={(nextOpen) => {
         if (!nextOpen && !busy) onClose();
       }}
     >
-      <DialogContent
-        role="alertdialog"
-        showCloseButton={false}
-        className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-md gap-4 overflow-y-auto p-4 sm:p-5"
-      >
-        <DialogHeader className="gap-2 text-start">
-          <DialogTitle className="font-heading text-base font-semibold">
+      <AlertDialogContent className="max-h-[calc(100dvh-1.5rem)] gap-4 overflow-y-auto p-4 sm:p-5">
+        <AlertDialogHeader className="gap-2 text-start">
+          <AlertDialogTitle className="font-heading text-base font-semibold">
             {title}
-          </DialogTitle>
-          <DialogDescription asChild>
+          </AlertDialogTitle>
+          <AlertDialogDescription asChild>
             <div className="space-y-2 text-xs leading-6 text-muted-foreground">
               {message}
               {error ? (
@@ -68,22 +63,21 @@ export function ConfirmDialog({
                 </p>
               ) : null}
             </div>
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2 sm:justify-start">
-          <Button
-            type="button"
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2 sm:justify-start">
+          <AlertDialogAction
             variant={tone === 'danger' ? 'destructive' : 'default'}
-            onClick={onConfirm}
+            onClick={(event) => { event.preventDefault(); onConfirm(); }}
             disabled={busy}
           >
             {confirmLabel}
-          </Button>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+          </AlertDialogAction>
+          <AlertDialogCancel onClick={onClose} disabled={busy}>
             {cancelLabel}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

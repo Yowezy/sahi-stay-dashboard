@@ -145,3 +145,23 @@ Declared only inside `@media (max-width: 1023px)` on the scope selector; no new 
 - `src/App.tsx`: every screen route (`TodayPage`, `BookingsPage`, `ApartmentsPage`, `CoordinatorsPage`, `BotMessagesPage`, `ConnectWhatsAppPage`, `SettingsPage`, `AccountPage`) is `React.lazy()` loaded inside a route `Suspense` boundary with the shared `LoadingState`.
 - `vite.config.ts`: Rolldown `codeSplitting.groups` extracts `react-vendor` (`react`, `react-dom`, `scheduler`) and a limited `vendor` group (`@remixicon/react`, `sonner`, `class-variance-authority`, `cn`, `clsx`, `tailwind-merge`, `@radix-ui/react-slot`); Radix dialog/radio stay in lazy route chunks.
 - The app shell stays in the initial chunk; page code is fetched on demand, keeping individual chunks under the 500 kB warning threshold.
+
+## shadcn/ui component mapping (2026-12-24)
+
+shadcn/ui (radix-mira, olive, RTL) is the component base; Sahi tokens, Arabic RTL, Thmanyah headings, IBM Plex Sans Arabic body, lime/status palette, and the mobile scale above govern every primitive. No stock shadcn styling ships unadapted.
+
+| Surface | shadcn primitive | Sahi adaptation |
+|---|---|---|
+| Desktop navigation | Sidebar pattern composed from semantic nav + Button/Badge/Separator | Approved 240px inline-start sidebar kept; no stock SidebarProvider (would change approved desktop geometry) |
+| Mobile navigation | Custom bottom nav from semantic nav + Badge | 5 labelled destinations, safe-area, count badge hidden at zero/unknown |
+| Today needs-action | Alert + Badge + Card list rows | WhatsApp disconnected = Alert with action; checking = muted Alert, never needs-action; connected = no card |
+| Confirmation queue | Card + Badge + AlertDialog | Proof/amount/expiry together, sticky confirm, reject/cancel separated, no bulk confirm |
+| Bookings filters | Tabs (peer views) + Input search + NativeSelect advanced filters | Status tabs scroll on mobile at 44px; search always visible; advanced filters collapsible below lg |
+| Bookings data | Table desktop / compact list rows mobile | Same filtered data, whole-row tap, load 20 then more |
+| Booking detail | Sheet (inline-end/left in RTL) + Separator | Full-screen mobile 100dvh, 640px desktop, sticky header/footer, accessible title, Arabic close label |
+| Confirm dialogs | AlertDialog | Destructive/irreversible only; busy/error behavior preserved |
+| Forms/modals | Dialog sheet variant + Input/Label/NativeSelect/Switch/RadioGroup/Checkbox/Textarea | Full-screen sheet mobile, centered desktop, single column until lg |
+| Calendar | Card + Badge legend + custom resource grid | Apartments x dates tape-chart; shadcn Calendar is a date picker and is not used as resource grid; sticky apartment column, contained scroll |
+| Apartments | Card/CardFooter + Badge + Separator + Empty | Availability contained 7-column grid; entry secrets never on cards |
+| Empty/loading/error | Empty + Skeleton + Alert | Distinct first-use/no-results/error/loading; unknown never renders as empty or zero |
+| Feedback | Sonner toast + Alert | Transient success = toast; persistent fault = Alert |

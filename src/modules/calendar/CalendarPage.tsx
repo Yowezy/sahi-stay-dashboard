@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/EmptyStat
 import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
 import { Button } from '../../components/ui/button';
+import { Badge } from '../../components/ui/badge';
 import { Card, CardContent } from '../../components/ui/card';
 import { addDays, isValidDateString, todayRiyadh, weekdayOfDate } from '../../data/time';
 import type { Booking } from '../../data/types';
@@ -121,11 +122,11 @@ export function CalendarPage() {
       />
 
       <div className="calendar-legend flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="دليل ألوان التقويم">
-        <span><span className="calendar-swatch calendar-cell-confirmed" aria-hidden="true" /> مؤكد</span>
-        <span><span className="calendar-swatch calendar-cell-awaiting-confirmation" aria-hidden="true" /> بانتظار التأكيد</span>
-        <span><span className="calendar-swatch calendar-cell-awaiting-payment" aria-hidden="true" /> بانتظار الدفع</span>
-        <span><span className="calendar-swatch calendar-cell-blocked" aria-hidden="true" /> مغلقة</span>
-        <span><span className="calendar-swatch calendar-cell-available" aria-hidden="true" /> متاحة</span>
+        <Badge variant="outline"><span className="calendar-swatch calendar-cell-confirmed" aria-hidden="true" />مؤكد</Badge>
+        <Badge variant="outline"><span className="calendar-swatch calendar-cell-awaiting-confirmation" aria-hidden="true" />بانتظار التأكيد</Badge>
+        <Badge variant="outline"><span className="calendar-swatch calendar-cell-awaiting-payment" aria-hidden="true" />بانتظار الدفع</Badge>
+        <Badge variant="outline"><span className="calendar-swatch calendar-cell-blocked" aria-hidden="true" />مغلقة</Badge>
+        <Badge variant="outline"><span className="calendar-swatch calendar-cell-available" aria-hidden="true" />متاحة</Badge>
       </div>
 
       {loading && !data ? (

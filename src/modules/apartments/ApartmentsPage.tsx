@@ -9,7 +9,8 @@ import { PageHeader } from '../../components/PageHeader';
 import { ReadOnlyNotice } from '../../components/ReadOnlyNotice';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
-import { Card, CardContent, CardHeader } from '../../components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader } from '../../components/ui/card';
+import { Separator } from '../../components/ui/separator';
 import { toArabicErrorMessage } from '../../data/api/errors';
 import { todayRiyadh } from '../../data/time';
 import type { Apartment } from '../../data/types';
@@ -199,8 +200,9 @@ export function ApartmentsPage() {
                     />
                   </div>
 
-                  {canEdit ? (
-                    <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
+                  {canEdit ? (<>
+                    <Separator />
+                    <CardFooter className="mt-auto flex flex-wrap items-center gap-2 px-0 pt-3">
                       <Button
                         type="button"
                         variant="outline"
@@ -222,7 +224,7 @@ export function ApartmentsPage() {
                         <Icon name="trash" size={14} />
                         حذف
                       </Button>
-                    </div>
+                    </CardFooter></>
                   ) : null}
                 </CardContent>
               </Card>

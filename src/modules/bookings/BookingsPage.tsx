@@ -12,6 +12,8 @@ import { Card, CardContent } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { NativeSelect, NativeSelectOption } from '../../components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs';
+import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
 import { todayRiyadh } from '../../data/time';
 import type { Booking } from '../../data/types';
 import { bookingIdFromPath } from '../../app/routes';
@@ -95,24 +97,22 @@ export function BookingsPage() {
         description="سجل الحجوزات الكامل مع البحث والفلترة. افتح أي حجز لمراجعة تفاصيله وإثباته."
         actions={canWrite ? <Button type="button" onClick={() => setFormOpen(true)} disabled={apartments.length === 0}><Icon name="plus" size={16} />حجز جديد</Button> : null} />
       {!canWrite ? <ReadOnlyNotice /> : null}
-      {notice ? <p role="status" className="border border-border bg-muted/40 px-4 py-3 text-xs">{notice}</p> : null}
+      {notice ? <Alert role="status" className="bg-muted/40 px-4 py-3"><AlertTitle className="sr-only">تنبيه</AlertTitle><AlertDescription className="text-xs">{notice}</AlertDescription></Alert> : null}
       {loading && !data ? <LoadingState /> : error || !data ? (
         <ErrorState onRetry={() => invalidate()} message={errorMessage ?? undefined} />
       ) : (<>
-        <div className="booking-chip-row flex gap-2 overflow-x-auto pb-1" role="group" aria-label="فلاتر حالة الحجز">
-          {BOOKING_CHIPS.map((chip) => {
-            const active = filters.chip === chip.id;
-            const label = chip.id === 'awaiting-confirmation' && canWrite && pendingCount > 0
-              ? `${chip.label} (${formatNumber(pendingCount)})` : chip.label;
-            return (
-              <button key={chip.id} type="button" aria-pressed={active}
-                onClick={() => updateFilters({ ...filters, chip: chip.id as BookingChip })}
-                className={cn('booking-chip shrink-0 border px-3 text-xs font-medium transition-colors',
-                  active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted')}>
-                {label}
-              </button>);
-          })}
-        </div>
+        <Tabs value={filters.chip} onValueChange={(value) => updateFilters({ ...filters, chip: value as BookingChip })} dir="rtl">
+          <TabsList className="booking-chip-row flex w-full justify-start gap-2 overflow-x-auto bg-transparent p-0 pb-1" aria-label="فلاتر حالة الحجز">
+            {BOOKING_CHIPS.map((chip) => {
+              const label = chip.id === 'awaiting-confirmation' && canWrite && pendingCount > 0
+                ? `${chip.label} (${formatNumber(pendingCount)})` : chip.label;
+              return (
+                <TabsTrigger key={chip.id} value={chip.id} className="booking-chip shrink-0 border px-3 text-xs font-medium data-active:border-primary data-active:bg-primary data-active:text-primary-foreground">
+                  {label}
+                </TabsTrigger>);
+            })}
+          </TabsList>
+        </Tabs>
         <Card className={cn('filter-card gap-3 py-4', filtersOpen && 'is-open')}>
           <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <button type="button" className="filter-toggle flex min-h-11 items-center justify-between gap-2 border border-border bg-card px-3 text-sm font-semibold lg:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
