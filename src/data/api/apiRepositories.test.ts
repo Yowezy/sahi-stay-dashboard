@@ -324,6 +324,9 @@ describe('API repositories', () => {
           ],
         };
       }
+      if (request.method === 'GET' && request.path === '/api/bookings/booking-seed-1') {
+        return { body: { ...API_BOOKINGS[0]!, id: 'booking-seed-1', status: bookingStatus } };
+      }
       if (request.method === 'POST' && request.path === '/api/bookings') {
         return { status: 201, body: { ...API_BOOKINGS[0]!, ...(request.body as object), id: 'booking-new', reference: 'SS-NEW123' } };
       }

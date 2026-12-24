@@ -91,7 +91,13 @@ export interface ApiBooking {
   paymentStatus: ApiPaymentStatus;
   holdExpiresAt: string | null;
   confirmationDelivery: ApiConfirmationDelivery | null;
-  paymentProofUrl: string | null;
+  paymentProofUrl: string;
+  paymentClaimedAt?: string | null;
+  paymentProofExpiresAt?: string | null;
+  paymentProofKind?: 'image' | 'document' | null;
+  paymentProofMimeType?: string | null;
+  paymentProofReceivedAt?: string | null;
+  proofRejectionDelivery?: 'sent' | 'pending' | 'failed';
   source: ApiBookingSource;
   coordinatorId: string | null;
   coordinatorName: string;

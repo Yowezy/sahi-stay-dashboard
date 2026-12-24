@@ -9,7 +9,6 @@ import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
 import { OWNER_ONLY_TITLE, ReadOnlyNotice } from '../../components/ReadOnlyNotice';
 import { Alert, AlertDescription } from '../../components/ui/alert';
-import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
@@ -18,7 +17,7 @@ import { Switch } from '../../components/ui/switch';
 import { Textarea } from '../../components/ui/textarea';
 import { isApiError, toArabicErrorMessage } from '../../data/api/errors';
 import { WHATSAPP_STATUS_LABELS } from '../../shared/labels';
-import { formatTimeAr } from '../../shared/format';
+import {} from '../../shared/format';
 import { isValidPhoneNumber, samePhoneNumber } from '../../shared/validation';
 import {
   missingTransferFields,
@@ -176,55 +175,12 @@ export function SettingsPage() {
         <ErrorState onRetry={() => invalidate()} message={errorMessage ?? undefined} />
       ) : (
         <>
-          <section className="whatsapp-panel" aria-label="حالة اتصال واتساب">
-            <Card className="gap-4 border-0 bg-primary py-5 text-primary-foreground ring-0">
-              <CardHeader className="wa-panel-head flex flex-row flex-wrap items-start justify-between gap-3 px-5">
-                <div className="min-w-0">
-                  <p className="wa-eyebrow flex items-center gap-2 text-[11px] font-semibold text-[var(--brand-lime)]">
-                    <Icon name="whatsapp" size={15} />
-                    تكامل واتساب
-                  </p>
-                  <h2 className="wa-title mt-1 font-heading text-lg font-bold">
-                    قناة الحجوزات والردود التلقائية
-                  </h2>
-                </div>
-                <span className="wa-status inline-flex items-center gap-1.5 border border-[var(--brand-lime)]/35 bg-[var(--brand-lime)]/15 px-2.5 py-1 text-[11px] font-semibold text-[var(--brand-lime)]">
-                  <span className="wa-dot size-1.5 bg-[var(--brand-lime)]" aria-hidden="true" />
-                  {WHATSAPP_STATUS_LABELS[settings.whatsappStatus]}
-                </span>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3 px-5">
-                <dl className="wa-grid grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="wa-cell border border-primary-foreground/12 bg-primary-foreground/5 p-3">
-                    <dt className="text-[10px] text-primary-foreground/60">رقم جوال تنبيهات المالك</dt>
-                    <dd className="mt-1 text-sm font-semibold" dir="ltr">
-                      {settings.ownerAlertNumber || 'غير محدد'}
-                    </dd>
-                  </div>
-                  <div className="wa-cell border border-primary-foreground/12 bg-primary-foreground/5 p-3">
-                    <dt className="text-[10px] text-primary-foreground/60">رقم واتساب المنشأة</dt>
-                    <dd
-                      className="mt-1 text-sm font-semibold"
-                      dir={settings.whatsappNumber ? 'ltr' : undefined}
-                    >
-                      {settings.whatsappNumber || 'غير مربوط'}
-                    </dd>
-                  </div>
-                </dl>
-                <p className="wa-note text-[11px] leading-5 text-primary-foreground/60">
-                  رقم واتساب وحالة الربط للعرض فقط؛ تُدار من خدمة واتساب. رقم تنبيهات المالك
-                  يمكن تعديله من نموذج الإعدادات أدناه. لإدارة الربط افتح صفحة{' '}
-                  <a
-                    href="#/connect-whatsapp"
-                    className="font-semibold text-[var(--brand-lime)] underline-offset-4 hover:underline"
-                  >
-                    ربط واتساب
-                  </a>
-                  .
-                </p>
-              </CardContent>
-            </Card>
-          </section>
+          <a href="#/connect-whatsapp" className="flex flex-wrap items-center justify-between gap-2 border border-border bg-card px-4 py-3 text-xs transition-colors hover:bg-muted/50" aria-label="حالة اتصال واتساب — فتح صفحة ربط واتساب">
+            <span className="flex items-center gap-2"><Icon name="whatsapp" size={16} />
+              <strong className="font-semibold">واتساب: {WHATSAPP_STATUS_LABELS[settings.whatsappStatus]}</strong>
+              <span className="text-muted-foreground" dir={settings.whatsappNumber ? 'ltr' : undefined}>{settings.whatsappNumber || 'غير مربوط'}</span></span>
+            <span className="font-semibold">إدارة الربط ←</span>
+          </a>
 
           <form className="settings-form flex flex-col gap-4" noValidate onSubmit={handleSubmit}>
             <Card className="form-card gap-3 py-4">
@@ -594,23 +550,6 @@ export function SettingsPage() {
             </div>
           </form>
 
-          <section aria-label="ملخص أوقات الدخول والخروج">
-            <Card className="py-3">
-              <CardContent className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <Icon name="clock" size={14} />
-                  الدخول: <strong className="text-foreground">{formatTimeAr(settings.checkInTime)}</strong>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Icon name="clock" size={14} />
-                  الخروج: <strong className="text-foreground">{formatTimeAr(settings.checkOutTime)}</strong>
-                </span>
-                <Badge variant="outline" className="h-auto text-[10px]">
-                  {settings.city}
-                </Badge>
-              </CardContent>
-            </Card>
-          </section>
         </>
       )}
 

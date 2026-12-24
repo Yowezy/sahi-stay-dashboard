@@ -27,6 +27,8 @@ interface BookingFormModalProps {
   bookings: Booking[];
   onClose: () => void;
   onCreated?: (booking: Booking) => void;
+  initialApartmentId?: string;
+  initialCheckIn?: string;
 }
 
 const FIELD_ORDER: Array<keyof BookingDraft> = [
@@ -46,13 +48,16 @@ export function BookingFormModal({
   bookings,
   onClose,
   onCreated,
+  initialApartmentId,
+  initialCheckIn,
 }: BookingFormModalProps) {
   const { repositories, invalidate } = useData();
   const { toast } = useToast();
   const today = todayRiyadh();
-  const [draft, setDraft] = useState<BookingDraft>(() =>
-    createEmptyBookingDraft(apartments[0]?.id ?? ''),
-  );
+  const [draft, setDraft] = useState<BookingDraft>(() => ({
+    ...createEmptyBookingDraft(initialApartmentId ?? apartments[0]?.id ?? ''),
+    checkIn: initialCheckIn ?? '',
+  }));
   const [errors, setErrors] = useState<BookingErrors>({});
   const [submitError, setSubmitError] = useState('');
   const [saving, setSaving] = useState(false);

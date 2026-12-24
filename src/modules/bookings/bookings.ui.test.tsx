@@ -18,33 +18,21 @@ async function seedReference(
 }
 
 describe('Today page', () => {
-  it('shows arrivals, departures, staying guests and awaiting payments, then confirms a payment', async () => {
-    const { repositories } = renderApp('/today');
-    const heading = await screen.findByRole('heading', { name: 'اليوم', level: 1 });
-    expect(heading).toBeInTheDocument();
-
-    const { id, reference } = await seedReference(repositories, 'خالد الشمري');
-    const confirmButtons = await screen.findAllByRole('button', {
-      name: `تأكيد دفع الحجز ${reference}`,
-    });
-
-    // Arrivals, departures, staying and awaiting sections are all present.
+  it('starts with needs action, then arrivals/departures/staying, and opens the confirmation queue', async () => {
+    const { repositories, user } = renderApp('/today');
+    await screen.findByRole('heading', { name: 'اليوم', level: 1 });
+    const { reference } = await seedReference(repositories, 'خالد الشمري');
+    const needsAction = await screen.findByRole('region', { name: 'يحتاج إجراء' });
     expect(screen.getByRole('region', { name: 'وصول اليوم' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'مغادرة اليوم' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'المقيمون الآن' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'بانتظار الدفع' })).toBeInTheDocument();
-    expect(screen.getByText('منى العبدالله')).toBeInTheDocument();
-    expect(screen.getByText('فهد الدوسري')).toBeInTheDocument();
-
-    fireEvent.click(confirmButtons[0]!);
-    await waitFor(async () => {
-      expect((await repositories.bookings.get(id))?.status).toBe('confirmed');
-    });
-    await waitFor(() => {
-      expect(
-        screen.queryAllByRole('button', { name: `تأكيد دفع الحجز ${reference}` }),
-      ).toHaveLength(0);
-    });
+    // Needs action comes before arrivals in document order.
+    expect(needsAction.compareDocumentPosition(screen.getByRole('region', { name: 'وصول اليوم' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByText(/إشغال الليلة/).length).toBeGreaterThan(0);
+    const queueLink = within(needsAction).getByRole('link', { name: /بانتظار التأكيد/ });
+    await user.click(queueLink);
+    await screen.findByRole('heading', { name: 'بانتظار التأكيد', level: 1 });
+    expect(await screen.findByRole('button', { name: new RegExp(`مراجعة إثبات حجز خالد الشمري ${reference}`) })).toBeInTheDocument();
   });
 
   it('creates a manual booking from a Today modal with validation and a live quote', async () => {
@@ -189,49 +177,39 @@ describe('Bookings page', () => {
     expect(within(table).getByText('خالد الشمري')).toBeInTheDocument();
 
     const { id, reference } = await seedReference(repositories, 'خالد الشمري');
-    const proofLink = within(table).getByRole('link', {
-      name: `عرض إثبات دفع الحجز ${reference}`,
-    });
-    expect(proofLink).toHaveAttribute('href', '/proofs/mock-transfer.svg');
-    expect(proofLink.querySelector('img')).toHaveAttribute('alt', `إثبات تحويل الحجز ${reference}`);
-
-    const confirmButton = within(table).getByRole('button', {
-      name: `تأكيد الحجز ${reference}`,
-    });
-    fireEvent.click(confirmButton);
+    expect(within(table).getByText('وصل — بانتظار المراجعة')).toBeInTheDocument();
+    await user.click(within(table).getByRole('button', { name: new RegExp(`تفاصيل حجز خالد الشمري ${reference}`) }));
+    const drawer = await screen.findByRole('dialog', { name: /خالد الشمري/ });
+    const proofImg = await within(drawer).findByAltText(`إثبات تحويل الحجز ${reference}`);
+    expect(proofImg).toHaveAttribute('src', '/proofs/mock-transfer.svg');
+    fireEvent.click(within(drawer).getByRole('button', { name: `تأكيد الحجز ${reference}` }));
     await waitFor(async () => {
       expect((await repositories.bookings.get(id))?.status).toBe('confirmed');
     });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    const cancelButton = await within(table).findByRole('button', {
-      name: `إلغاء الحجز ${reference}`,
-    });
-    fireEvent.click(cancelButton);
+    await user.click(within(table).getByRole('button', { name: new RegExp(`تفاصيل حجز خالد الشمري ${reference}`) }));
+    const drawer2 = await screen.findByRole('dialog', { name: /خالد الشمري/ });
+    fireEvent.click(within(drawer2).getByRole('button', { name: `إلغاء الحجز ${reference}` }));
     const dialog = await screen.findByRole('alertdialog', { name: 'إلغاء الحجز؟' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'إلغاء الحجز' }));
     await waitFor(async () => {
       expect((await repositories.bookings.get(id))?.status).toBe('cancelled');
     });
+    await user.click(screen.getByRole('button', { name: 'ملغي' }));
     await waitFor(() => {
-      const cancelledRow = within(table).getByText(reference).closest('tr')!;
+      const cancelledRow = within(screen.getByRole('table', { name: 'جدول الحجوزات' })).getByText(reference).closest('tr')!;
       expect(within(cancelledRow).getAllByText('ملغي')).toHaveLength(1);
       const actionsCell = cancelledRow.querySelector<HTMLElement>('td[data-label="الإجراءات"]');
       expect(actionsCell).not.toBeNull();
       expect(within(actionsCell as HTMLElement).queryByText('ملغي')).not.toBeInTheDocument();
     });
-    await waitFor(() => {
-      expect(
-        within(table).queryByRole('button', { name: `تأكيد الحجز ${reference}` }),
-      ).not.toBeInTheDocument();
-      expect(
-        within(table).queryByRole('button', { name: `إلغاء الحجز ${reference}` }),
-      ).not.toBeInTheDocument();
-    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // Status filter shows only cancelled bookings and clear filters resets everything.
     await user.clear(search);
     await waitFor(() => expect(search).toHaveValue(''));
-    await user.selectOptions(screen.getByLabelText('الحالة'), 'confirmed');
+    await user.click(screen.getByRole('button', { name: 'مؤكد' }));
     await waitFor(() => {
       const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
       expect(within(currentTable).getByText('منى العبدالله')).toBeInTheDocument();
@@ -270,15 +248,14 @@ describe('Bookings page', () => {
     const { repositories, user } = renderApp('/bookings', storage);
     await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
     const table = await screen.findByRole('table', { name: 'جدول الحجوزات' });
+    expect(within(table).queryByText('SS-EXP123')).not.toBeInTheDocument();
 
-    const expiredRow = within(table).getByText('SS-EXP123').closest('tr')!;
-    expect(within(expiredRow).getByText('منتهي')).toBeInTheDocument();
-    expect(within(expiredRow).queryByText('ملغي')).not.toBeInTheDocument();
-
-    await user.selectOptions(screen.getByLabelText('الحالة'), 'expired');
+    await user.click(screen.getByRole('button', { name: 'منتهي' }));
     await waitFor(() => {
       const currentTable = screen.getByRole('table', { name: 'جدول الحجوزات' });
-      expect(within(currentTable).getByText('SS-EXP123')).toBeInTheDocument();
+      const expiredRow = within(currentTable).getByText('SS-EXP123').closest('tr')!;
+      expect(within(expiredRow).getByText('منتهي')).toBeInTheDocument();
+      expect(within(expiredRow).queryByText('ملغي')).not.toBeInTheDocument();
     });
     await user.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
     await waitFor(async () => {
@@ -290,21 +267,21 @@ describe('Bookings page', () => {
     const confirmedRow = within(currentTable).getByText('منى العبدالله').closest('tr')!;
     expect(within(confirmedRow).queryByText('الدفع: مدفوع')).not.toBeInTheDocument();
     expect(within(confirmedRow).getByText('التأكيد قيد الإرسال')).toBeInTheDocument();
-    const resend = within(confirmedRow).getByRole('button', {
-      name: `إعادة إرسال تأكيد الحجز ${confirmed.reference}`,
-    });
-    await user.click(resend);
+    await user.click(within(confirmedRow).getByRole('button', { name: new RegExp(`تفاصيل حجز منى العبدالله ${confirmed.reference}`) }));
+    const drawer = await screen.findByRole('dialog', { name: /منى العبدالله/ });
+    await user.click(within(drawer).getByRole('button', { name: 'إعادة إرسال التأكيد' }));
     await waitFor(async () => {
       const saved = (await repositories.bookings.get(confirmed.id))!;
       expect(saved.confirmationDelivery).toBe('sent');
     });
+    await user.click(within(drawer).getByRole('button', { name: 'إغلاق تفاصيل الحجز' }));
     await waitFor(() => {
       const refreshed = screen.getByRole('table', { name: 'جدول الحجوزات' });
       const refreshedRow = within(refreshed).getByText(confirmed.reference).closest('tr')!;
       expect(within(refreshedRow).queryByText('تم إرسال التأكيد')).not.toBeInTheDocument();
       expect(within(refreshedRow).queryByText('الدفع: مدفوع')).not.toBeInTheDocument();
     });
-    const waitingRow = within(currentTable).getByText('خالد الشمري').closest('tr')!;
+    const waitingRow = within(screen.getByRole('table', { name: 'جدول الحجوزات' })).getByText('خالد الشمري').closest('tr')!;
     expect(within(waitingRow).getByText('بانتظار التأكيد')).toBeInTheDocument();
     expect(within(waitingRow).queryByText(/ينتهي التثبيت/)).not.toBeInTheDocument();
   });
@@ -363,9 +340,10 @@ describe('Bookings page', () => {
       STORAGE_KEY,
       JSON.stringify({ schemaVersion: 1, seedDate: FIXED_TODAY, ...seed }),
     );
-    renderApp('/bookings', storage);
+    const { user } = renderApp('/bookings?chip=all', storage);
     await screen.findByRole('heading', { name: 'الحجوزات', level: 1 });
     const table = await screen.findByRole('table', { name: 'جدول الحجوزات' });
+    void user;
 
     const row = (name: string) => within(table).getByText(name).closest('tr')!;
     expect(within(row('حجز مرسل')).queryByText('تم إرسال التأكيد')).not.toBeInTheDocument();

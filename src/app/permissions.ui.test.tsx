@@ -23,6 +23,7 @@ function renderReadOnly(path: string): Repositories {
       manageWhatsAppLinking: false,
     },
   };
+  window.history.replaceState(null, '', `#${path}`);
   render(<App repositories={repositories} initialPath={path} />);
   return repositories;
 }
@@ -40,13 +41,15 @@ describe('read-only reception permissions', () => {
     expect(screen.queryByRole('button', { name: 'حجز جديد' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /إعادة إرسال/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /عرض إثبات دفع/ })).not.toBeInTheDocument();
-    expect(screen.getAllByText('عرض فقط').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /تفاصيل حجز/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/وصل — بانتظار المراجعة/)).not.toBeInTheDocument();
   });
 
   it('hides confirm and manual booking actions on Today for reception', async () => {
     renderReadOnly('/today');
     await screen.findByRole('heading', { name: 'اليوم', level: 1 });
-    await screen.findByRole('region', { name: 'بانتظار الدفع' });
+    await screen.findByRole('region', { name: 'يحتاج إجراء' });
+    expect(screen.queryByRole('link', { name: /بانتظار التأكيد/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /تأكيد دفع الحجز/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'حجز جديد' })).not.toBeInTheDocument();
   });
@@ -88,7 +91,7 @@ describe('read-only reception permissions', () => {
     expect(screen.queryByText('التواصل والأتمتة')).not.toBeInTheDocument();
   });
 
-  it.each(['/settings', '/bot-messages', '/connect-whatsapp'])(
+  it.each(['/settings', '/bot-messages', '/connect-whatsapp', '/confirmation'])(
     'falls back to a safe route when reception opens owner-only route %s',
     async (path) => {
       renderReadOnly(path);

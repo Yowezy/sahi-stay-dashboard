@@ -22,6 +22,8 @@ import {
   RiHotelBedLine,
   RiMapPinLine,
   RiMenuLine,
+  RiMoreLine,
+  RiPhoneLine,
   RiMessage2Line,
   RiMoneyDollarCircleLine,
   RiQrCodeLine,
@@ -64,7 +66,8 @@ export type IconName =
   | 'proof'
   | 'money'
   | 'qr'
-  | 'refresh';
+  | 'refresh'
+  | 'more';
 
 interface IconProps {
   name: IconName;
@@ -90,7 +93,7 @@ const ICONS: Record<IconName, RemixiconComponentType> = {
   edit: RiEditLine,
   clock: RiTimeLine,
   pin: RiMapPinLine,
-  phone: RiChat1Line,
+  phone: RiPhoneLine,
   chat: RiChat1Line,
   external: RiExternalLinkLine,
   warning: RiErrorWarningLine,
@@ -103,6 +106,7 @@ const ICONS: Record<IconName, RemixiconComponentType> = {
   money: RiMoneyDollarCircleLine,
   qr: RiQrCodeLine,
   refresh: RiRefreshLine,
+  more: RiMoreLine,
 };
 
 export const ARROW_LEFT_ICON = RiArrowLeftLine;

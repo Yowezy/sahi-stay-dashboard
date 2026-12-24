@@ -1,0 +1,221 @@
+import { useMemo, useState } from 'react';
+import { useData } from '../../app/DataProvider';
+import { navigateHash, useHashParams } from '../../app/useHashRoute';
+import { useRepoQuery } from '../../app/useRepoQuery';
+import { EmptyState, ErrorState, LoadingState } from '../../components/EmptyState';
+import { Icon } from '../../components/Icon';
+import { PageHeader } from '../../components/PageHeader';
+import { Button } from '../../components/ui/button';
+import { Card, CardContent } from '../../components/ui/card';
+import { addDays, isValidDateString, todayRiyadh, weekdayOfDate } from '../../data/time';
+import type { Booking } from '../../data/types';
+import { WEEKDAY_AR, formatDateAr, formatNumber } from '../../shared/format';
+import { BookingDetailDrawer } from '../bookings/BookingDetailDrawer';
+import { BookingFormModal } from '../bookings/BookingFormModal';
+import { getApartmentCalendar } from '../bookings/bookingRules';
+import { needsConfirmation } from '../bookings/confirmationQueue';
+import { cn } from '@/lib/utils';
+
+const DAYS = 14;
+
+function cellLabel(booking: Booking | null, status: string): string {
+  if (status === 'blocked') return 'مغلقة';
+  if (status === 'past') return 'ماضية';
+  if (!booking) return 'متاحة';
+  if (needsConfirmation(booking)) return 'بانتظار التأكيد';
+  if (booking.status === 'awaiting-payment') return 'بانتظار الدفع';
+  return 'مؤكد';
+}
+
+function cellTone(booking: Booking | null, status: string): string {
+  if (status === 'blocked') return 'calendar-cell-blocked';
+  if (status === 'past') return 'calendar-cell-past';
+  if (!booking) return 'calendar-cell-available';
+  if (needsConfirmation(booking)) return 'calendar-cell-awaiting-confirmation';
+  if (booking.status === 'awaiting-payment') return 'calendar-cell-awaiting-payment';
+  return 'calendar-cell-confirmed';
+}
+
+export function CalendarPage() {
+  const { repositories, invalidate } = useData();
+  const { params } = useHashParams();
+  const today = todayRiyadh();
+  const canWrite = repositories.capabilities.updateBookingStatus;
+  const startParam = params.get('start') ?? '';
+  const start = isValidDateString(startParam) && startParam >= today ? startParam : today;
+  const selectedId = params.get('booking');
+  const [formSeed, setFormSeed] = useState<{ apartmentId: string; checkIn: string } | null>(null);
+
+  const { data, loading, error, errorMessage } = useRepoQuery(
+    () =>
+      Promise.all([
+        repositories.bookings.list(),
+        repositories.apartments.list(),
+        repositories.coordinators.list(),
+      ]).then(([bookings, apartments, coordinators]) => ({ bookings, apartments, coordinators })),
+    [],
+  );
+
+  const bookings = data?.bookings ?? [];
+  const apartments = data?.apartments ?? [];
+  const coordinators = data?.coordinators ?? [];
+  const dates = useMemo(
+    () => Array.from({ length: DAYS }, (_, index) => addDays(start, index)),
+    [start],
+  );
+  const selected = bookings.find((booking) => booking.id === selectedId) ?? null;
+
+  function moveStart(days: number) {
+    const next = addDays(start, days);
+    const clamped = next < today ? today : next;
+    navigateHash(clamped === today ? '/calendar' : `/calendar?start=${clamped}`);
+  }
+
+  function openBooking(booking: Booking) {
+    const query = new URLSearchParams();
+    if (start !== today) query.set('start', start);
+    query.set('booking', booking.id);
+    navigateHash(`/calendar?${query.toString()}`);
+  }
+
+  function closeDetail() {
+    navigateHash(start === today ? '/calendar' : `/calendar?start=${start}`);
+  }
+
+  return (
+    <div className="page flex flex-col gap-5">
+      <PageHeader
+        eyebrow="الإشغال والإتاحة"
+        title="التقويم"
+        description="الشقق مقابل التواريخ. الملغي والمنتهي لا يظهران هنا."
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => moveStart(-DAYS)}
+              disabled={start <= today}
+            >
+              السابق
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => moveStart(DAYS)}>
+              التالي
+            </Button>
+          </div>
+        }
+      />
+
+      <div className="calendar-legend flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground" aria-label="دليل ألوان التقويم">
+        <span><span className="calendar-swatch calendar-cell-confirmed" aria-hidden="true" /> مؤكد</span>
+        <span><span className="calendar-swatch calendar-cell-awaiting-confirmation" aria-hidden="true" /> بانتظار التأكيد</span>
+        <span><span className="calendar-swatch calendar-cell-awaiting-payment" aria-hidden="true" /> بانتظار الدفع</span>
+        <span><span className="calendar-swatch calendar-cell-blocked" aria-hidden="true" /> مغلقة</span>
+        <span><span className="calendar-swatch calendar-cell-available" aria-hidden="true" /> متاحة</span>
+      </div>
+
+      {loading && !data ? (
+        <LoadingState />
+      ) : error || !data ? (
+        <ErrorState onRetry={() => invalidate()} message={errorMessage ?? undefined} />
+      ) : apartments.length === 0 ? (
+        <Card>
+          <CardContent>
+            <EmptyState icon="apartments" title="ما فيه شقق" description="أضف شقة أولًا لعرض تقويمها." />
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="calendar-card gap-0 overflow-hidden py-0">
+          <div className="calendar-scroll overflow-x-auto">
+            <table className="calendar-grid" aria-label={`تقويم الشقق من ${formatDateAr(start)}`}>
+              <thead>
+                <tr>
+                  <th scope="col" className="calendar-apartment-head">الشقة</th>
+                  {dates.map((date) => (
+                    <th key={date} scope="col" className={cn(date === today && 'calendar-today')}>
+                      <span className="block text-[10px] font-medium text-muted-foreground">
+                        {WEEKDAY_AR[weekdayOfDate(date)]}
+                      </span>
+                      <span className="block text-xs font-semibold">
+                        {formatNumber(Number(date.slice(8, 10)))}
+                      </span>
+                      <span className="block text-[10px] text-muted-foreground">
+                        {formatDateAr(date, { weekday: false, year: false }).split(' ').slice(1).join(' ')}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {apartments.map((apartment) => {
+                  const nights = getApartmentCalendar(apartment, bookings, start, DAYS, today);
+                  return (
+                    <tr key={apartment.id}>
+                      <th scope="row" className="calendar-apartment-cell">
+                        <span className="block break-words text-xs font-semibold">{apartment.name}</span>
+                        <span className="block text-[10px] font-normal text-muted-foreground">
+                          {apartment.district}
+                        </span>
+                      </th>
+                      {nights.map((night) => {
+                        const booking = night.booking;
+                        const label = cellLabel(booking, night.status);
+                        const content = booking ? (
+                          <>
+                            <span className="block truncate text-[10px] font-semibold">{booking.guestName}</span>
+                            <span className="block truncate text-[9px]">{label}</span>
+                          </>
+                        ) : (
+                          <span className="block text-[9px]">{label}</span>
+                        );
+                        return (
+                          <td key={night.date} className={cn('calendar-cell', cellTone(booking, night.status))}>
+                            {booking ? (
+                              <button
+                                type="button"
+                                className="calendar-cell-button"
+                                onClick={() => openBooking(booking)}
+                                aria-label={`${apartment.name} ${formatDateAr(night.date)} ${label} ${booking.guestName}`}
+                              >
+                                {content}
+                              </button>
+                            ) : canWrite && night.status === 'available' ? (
+                              <button
+                                type="button"
+                                className="calendar-cell-button"
+                                onClick={() => setFormSeed({ apartmentId: apartment.id, checkIn: night.date })}
+                                aria-label={`حجز جديد في ${apartment.name} بتاريخ ${formatDateAr(night.date)}`}
+                              >
+                                <Icon name="plus" size={12} />
+                                {content}
+                              </button>
+                            ) : (
+                              <span className="calendar-cell-static">{content}</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      <BookingDetailDrawer booking={selected} onClose={closeDetail} />
+
+      {formSeed ? (
+        <BookingFormModal
+          apartments={apartments}
+          coordinators={coordinators}
+          bookings={bookings}
+          initialApartmentId={formSeed.apartmentId}
+          initialCheckIn={formSeed.checkIn}
+          onClose={() => setFormSeed(null)}
+        />
+      ) : null}
+    </div>
+  );
+}

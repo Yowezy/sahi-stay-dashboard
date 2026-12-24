@@ -198,6 +198,14 @@ export function mapApiBooking(dto: ApiBooking): Booking {
     holdExpiresAt: normalizeText(dto.holdExpiresAt) || null,
     confirmationDelivery: mapConfirmationDelivery(dto.confirmationDelivery),
     paymentProofUrl: dto.paymentProofUrl ? dto.paymentProofUrl : null,
+    paymentClaimedAt: normalizeText(dto.paymentClaimedAt) || null,
+    paymentProofExpiresAt: normalizeText(dto.paymentProofExpiresAt) || null,
+    paymentProofKind:
+      dto.paymentProofKind === 'image' || dto.paymentProofKind === 'document'
+        ? dto.paymentProofKind
+        : null,
+    paymentProofMimeType: normalizeText(dto.paymentProofMimeType) || null,
+    paymentProofReceivedAt: normalizeText(dto.paymentProofReceivedAt) || null,
     source: mapBookingSource(dto.source),
     coordinatorId: dto.coordinatorId ?? null,
     coordinatorName: normalizeText(dto.coordinatorName),

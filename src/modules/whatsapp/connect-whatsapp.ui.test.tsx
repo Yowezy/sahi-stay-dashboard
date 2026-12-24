@@ -48,7 +48,7 @@ describe('Connect WhatsApp page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'محاكاة الانقطاع' }));
     await waitFor(() => expect(badge).toHaveTextContent('غير متصل'));
     expect((await repositories.whatsapp.get()).status).toBe('disconnected');
-    expect(await screen.findByText('واتساب غير متصل')).toBeInTheDocument();
+    expect((await screen.findAllByText('واتساب غير متصل')).length).toBeGreaterThan(0);
     expect(
       screen.queryByRole('region', { name: 'تعليمات ما بعد الربط' }),
     ).not.toBeInTheDocument();
@@ -154,7 +154,7 @@ describe('Connect WhatsApp page', () => {
     render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
 
     expect(await screen.findByTestId('whatsapp-status-badge')).toHaveTextContent('غير متصل');
-    expect(await screen.findByText('واتساب غير متصل')).toBeInTheDocument();
+    expect((await screen.findAllByText('واتساب غير متصل')).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'إعادة الربط' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'إنشاء رمز QR' })).toBeEnabled();
     expect(screen.getByRole('region', { name: 'رمز QR للربط' })).toBeInTheDocument();

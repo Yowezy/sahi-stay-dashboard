@@ -98,6 +98,11 @@ export class LocalBookingRepository implements BookingRepository {
             : new Date(this.db.now().getTime() + 2 * 3_600_000).toISOString(),
         confirmationDelivery: status === 'confirmed' ? 'sent' : null,
         paymentProofUrl: input.paymentProofUrl ?? null,
+        paymentClaimedAt: null,
+        paymentProofExpiresAt: null,
+        paymentProofKind: null,
+        paymentProofMimeType: null,
+        paymentProofReceivedAt: null,
         source: input.source,
         coordinatorId: coordinator?.id ?? null,
         coordinatorName: coordinator?.name ?? '',
@@ -131,6 +136,36 @@ export class LocalBookingRepository implements BookingRepository {
       booking.paymentStatus = 'unpaid';
       booking.holdExpiresAt = null;
       booking.confirmationDelivery = 'sent';
+      booking.updatedAt = this.db.nowIso();
+      return booking;
+    });
+  }
+
+  async rejectProof(id: string, reason: string): Promise<Booking> {
+    const trimmed = reason.trim();
+    if (trimmed.length < 3 || trimmed.length > 500) throw new ApiError(400, 'invalid_reason');
+    if (/https?:\/\/|www\./i.test(trimmed)) throw new ApiError(400, 'links_not_allowed');
+    return this.db.mutate((draft) => {
+      const booking = draft.bookings.find((item) => item.id === id);
+      if (!booking) throw new RecordNotFoundError('Booking');
+      if (
+        booking.status !== 'awaiting-payment' ||
+        (booking.paymentStatus !== 'claimed' && !booking.paymentProofUrl)
+      ) {
+        throw new ApiError(409, 'proof_not_rejectable');
+      }
+      booking.paymentStatus = 'unpaid';
+      booking.paymentProofUrl = null;
+      booking.paymentClaimedAt = null;
+      booking.paymentProofExpiresAt = null;
+      booking.paymentProofKind = null;
+      booking.paymentProofMimeType = null;
+      booking.paymentProofReceivedAt = null;
+      const extended = new Date(this.db.now().getTime() + 2 * 3_600_000).toISOString();
+      booking.holdExpiresAt =
+        booking.holdExpiresAt && booking.holdExpiresAt > extended
+          ? booking.holdExpiresAt
+          : extended;
       booking.updatedAt = this.db.nowIso();
       return booking;
     });

@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useData } from '../../app/DataProvider';
+import { navigateHash, useHashParams } from '../../app/useHashRoute';
 import { useRepoQuery } from '../../app/useRepoQuery';
-import { useToast } from '../../app/ToastProvider';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
@@ -12,532 +11,229 @@ import { Button } from '../../components/ui/button';
 import { Card, CardContent } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { NativeSelect, NativeSelectOption } from '../../components/ui/native-select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../components/ui/table';
-import { toArabicErrorMessage } from '../../data/api/errors';
-import type { Booking, BookingStatus } from '../../data/types';
-import {
-  BOOKING_SOURCE_LABELS,
-  BOOKING_STATUS_LABELS,
-  BOOKING_STATUS_ORDER,
-} from '../../shared/labels';
-import { formatDateRangeAr, formatDateTimeAr, formatNights, formatSar } from '../../shared/format';
-import { cn } from '@/lib/utils';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
+import { todayRiyadh } from '../../data/time';
+import type { Booking } from '../../data/types';
+import { bookingIdFromPath } from '../../app/routes';
 import { bookingStatusPresentation } from '../../shared/bookingStatusPresentation';
-
+import { formatDateRangeAr, formatDateTimeAr, formatNights, formatNumber, formatSar } from '../../shared/format';
+import { BOOKING_SOURCE_LABELS } from '../../shared/labels';
+import { cn } from '@/lib/utils';
+import { BookingDetailDrawer } from './BookingDetailDrawer';
 import { BookingFormModal } from './BookingFormModal';
+import { BOOKING_CHIPS, DEFAULT_BOOKING_FILTERS, filterBookings, parseBookingFilters, serializeBookingFilters, type BookingChip, type BookingFilters, type BookingSort } from './bookingFilters';
+import { confirmationCount, needsConfirmation } from './confirmationQueue';
 
-type StatusFilter = 'all' | BookingStatus;
-type ApartmentFilter = 'all' | string;
-
-function PaymentProofCell({ booking, canView }: { booking: Booking; canView: boolean }) {
-  if (!canView) {
-    return <span className="text-[11px] text-muted-foreground">غير متاح</span>;
-  }
-  if (!booking.paymentProofUrl) {
-    return <span className="text-[11px] text-muted-foreground">بدون إثبات</span>;
-  }
-  return (
-    <a
-      href={booking.paymentProofUrl}
-      target="_blank"
-      rel="noreferrer noopener"
-      className="inline-flex items-center gap-2 border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground underline-offset-4 hover:underline"
-      aria-label={`عرض إثبات دفع الحجز ${booking.reference}`}
-    >
-      <img
-        src={booking.paymentProofUrl}
-        alt={`إثبات تحويل الحجز ${booking.reference}`}
-        className="h-9 w-12 object-cover"
-        width={48}
-        height={36}
-      />
-      <span>عرض الإثبات</span>
-    </a>
-  );
-}
+const PAGE_SIZE = 50;
 
 export function BookingsPage() {
   const { repositories, invalidate } = useData();
-  const { toast } = useToast();
+  const { path, params } = useHashParams();
   const canWrite = repositories.capabilities.updateBookingStatus;
-  const canCreate = repositories.capabilities.updateBookingStatus;
-
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [apartmentFilter, setApartmentFilter] = useState<ApartmentFilter>('all');
+  const today = todayRiyadh();
+  const filters = parseBookingFilters(params);
+  const selectedId = params.get('booking');
+  const deepLinkId = bookingIdFromPath(path);
   const [formOpen, setFormOpen] = useState(false);
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
-  const [cancelling, setCancelling] = useState(false);
-  const [cancelError, setCancelError] = useState('');
-  const [resendingId, setResendingId] = useState<string | null>(null);
-
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [notice, setNotice] = useState('');
+  const deepLinkHandled = useRef<string | null>(null);
   const { data, loading, error, errorMessage } = useRepoQuery(
-    () =>
-      Promise.all([
-        repositories.bookings.list(),
-        repositories.apartments.list(),
-        repositories.coordinators.list(),
-      ]).then(([bookings, apartments, coordinators]) => ({ bookings, apartments, coordinators })),
+    () => Promise.all([repositories.bookings.list(), repositories.apartments.list(), repositories.coordinators.list()])
+      .then(([bookings, apartments, coordinators]) => ({ bookings, apartments, coordinators })),
     [],
   );
-
   const bookings = data?.bookings ?? [];
   const apartments = data?.apartments ?? [];
   const coordinators = data?.coordinators ?? [];
+  const filtered = useMemo(() => filterBookings(bookings, filters, today), [bookings, filters, today]);
+  const visible = filtered.slice(0, visibleCount);
+  const selected = bookings.find((b) => b.id === selectedId) ?? null;
+  const pendingCount = confirmationCount(bookings);
 
-  const counts = useMemo(() => {
-    const byStatus: Record<BookingStatus, number> = {
-      'awaiting-payment': 0,
-      confirmed: 0,
-      cancelled: 0,
-      expired: 0,
-    };
-    for (const booking of bookings) byStatus[booking.status] += 1;
-    return { total: bookings.length, ...byStatus };
-  }, [bookings]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [params.toString()]);
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
-    return [...bookings]
-      .filter((booking) => {
-        if (statusFilter !== 'all' && booking.status !== statusFilter) return false;
-        if (apartmentFilter !== 'all' && booking.apartmentId !== apartmentFilter) return false;
-        if (!query) return true;
-        const haystack = [
-          booking.guestName,
-          booking.guestPhone,
-          booking.reference,
-          booking.apartmentName,
-          booking.coordinatorName,
-          booking.notes,
-        ]
-          .join(' ')
-          .toLocaleLowerCase();
-        return haystack.includes(query);
-      })
-      .sort((a, b) => {
-        if (a.checkIn !== b.checkIn) return b.checkIn.localeCompare(a.checkIn);
-        return b.createdAt.localeCompare(a.createdAt);
-      });
-  }, [bookings, search, statusFilter, apartmentFilter]);
-
-  const hasFilters = search.trim() !== '' || statusFilter !== 'all' || apartmentFilter !== 'all';
-
-  function clearFilters() {
-    setSearch('');
-    setStatusFilter('all');
-    setApartmentFilter('all');
-  }
-
-  async function handleConfirm(booking: Booking) {
-    if (!canWrite || confirmingId) return;
-    setConfirmingId(booking.id);
-    try {
-      await repositories.bookings.confirm(booking.id);
-      toast(`تم تأكيد دفع الحجز ${booking.reference} — الحجز مؤكد الآن.`);
-      invalidate();
-    } catch (caught) {
-      toast(toArabicErrorMessage(caught), 'error');
-    } finally {
-      setConfirmingId(null);
+  useEffect(() => {
+    if (!data || !deepLinkId || deepLinkHandled.current === deepLinkId) return;
+    deepLinkHandled.current = deepLinkId;
+    const target = bookings.find((b) => b.id === deepLinkId);
+    if (!target) {
+      setNotice('ما لقينا الحجز المطلوب في هذا الحساب. هذه قائمة الحجوزات.');
+      navigateHash('/bookings?chip=all', { replace: true });
+      return;
     }
-  }
-
-  async function handleResend(booking: Booking) {
-    if (!canWrite || resendingId) return;
-    setResendingId(booking.id);
-    try {
-      const resent = await repositories.bookings.resendConfirmation(booking.id);
-      const delivery = resent.confirmationDelivery ?? booking.confirmationDelivery;
-      if (delivery === 'sent') {
-        toast(`تم إعادة إرسال تأكيد الحجز ${booking.reference}.`);
-      } else if (delivery === 'failed') {
-        toast(`فشل إرسال تأكيد الحجز ${booking.reference}.`, 'error');
-      } else if (delivery === 'not_sent' || delivery === null) {
-        toast(`لم يتم إرسال تأكيد الحجز ${booking.reference}.`, 'error');
-      } else {
-        toast(`إعادة إرسال تأكيد الحجز ${booking.reference} قيد الإرسال.`);
-      }
-      invalidate();
-    } catch (caught) {
-      toast(toArabicErrorMessage(caught), 'error');
-    } finally {
-      setResendingId(null);
+    if (canWrite && needsConfirmation(target)) {
+      navigateHash(`/confirmation?booking=${encodeURIComponent(target.id)}`, { replace: true });
+      return;
     }
-  }
+    navigateHash(`/bookings?chip=all&booking=${encodeURIComponent(target.id)}`, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, deepLinkId]);
 
-  function askCancel(booking: Booking) {
-    if (!canWrite || booking.status === 'cancelled' || booking.status === 'expired') return;
-    setCancelError('');
-    setCancelTarget(booking);
+  function updateFilters(next: BookingFilters, replace = false) {
+    const query = serializeBookingFilters(next);
+    if (selectedId) query.set('booking', selectedId);
+    const text = query.toString();
+    navigateHash(text ? `/bookings?${text}` : '/bookings', { replace });
   }
-
-  async function handleCancel() {
-    if (!cancelTarget || !canWrite || cancelling) return;
-    const target = cancelTarget;
-    setCancelling(true);
-    setCancelError('');
-    try {
-      await repositories.bookings.cancel(target.id);
-      setCancelTarget(null);
-      toast(`تم إلغاء الحجز ${target.reference}.`);
-      invalidate();
-    } catch (caught) {
-      setCancelError(toArabicErrorMessage(caught));
-    } finally {
-      setCancelling(false);
-    }
+  function openBooking(booking: Booking) {
+    const query = serializeBookingFilters(filters);
+    query.set('booking', booking.id);
+    navigateHash(`/bookings?${query.toString()}`);
   }
+  function closeDetail() {
+    const query = serializeBookingFilters(filters);
+    const text = query.toString();
+    navigateHash(text ? `/bookings?${text}` : '/bookings');
+  }
+  const hasFilters = JSON.stringify(filters) !== JSON.stringify(DEFAULT_BOOKING_FILTERS);
 
   return (
     <div className="page flex flex-col gap-5">
-      <PageHeader
-        eyebrow="إدارة الحجوزات"
-        title="الحجوزات"
-        description="تابع كل طلبات الحجز، راجع إثباتات التحويل، وأكّد الدفع أو ألغِ الحجز بضغطة واحدة."
-        actions={
-          canCreate ? (
-            <Button type="button" onClick={() => setFormOpen(true)} disabled={apartments.length === 0}>
-              <Icon name="plus" size={16} />
-              حجز جديد
-            </Button>
-          ) : null
-        }
-      />
-
+      <PageHeader eyebrow="إدارة الحجوزات" title="الحجوزات"
+        description="سجل الحجوزات الكامل مع البحث والفلترة. افتح أي حجز لمراجعة تفاصيله وإثباته."
+        actions={canWrite ? <Button type="button" onClick={() => setFormOpen(true)} disabled={apartments.length === 0}><Icon name="plus" size={16} />حجز جديد</Button> : null} />
       {!canWrite ? <ReadOnlyNotice /> : null}
-
-      {loading && !data ? (
-        <LoadingState />
-      ) : error || !data ? (
+      {notice ? <p role="status" className="border border-border bg-muted/40 px-4 py-3 text-xs">{notice}</p> : null}
+      {loading && !data ? <LoadingState /> : error || !data ? (
         <ErrorState onRetry={() => invalidate()} message={errorMessage ?? undefined} />
-      ) : (
-        <>
-          <section className="stat-grid grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="ملخص الحجوزات">
-            <Card className="stat-card py-4">
-              <CardContent>
-                <span className="card-subtitle block text-[11px] text-muted-foreground">كل الحجوزات</span>
-                <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">
-                  {counts.total}
-                </strong>
-              </CardContent>
-            </Card>
-            <Card className="stat-card py-4">
-              <CardContent>
-                <span className="card-subtitle block text-[11px] text-muted-foreground">
-                  {BOOKING_STATUS_LABELS['awaiting-payment']}
-                </span>
-                <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">
-                  {counts['awaiting-payment']}
-                </strong>
-              </CardContent>
-            </Card>
-            <Card className="stat-card py-4">
-              <CardContent>
-                <span className="card-subtitle block text-[11px] text-muted-foreground">
-                  {BOOKING_STATUS_LABELS.confirmed}
-                </span>
-                <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">
-                  {counts.confirmed}
-                </strong>
-              </CardContent>
-            </Card>
-            <Card className="stat-card py-4">
-              <CardContent>
-                <span className="card-subtitle block text-[11px] text-muted-foreground">
-                  {BOOKING_STATUS_LABELS.cancelled}
-                </span>
-                <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">
-                  {counts.cancelled}
-                </strong>
-              </CardContent>
-            </Card>
-            <Card className="stat-card py-4">
-              <CardContent>
-                <span className="card-subtitle block text-[11px] text-muted-foreground">
-                  {BOOKING_STATUS_LABELS.expired}
-                </span>
-                <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">
-                  {counts.expired}
-                </strong>
-              </CardContent>
-            </Card>
-          </section>
-
-          <Card className="filter-card gap-3 py-4">
-            <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="field flex min-w-0 flex-col gap-1.5">
-                <label htmlFor="bookings-search" className="field-label text-xs font-medium">
-                  البحث
-                </label>
-                <Input
-                  id="bookings-search"
-                  type="search"
-                  value={search}
-                  placeholder="اسم الضيف، الجوال، رقم الحجز، الشقة..."
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </div>
-              <div className="field flex min-w-0 flex-col gap-1.5">
-                <label htmlFor="bookings-status-filter" className="field-label text-xs font-medium">
-                  الحالة
-                </label>
-                <NativeSelect
-                  id="bookings-status-filter"
-                  className="w-full"
-                  value={statusFilter}
-                  onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
-                >
-                  <NativeSelectOption value="all">كل الحالات</NativeSelectOption>
-                  {BOOKING_STATUS_ORDER.map((status) => (
-                    <NativeSelectOption key={status} value={status}>
-                      {BOOKING_STATUS_LABELS[status]}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </div>
-              <div className="field flex min-w-0 flex-col gap-1.5">
-                <label htmlFor="bookings-apartment-filter" className="field-label text-xs font-medium">
-                  الشقة
-                </label>
-                <div className="flex items-center gap-2">
-                  <NativeSelect
-                    id="bookings-apartment-filter"
-                    className="min-w-0 flex-1"
-                    value={apartmentFilter}
-                    onChange={(event) => setApartmentFilter(event.target.value)}
-                  >
-                    <NativeSelectOption value="all">كل الشقق</NativeSelectOption>
-                    {apartments.map((apartment) => (
-                      <NativeSelectOption key={apartment.id} value={apartment.id}>
-                        {apartment.name}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                  {hasFilters ? (
-                    <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
-                      مسح الفلاتر
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {bookings.length === 0 ? (
-            <Card>
-              <CardContent>
-                <EmptyState
-                  icon="bookings"
-                  title="ما فيه حجوزات"
-                  description="ابدأ بإضافة أول حجز يدوي."
-                />
-              </CardContent>
-            </Card>
-          ) : filtered.length === 0 ? (
-            <Card>
-              <CardContent>
-                <EmptyState
-                  icon="search"
-                  title="ما فيه نتائج"
-                  description="ما فيه حجوزات تطابق البحث أو الفلاتر الحالية."
-                  action={
-                    <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
-                      مسح الفلاتر
-                    </Button>
-                  }
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <Card className="table-card gap-0 overflow-hidden py-0">
-              <div className="overflow-x-auto">
-                <Table className="bookings-table" aria-label="جدول الحجوزات">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>الضيف</TableHead>
-                      <TableHead>الشقة</TableHead>
-                      <TableHead>الإقامة</TableHead>
-                      <TableHead>الإجمالي</TableHead>
-                      <TableHead>الحالة</TableHead>
-                      <TableHead>إثبات الدفع</TableHead>
-                      <TableHead>الإجراءات</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filtered.map((booking) => (
-                      <TableRow
-                        key={booking.id}
-                        className={cn(booking.status === 'cancelled' && 'row-cancelled')}
-                      >
-                        <TableCell data-label="الضيف">
-                          <div className="cell-stack flex min-w-0 flex-col gap-0.5">
-                            <strong className="break-words text-xs font-semibold">
-                              {booking.guestName}
-                            </strong>
-                            <span className="text-[11px] text-muted-foreground" dir="ltr">
-                              {booking.guestPhone}
-                            </span>
-                            <span className="text-[11px] text-muted-foreground" dir="ltr">
-                              {booking.reference}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell data-label="الشقة">
-                          <div className="cell-stack flex min-w-0 flex-col gap-0.5">
-                            <strong className="break-words text-xs font-semibold">
-                              {booking.apartmentName}
-                            </strong>
-                            <span className="text-[11px] text-muted-foreground">
-                              {booking.coordinatorName || 'بدون منسق'}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell data-label="الإقامة">
-                          <div className="cell-stack flex min-w-0 flex-col gap-0.5">
-                            <strong className="text-xs font-semibold">
-                              {formatDateRangeAr(booking.checkIn, booking.checkOut)}
-                            </strong>
-                            <span className="text-[11px] text-muted-foreground">
-                              {formatNights(booking.nights)} · {BOOKING_SOURCE_LABELS[booking.source]}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell data-label="الإجمالي">
-                          <strong className="font-heading text-sm font-semibold">
-                            {formatSar(booking.totalSar)}
-                          </strong>
-                        </TableCell>
-                        <TableCell data-label="الحالة">
-                          {(() => {
-                            const presentation = bookingStatusPresentation(booking);
-                            return (
-                              <div className="cell-stack flex min-w-0 flex-col items-start gap-1">
-                                <StatusBadge
-                                  status={booking.status}
-                                  label={presentation.primaryLabel}
-                                  tone={presentation.tone}
-                                />
-                                {presentation.secondaryLabel ? (
-                                  <span className="text-[11px] text-muted-foreground">
-                                    {presentation.secondaryLabel}
-                                  </span>
-                                ) : null}
-                                {presentation.showHoldExpiry && booking.holdExpiresAt ? (
-                                  <span className="text-[11px] text-muted-foreground">
-                                    ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}
-                                  </span>
-                                ) : null}
-                              </div>
-                            );
-                          })()}
-                        </TableCell>
+      ) : (<>
+        <div className="booking-chip-row flex gap-2 overflow-x-auto pb-1" role="group" aria-label="فلاتر حالة الحجز">
+          {BOOKING_CHIPS.map((chip) => {
+            const active = filters.chip === chip.id;
+            const label = chip.id === 'awaiting-confirmation' && canWrite && pendingCount > 0
+              ? `${chip.label} (${formatNumber(pendingCount)})` : chip.label;
+            return (
+              <button key={chip.id} type="button" aria-pressed={active}
+                onClick={() => updateFilters({ ...filters, chip: chip.id as BookingChip })}
+                className={cn('booking-chip shrink-0 border px-3 text-xs font-medium transition-colors',
+                  active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted')}>
+                {label}
+              </button>);
+          })}
+        </div>
+        <Card className="filter-card gap-3 py-4">
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="field flex min-w-0 flex-col gap-1.5">
+              <label htmlFor="bookings-search" className="field-label text-xs font-medium">البحث</label>
+              <Input id="bookings-search" type="search" value={filters.search}
+                placeholder="اسم الضيف، الجوال، رقم الحجز، الشقة..."
+                onChange={(e) => updateFilters({ ...filters, search: e.target.value }, true)} />
+            </div>
+            <div className="field flex min-w-0 flex-col gap-1.5">
+              <label htmlFor="bookings-apartment-filter" className="field-label text-xs font-medium">الشقة</label>
+              <NativeSelect id="bookings-apartment-filter" className="w-full" value={filters.apartmentId}
+                onChange={(e) => updateFilters({ ...filters, apartmentId: e.target.value })}>
+                <NativeSelectOption value="all">كل الشقق</NativeSelectOption>
+                {apartments.map((a) => <NativeSelectOption key={a.id} value={a.id}>{a.name}</NativeSelectOption>)}
+              </NativeSelect>
+            </div>
+            <div className="field flex min-w-0 flex-col gap-1.5">
+              <label htmlFor="bookings-coordinator-filter" className="field-label text-xs font-medium">المنسق</label>
+              <NativeSelect id="bookings-coordinator-filter" className="w-full" value={filters.coordinatorId}
+                onChange={(e) => updateFilters({ ...filters, coordinatorId: e.target.value })}>
+                <NativeSelectOption value="all">كل المنسقين</NativeSelectOption>
+                {coordinators.map((c) => <NativeSelectOption key={c.id} value={c.id}>{c.name}</NativeSelectOption>)}
+              </NativeSelect>
+            </div>
+            <div className="field flex min-w-0 flex-col gap-1.5">
+              <label htmlFor="bookings-source-filter" className="field-label text-xs font-medium">المصدر</label>
+              <NativeSelect id="bookings-source-filter" className="w-full" value={filters.source}
+                onChange={(e) => updateFilters({ ...filters, source: e.target.value as BookingFilters['source'] })}>
+                <NativeSelectOption value="all">كل المصادر</NativeSelectOption>
+                <NativeSelectOption value="whatsapp">واتساب</NativeSelectOption>
+                <NativeSelectOption value="manual">يدوي</NativeSelectOption>
+              </NativeSelect>
+            </div>
+            <div className="field flex min-w-0 flex-col gap-1.5">
+              <label htmlFor="bookings-from-filter" className="field-label text-xs font-medium">من تاريخ</label>
+              <Input id="bookings-from-filter" type="date" value={filters.from}
+                onChange={(e) => updateFilters({ ...filters, from: e.target.value })} />
+            </div>
+            <div className="field flex min-w-0 flex-col gap-1.5">
+              <label htmlFor="bookings-to-filter" className="field-label text-xs font-medium">إلى تاريخ</label>
+              <Input id="bookings-to-filter" type="date" value={filters.to}
+                onChange={(e) => updateFilters({ ...filters, to: e.target.value })} />
+            </div>
+            <div className="field flex min-w-0 flex-col gap-1.5">
+              <label htmlFor="bookings-sort" className="field-label text-xs font-medium">الترتيب</label>
+              <NativeSelect id="bookings-sort" className="w-full" value={filters.sort}
+                onChange={(e) => updateFilters({ ...filters, sort: e.target.value as BookingSort })}>
+                <NativeSelectOption value="urgency">الأهم أولًا</NativeSelectOption>
+                <NativeSelectOption value="arrival">تاريخ الوصول</NativeSelectOption>
+                <NativeSelectOption value="created">الأحدث إنشاءً</NativeSelectOption>
+              </NativeSelect>
+            </div>
+            {hasFilters ? (
+              <div className="flex items-end">
+                <Button type="button" variant="outline" size="sm" onClick={() => updateFilters(DEFAULT_BOOKING_FILTERS)}>مسح الفلاتر</Button>
+              </div>) : null}
+          </CardContent>
+        </Card>
+        <p className="text-xs text-muted-foreground" role="status">{formatNumber(filtered.length)} حجز مطابق</p>
+        {bookings.length === 0 ? (
+          <Card><CardContent><EmptyState icon="bookings" title="ما فيه حجوزات" description="ابدأ بإضافة أول حجز يدوي." /></CardContent></Card>
+        ) : filtered.length === 0 ? (
+          <Card><CardContent><EmptyState icon="search" title="ما فيه نتائج" description="ما فيه حجوزات تطابق البحث أو الفلاتر الحالية."
+            action={<Button type="button" variant="outline" size="sm" onClick={() => updateFilters(DEFAULT_BOOKING_FILTERS)}>مسح الفلاتر</Button>} /></CardContent></Card>
+        ) : (<>
+          <Card className="table-card gap-0 overflow-hidden py-0">
+            <div className="overflow-x-auto">
+              <Table className="bookings-table" aria-label="جدول الحجوزات">
+                <TableHeader><TableRow>
+                  <TableHead>الضيف</TableHead><TableHead>الشقة</TableHead><TableHead>الإقامة</TableHead>
+                  <TableHead>الإجمالي</TableHead><TableHead>الحالة</TableHead><TableHead>إثبات الدفع</TableHead><TableHead>الإجراءات</TableHead>
+                </TableRow></TableHeader>
+                <TableBody>
+                  {visible.map((booking) => {
+                    const p = bookingStatusPresentation(booking);
+                    return (
+                      <TableRow key={booking.id} className={cn(booking.status === 'cancelled' && 'row-cancelled')}>
+                        <TableCell data-label="الضيف"><div className="cell-stack flex min-w-0 flex-col gap-0.5">
+                          <strong className="break-words text-xs font-semibold">{booking.guestName}</strong>
+                          <span className="text-[11px] text-muted-foreground" dir="ltr">{booking.guestPhone}</span>
+                          <span className="text-[11px] text-muted-foreground" dir="ltr">{booking.reference}</span>
+                        </div></TableCell>
+                        <TableCell data-label="الشقة"><div className="cell-stack flex min-w-0 flex-col gap-0.5">
+                          <strong className="break-words text-xs font-semibold">{booking.apartmentName}</strong>
+                          <span className="text-[11px] text-muted-foreground">{booking.coordinatorName || 'بدون منسق'}</span>
+                        </div></TableCell>
+                        <TableCell data-label="الإقامة"><div className="cell-stack flex min-w-0 flex-col gap-0.5">
+                          <strong className="text-xs font-semibold">{formatDateRangeAr(booking.checkIn, booking.checkOut)}</strong>
+                          <span className="text-[11px] text-muted-foreground">{formatNights(booking.nights)} · {BOOKING_SOURCE_LABELS[booking.source]}</span>
+                        </div></TableCell>
+                        <TableCell data-label="الإجمالي"><strong className="font-heading text-sm font-semibold">{formatSar(booking.totalSar)}</strong></TableCell>
+                        <TableCell data-label="الحالة"><div className="cell-stack flex min-w-0 flex-col items-start gap-1">
+                          <StatusBadge status={booking.status} label={p.primaryLabel} tone={p.tone} />
+                          {p.secondaryLabel ? <span className="text-[11px] text-muted-foreground">{p.secondaryLabel}</span> : null}
+                          {p.showHoldExpiry && booking.holdExpiresAt ? <span className="text-[11px] text-muted-foreground">ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}</span> : null}
+                        </div></TableCell>
                         <TableCell data-label="إثبات الدفع">
-                          <PaymentProofCell booking={booking} canView={canWrite} />
+                          {!canWrite ? <span className="text-[11px] text-muted-foreground">غير متاح</span>
+                            : needsConfirmation(booking) ? <span className="text-[11px] font-semibold">وصل — بانتظار المراجعة</span>
+                            : booking.paymentProofUrl ? <span className="text-[11px] text-muted-foreground">مرفق</span>
+                            : <span className="text-[11px] text-muted-foreground">بدون إثبات</span>}
                         </TableCell>
                         <TableCell data-label="الإجراءات">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {booking.status === 'awaiting-payment' && canWrite ? (
-                              <Button
-                                type="button"
-                                size="sm"
-                                className="booking-confirm-button"
-                                onClick={() => handleConfirm(booking)}
-                                disabled={confirmingId === booking.id}
-                                aria-label={`تأكيد الحجز ${booking.reference}`}
-                              >
-                                <Icon name="confirm" size={14} />
-                                {confirmingId === booking.id ? 'جاري التأكيد…' : 'تأكيد'}
-                              </Button>
-                            ) : null}
-                            {booking.status === 'confirmed' && canWrite ? (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleResend(booking)}
-                                disabled={resendingId === booking.id}
-                                aria-label={`إعادة إرسال تأكيد الحجز ${booking.reference}`}
-                              >
-                                <Icon name="refresh" size={14} />
-                                {resendingId === booking.id
-                                  ? 'جاري الإرسال…'
-                                  : 'إعادة إرسال التأكيد'}
-                              </Button>
-                            ) : null}
-                            {booking.status !== 'cancelled' &&
-                            booking.status !== 'expired' &&
-                            canWrite ? (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => askCancel(booking)}
-                                aria-label={`إلغاء الحجز ${booking.reference}`}
-                              >
-                                <Icon name="cancel" size={14} />
-                                إلغاء
-                              </Button>
-                            ) : null}
-                            {!canWrite ? (
-                              <span className="text-[11px] text-muted-foreground">عرض فقط</span>
-                            ) : null}
-                          </div>
+                          <Button type="button" variant="outline" size="sm" onClick={() => openBooking(booking)}
+                            aria-label={`تفاصيل حجز ${booking.guestName} ${booking.reference}`}>
+                            {needsConfirmation(booking) && canWrite ? 'مراجعة الإثبات' : 'التفاصيل'}
+                          </Button>
                         </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </Card>
-          )}
-        </>
-      )}
-
-      {formOpen ? (
-          <BookingFormModal
-            apartments={apartments}
-            coordinators={coordinators}
-            bookings={bookings}
-            onClose={() => setFormOpen(false)}
-          />
-      ) : null}
-
-      <ConfirmDialog
-        open={cancelTarget !== null}
-        title="إلغاء الحجز؟"
-        message={
-          cancelTarget ? (
-            <>
-              <p>
-                راح يتم إلغاء حجز <strong>{cancelTarget.guestName}</strong> في{' '}
-                <strong>{cancelTarget.apartmentName}</strong> ({cancelTarget.reference}).
-              </p>
-              <p className="confirm-note">تُحرَّر ليالي الشقة بعد الإلغاء ويمكن الحجز فيها من جديد.</p>
-            </>
-          ) : null
-        }
-        confirmLabel="إلغاء الحجز"
-        cancelLabel="تراجع"
-        tone="danger"
-        busy={cancelling}
-        error={cancelError}
-        onConfirm={handleCancel}
-        onClose={() => {
-          if (!cancelling) {
-            setCancelTarget(null);
-            setCancelError('');
-          }
-        }}
-      />
+                      </TableRow>);
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+          {visibleCount < filtered.length ? (
+            <Button type="button" variant="outline" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>
+              عرض المزيد ({formatNumber(filtered.length - visibleCount)} متبقي)
+            </Button>) : null}
+        </>)}
+      </>)}
+      <BookingDetailDrawer booking={selected} onClose={closeDetail} />
+      {formOpen ? <BookingFormModal apartments={apartments} coordinators={coordinators} bookings={bookings} onClose={() => setFormOpen(false)} /> : null}
     </div>
   );
 }

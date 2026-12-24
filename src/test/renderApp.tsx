@@ -23,6 +23,7 @@ export function renderApp(initialPath = '/today', storage = new MemoryStorage())
     today: FIXED_TODAY,
     now: () => new Date(),
   });
+  window.history.replaceState(null, '', `#${initialPath}`);
   const user = userEvent.setup();
   const { container } = render(
     <App repositories={repositories} initialPath={initialPath} />,

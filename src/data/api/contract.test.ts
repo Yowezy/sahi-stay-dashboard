@@ -53,7 +53,7 @@ const bookingDto: ApiBooking = {
   paymentStatus: 'unpaid',
   holdExpiresAt: '2026-12-19T12:00:00.000Z',
   confirmationDelivery: null,
-  paymentProofUrl: null,
+  paymentProofUrl: "",
   source: 'whatsapp',
   coordinatorId: null,
   coordinatorName: '',

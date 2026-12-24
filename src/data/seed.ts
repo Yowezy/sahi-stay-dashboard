@@ -337,6 +337,11 @@ function buildBookings(
       confirmationDelivery:
         seed.status === 'confirmed' || seed.status === 'cancelled' ? 'sent' : null,
       paymentProofUrl: seed.withProof ? MOCK_PAYMENT_PROOF_URL : null,
+      paymentClaimedAt: seed.withProof ? createdAt : null,
+      paymentProofExpiresAt: null,
+      paymentProofKind: seed.withProof ? 'image' : null,
+      paymentProofMimeType: seed.withProof ? 'image/png' : null,
+      paymentProofReceivedAt: seed.withProof ? createdAt : null,
       source: seed.source,
       coordinatorId: coordinator?.id ?? null,
       coordinatorName: coordinator?.name ?? '',

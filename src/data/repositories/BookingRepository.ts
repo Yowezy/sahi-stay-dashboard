@@ -7,4 +7,5 @@ export interface BookingRepository {
   confirm(id: string): Promise<Booking>;
   cancel(id: string): Promise<Booking>;
   resendConfirmation(id: string): Promise<Booking>;
+  rejectProof(id: string, reason: string): Promise<Booking>;
 }

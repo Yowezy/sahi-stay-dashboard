@@ -18,6 +18,17 @@ const TodayPage = lazy(() =>
 const BookingsPage = lazy(() =>
   import('./modules/bookings/BookingsPage').then((module) => ({ default: module.BookingsPage })),
 );
+const ConfirmationQueuePage = lazy(() =>
+  import('./modules/bookings/ConfirmationQueuePage').then((module) => ({
+    default: module.ConfirmationQueuePage,
+  })),
+);
+const CalendarPage = lazy(() =>
+  import('./modules/calendar/CalendarPage').then((module) => ({ default: module.CalendarPage })),
+);
+const MorePage = lazy(() =>
+  import('./modules/more/MorePage').then((module) => ({ default: module.MorePage })),
+);
 const ApartmentsPage = lazy(() =>
   import('./modules/apartments/ApartmentsPage').then((module) => ({
     default: module.ApartmentsPage,
@@ -60,8 +71,12 @@ function renderRoute(id: RouteId) {
   switch (id) {
     case 'today':
       return <TodayPage />;
+    case 'confirmation':
+      return <ConfirmationQueuePage />;
     case 'bookings':
       return <BookingsPage />;
+    case 'calendar':
+      return <CalendarPage />;
     case 'apartments':
       return <ApartmentsPage />;
     case 'coordinators':
@@ -74,6 +89,8 @@ function renderRoute(id: RouteId) {
       return <SettingsPage />;
     case 'account':
       return <AccountPage />;
+    case 'more':
+      return <MorePage />;
   }
 }
 

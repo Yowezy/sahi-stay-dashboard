@@ -84,6 +84,14 @@ export interface Booking {
   confirmationDelivery: ConfirmationDelivery | null;
   /** Owner-uploaded transfer receipt; mock placeholder URL in the demo. */
   paymentProofUrl: string | null;
+  /** When payment was first claimed (proof or text); null = unknown/never. */
+  paymentClaimedAt: string | null;
+  /** Expiry of the signed proof URL; owner-only, null when unavailable. */
+  paymentProofExpiresAt: string | null;
+  /** Detail-only proof metadata; owner-only, null in list responses. */
+  paymentProofKind: 'image' | 'document' | null;
+  paymentProofMimeType: string | null;
+  paymentProofReceivedAt: string | null;
   source: BookingSource;
   coordinatorId: string | null;
   coordinatorName: string;

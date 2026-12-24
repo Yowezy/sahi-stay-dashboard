@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createLocalRepositories } from '../../data';
 import { createSeedData } from '../../data/seed';
@@ -29,15 +29,11 @@ describe('Settings page', () => {
     expect(iban).toHaveValue('SA0000000000000000000000');
     expect(staffHandoff).toHaveAttribute('aria-checked', 'false');
 
-    // WhatsApp details come from the settings panel and are display-only.
-    const panel = screen.getByRole('region', { name: 'حالة اتصال واتساب' });
-    expect(within(panel).getByText('+966 55 123 4567')).toBeInTheDocument();
-    expect(within(panel).getByText('+1 (555) 650-6238')).toBeInTheDocument();
-    expect(within(panel).getByText('متصل')).toBeInTheDocument();
-    expect(within(panel).getByRole('link', { name: 'ربط واتساب' })).toHaveAttribute(
-      'href',
-      '#/connect-whatsapp',
-    );
+    // WhatsApp status is one link row to the connection page, not a duplicated panel.
+    const waRow = screen.getByRole('link', { name: /حالة اتصال واتساب/ });
+    expect(waRow).toHaveAttribute('href', '#/connect-whatsapp');
+    expect(waRow).toHaveTextContent('متصل');
+    expect(screen.queryByRole('region', { name: 'ملخص أوقات الدخول والخروج' })).not.toBeInTheDocument();
 
     const saveButton = screen.getByRole('button', { name: 'حفظ الإعدادات' });
     const resetButton = screen.getByRole('button', { name: 'استعادة القيم المحفوظة' });

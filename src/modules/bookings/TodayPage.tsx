@@ -1,395 +1,174 @@
 import { useMemo, useState } from 'react';
 import { useData } from '../../app/DataProvider';
+import { navigateHash, useHashParams } from '../../app/useHashRoute';
 import { useRepoQuery } from '../../app/useRepoQuery';
-import { useToast } from '../../app/ToastProvider';
 import { EmptyState, ErrorState, LoadingState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader } from '../../components/ui/card';
-import { toArabicErrorMessage } from '../../data/api/errors';
 import { todayRiyadh } from '../../data/time';
 import type { Booking } from '../../data/types';
-import { formatDateAr, formatDateRangeAr, formatDateTimeAr, formatNights, formatSar } from '../../shared/format';
 import { bookingStatusPresentation } from '../../shared/bookingStatusPresentation';
-import { sortBookings } from './bookingRules';
-
+import { formatDateAr, formatDateRangeAr, formatDateTimeAr, formatNights, formatNumber, formatSar } from '../../shared/format';
+import { BookingDetailDrawer } from './BookingDetailDrawer';
 import { BookingFormModal } from './BookingFormModal';
+import { needsAction } from './bookingFilters';
+import { sortBookings } from './bookingRules';
+import { confirmationQueue, needsConfirmation } from './confirmationQueue';
 
-interface DayBookingItemProps {
-  booking: Booking;
-  canConfirm: boolean;
-  confirming: boolean;
-  onConfirm: (booking: Booking) => void;
-}
-
-function PaymentProofLink({ booking }: { booking: Booking }) {
-  if (!booking.paymentProofUrl) return null;
+function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (b: Booking) => void }) {
+  const p = bookingStatusPresentation(booking);
   return (
-    <a
-      href={booking.paymentProofUrl}
-      target="_blank"
-      rel="noreferrer noopener"
-      className="inline-flex shrink-0 items-center gap-2 border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground underline-offset-4 hover:underline"
-      aria-label={`عرض إثبات دفع الحجز ${booking.reference}`}
-    >
-      <img
-        src={booking.paymentProofUrl}
-        alt={`إثبات تحويل الحجز ${booking.reference}`}
-        className="h-9 w-12 object-cover"
-        width={48}
-        height={36}
-      />
-      <span>عرض الإثبات</span>
-    </a>
+    <li>
+      <button type="button" onClick={() => onOpen(booking)} aria-label={`تفاصيل حجز ${booking.guestName} ${booking.reference}`}
+        className="day-item flex w-full flex-col gap-2 border border-border bg-card p-3 text-start transition-colors hover:bg-muted/40 sm:p-4">
+        <span className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex flex-wrap items-center gap-2"><strong className="text-sm font-semibold">{booking.guestName}</strong>
+            <StatusBadge status={booking.status} label={p.primaryLabel} tone={p.tone} /></span>
+          <span className="text-[11px] text-muted-foreground" dir="ltr">{booking.reference}</span>
+        </span>
+        <span className="text-[11px] leading-5 text-muted-foreground">
+          <span dir="ltr">{booking.guestPhone}</span> · {booking.apartmentName} · {formatDateRangeAr(booking.checkIn, booking.checkOut)} · {formatNights(booking.nights)} · <strong className="font-semibold text-foreground">{formatSar(booking.totalSar)}</strong>
+          {booking.coordinatorName ? <> · المنسق: {booking.coordinatorName}</> : null}
+        </span>
+        {p.secondaryLabel || (p.showHoldExpiry && booking.holdExpiresAt) ? (
+          <span className="text-[11px] leading-5 text-muted-foreground">
+            {p.secondaryLabel ?? ''}{p.secondaryLabel && p.showHoldExpiry && booking.holdExpiresAt ? ' · ' : ''}
+            {p.showHoldExpiry && booking.holdExpiresAt ? `ينتهي التثبيت: ${formatDateTimeAr(booking.holdExpiresAt)}` : ''}
+          </span>) : null}
+      </button>
+    </li>
   );
 }
 
-function DayBookingItem({ booking, canConfirm, confirming, onConfirm }: DayBookingItemProps) {
-  const presentation = bookingStatusPresentation(booking);
+function Section({ label, title, countLabel, bookings, emptyTitle, emptyDesc, onOpen }: {
+  label: string; title: string; countLabel: string; bookings: Booking[]; emptyTitle: string; emptyDesc: string; onOpen: (b: Booking) => void;
+}) {
   return (
-    <li className="day-item flex flex-col gap-3 border border-border bg-card p-3 sm:p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <strong className="text-sm font-semibold">{booking.guestName}</strong>
-            <StatusBadge status={booking.status} label={presentation.primaryLabel} tone={presentation.tone} />
-          </div>
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-            <span dir="ltr">{booking.guestPhone}</span> · {booking.apartmentName}
-          </p>
-        </div>
-        <span className="day-ref shrink-0 text-[11px] text-muted-foreground" dir="ltr">
-          {booking.reference}
-        </span>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
-        <span>{formatDateRangeAr(booking.checkIn, booking.checkOut)}</span>
-        <span aria-hidden="true">·</span>
-        <span>{formatNights(booking.nights)}</span>
-        <span aria-hidden="true">·</span>
-        <strong className="font-semibold text-foreground">{formatSar(booking.totalSar)}</strong>
-        {booking.coordinatorName ? (
-          <>
-            <span aria-hidden="true">·</span>
-            <span>المنسق: {booking.coordinatorName}</span>
-          </>
-        ) : null}
-      </div>
-
-      {presentation.secondaryLabel ||
-      (presentation.showHoldExpiry && booking.holdExpiresAt) ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
-          {presentation.secondaryLabel ? <span>{presentation.secondaryLabel}</span> : null}
-          {presentation.showHoldExpiry && booking.holdExpiresAt ? (
-            <span>ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}</span>
-          ) : null}
-        </div>
-      ) : null}
-
-      {booking.notes ? (
-        <p className="text-[11px] leading-5 text-muted-foreground">{booking.notes}</p>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2">
-        {booking.status === 'awaiting-payment' && canConfirm ? (
-          <Button
-            type="button"
-            size="sm"
-            className="booking-confirm-button"
-            onClick={() => onConfirm(booking)}
-            disabled={confirming}
-            aria-label={`تأكيد دفع الحجز ${booking.reference}`}
-          >
-            <Icon name="confirm" size={14} />
-            {confirming ? 'جاري التأكيد…' : 'تأكيد الدفع'}
-          </Button>
-        ) : null}
-        {booking.status === 'awaiting-payment' && canConfirm ? <PaymentProofLink booking={booking} /> : null}
-      </div>
-    </li>
+    <section aria-label={label}>
+      <Card className="h-full gap-3 py-4">
+        <CardHeader className="flex flex-row items-center justify-between gap-2 px-4">
+          <h2 className="card-title font-heading text-sm font-semibold">{title}</h2>
+          <span className="text-[11px] text-muted-foreground">{countLabel}</span>
+        </CardHeader>
+        <CardContent className="px-4">
+          {bookings.length === 0
+            ? <EmptyState compact icon="today" title={emptyTitle} description={emptyDesc} />
+            : <ul className="flex flex-col gap-3" role="list">{bookings.map((b) => <BookingRow key={b.id} booking={b} onOpen={onOpen} />)}</ul>}
+        </CardContent>
+      </Card>
+    </section>
   );
 }
 
 export function TodayPage() {
   const { repositories, invalidate } = useData();
-  const { toast } = useToast();
+  const { params } = useHashParams();
   const today = todayRiyadh();
-  const canConfirm = repositories.capabilities.updateBookingStatus;
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const canWrite = repositories.capabilities.updateBookingStatus;
   const [formOpen, setFormOpen] = useState(false);
-
+  const selectedId = params.get('booking');
   const { data, loading, error, errorMessage } = useRepoQuery(
-    () =>
-      Promise.all([
-        repositories.bookings.list(),
-        repositories.apartments.list(),
-        repositories.coordinators.list(),
-      ]).then(([bookings, apartments, coordinators]) => ({ bookings, apartments, coordinators })),
+    () => Promise.all([repositories.bookings.list(), repositories.apartments.list(), repositories.coordinators.list(), repositories.settings.get()])
+      .then(([bookings, apartments, coordinators, settings]) => ({ bookings, apartments, coordinators, settings })),
     [],
   );
-
   const bookings = data?.bookings ?? [];
   const apartments = data?.apartments ?? [];
   const coordinators = data?.coordinators ?? [];
-
   const summary = useMemo(() => {
     const sorted = sortBookings(bookings);
-    const arrivals = sorted.filter(
-      (booking) =>
-        booking.checkIn === today &&
-        booking.status !== 'cancelled' &&
-        booking.status !== 'expired',
-    );
-    const departures = sorted.filter(
-      (booking) =>
-        booking.checkOut === today &&
-        booking.status !== 'cancelled' &&
-        booking.status !== 'expired',
-    );
-    const staying = sorted.filter(
-      (booking) =>
-        booking.status === 'confirmed' &&
-        booking.checkIn <= today &&
-        today < booking.checkOut,
-    );
-    const awaiting = sorted.filter((booking) => booking.status === 'awaiting-payment');
-    return {
-      arrivals,
-      departures,
-      staying,
-      awaiting,
-      awaitingCount: awaiting.length,
-    };
-  }, [bookings, today]);
-
-  async function handleConfirm(booking: Booking) {
-    if (!canConfirm || confirmingId) return;
-    setConfirmingId(booking.id);
-    try {
-      await repositories.bookings.confirm(booking.id);
-      toast(`تم تأكيد دفع الحجز ${booking.reference} — الحجز مؤكد الآن.`);
-      invalidate();
-    } catch (caught) {
-      toast(toArabicErrorMessage(caught), 'error');
-    } finally {
-      setConfirmingId(null);
-    }
-  }
-
+    const queue = confirmationQueue(bookings);
+    const action = sorted.filter((b) => needsAction(b, today) && !needsConfirmation(b));
+    const used = new Set([...queue.map((b) => b.id), ...action.map((b) => b.id)]);
+    const arrivals = sorted.filter((b) => !used.has(b.id) && b.checkIn === today && b.status === 'confirmed');
+    arrivals.forEach((b) => used.add(b.id));
+    const departures = sorted.filter((b) => !used.has(b.id) && b.checkOut === today && b.status === 'confirmed');
+    departures.forEach((b) => used.add(b.id));
+    const staying = sorted.filter((b) => !used.has(b.id) && b.status === 'confirmed' && b.checkIn <= today && today < b.checkOut);
+    const occupiedIds = new Set(bookings.filter((b) => b.status === 'confirmed' && b.checkIn <= today && today < b.checkOut).map((b) => b.apartmentId));
+    const blockedTonight = apartments.filter((a) => a.blockedDates.includes(today) && !occupiedIds.has(a.id)).length;
+    return { queue, action, arrivals, departures, staying, occupied: occupiedIds.size,
+      availableTonight: Math.max(0, apartments.length - occupiedIds.size - blockedTonight) };
+  }, [bookings, apartments, today]);
+  const selected = bookings.find((b) => b.id === selectedId) ?? null;
+  const whatsappStatus = data?.settings.whatsappStatus;
+  const whatsappAlert = canWrite && whatsappStatus && whatsappStatus !== 'connected';
+  const openBooking = (b: Booking) => navigateHash(`/today?booking=${encodeURIComponent(b.id)}`);
   const stats = [
-    { label: 'وصول اليوم', value: summary.arrivals.length, icon: 'today' as const },
-    { label: 'مغادرة اليوم', value: summary.departures.length, icon: 'calendar' as const },
-    { label: 'مقيمون الآن', value: summary.staying.length, icon: 'apartments' as const },
-    { label: 'بانتظار الدفع', value: summary.awaitingCount, icon: 'money' as const },
+    canWrite
+      ? { label: 'بانتظار التأكيد', value: summary.queue.length, icon: 'proof' as const, href: '#/confirmation' }
+      : { label: 'يحتاج إجراء', value: summary.action.length, icon: 'proof' as const, href: '#/bookings?chip=needs-action' },
+    { label: 'وصول اليوم', value: summary.arrivals.length, icon: 'today' as const, href: '#/bookings?chip=arrivals-today' },
+    { label: 'مغادرة اليوم', value: summary.departures.length, icon: 'calendar' as const, href: '#/bookings?chip=departures-today' },
+    { label: 'إشغال الليلة', value: summary.occupied, icon: 'apartments' as const, href: '#/calendar' },
   ];
-
   return (
     <div className="today-page page flex flex-col gap-5">
-      <PageHeader
-        eyebrow="نظرة اليوم"
-        title="اليوم"
-        description={`وصول اليوم ومغادرته والمقيمون الآن في الشقق — ${formatDateAr(today)} بتوقيت الرياض.`}
-        actions={
-          <>
-            {canConfirm ? (
-              <Button
-                type="button"
-                onClick={() => setFormOpen(true)}
-                disabled={apartments.length === 0}
-              >
-                <Icon name="plus" size={16} />
-                حجز جديد
-              </Button>
-            ) : null}
-            <a
-              href="#/bookings"
-              className="inline-flex min-h-8 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted"
-            >
-              كل الحجوزات
-              <span aria-hidden="true">←</span>
-            </a>
-          </>
-        }
-      />
-
-      {loading && !data ? (
-        <LoadingState />
-      ) : error || !data ? (
+      <PageHeader eyebrow="نظرة اليوم" title="اليوم"
+        description={`يحتاج إجراء أولًا، ثم وصول اليوم ومغادرته والمقيمون الآن — ${formatDateAr(today)} بتوقيت الرياض.`}
+        actions={<>
+          {canWrite ? <Button type="button" onClick={() => setFormOpen(true)} disabled={apartments.length === 0}><Icon name="plus" size={16} />حجز جديد</Button> : null}
+          <a href="#/bookings" className="inline-flex min-h-8 items-center gap-1 border border-border px-3 text-xs font-medium transition-colors hover:bg-muted">كل الحجوزات<span aria-hidden="true">←</span></a>
+        </>} />
+      {loading && !data ? <LoadingState /> : error || !data ? (
         <ErrorState onRetry={() => invalidate()} message={errorMessage ?? undefined} />
-      ) : (
-        <>
-          <section className="stat-grid grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="ملخص اليوم">
-            {stats.map((stat) => (
-              <Card key={stat.label} className="stat-card py-4">
-                <CardContent className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="card-subtitle block text-[11px] text-muted-foreground">
-                      {stat.label}
-                    </span>
-                    <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">
-                      {stat.value}
-                    </strong>
-                  </div>
-                  <span
-                    className="grid size-10 shrink-0 place-items-center bg-muted text-foreground"
-                    aria-hidden="true"
-                  >
-                    <Icon name={stat.icon} size={20} />
-                  </span>
-                </CardContent>
-              </Card>
-            ))}
-          </section>
-
-          <div className="day-columns grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <section aria-label="وصول اليوم">
-              <Card className="h-full gap-3 py-4">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 px-4">
-                  <h2 className="card-title font-heading text-sm font-semibold">وصول اليوم</h2>
-                  <span className="text-[11px] text-muted-foreground">
-                    {summary.arrivals.length} حجز
-                  </span>
-                </CardHeader>
-                <CardContent className="px-4">
-                  {summary.arrivals.length === 0 ? (
-                    <EmptyState
-                      compact
-                      icon="today"
-                      title="ما فيه وصول اليوم"
-                      description="ما فيه حجوزات وصولها اليوم."
-                    />
-                  ) : (
-                    <ul className="flex flex-col gap-3" role="list">
-                      {summary.arrivals.map((booking) => (
-                        <DayBookingItem
-                          key={booking.id}
-                          booking={booking}
-                          canConfirm={canConfirm}
-                          confirming={confirmingId === booking.id}
-                          onConfirm={handleConfirm}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-            </section>
-
-            <section aria-label="مغادرة اليوم">
-              <Card className="h-full gap-3 py-4">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 px-4">
-                  <h2 className="card-title font-heading text-sm font-semibold">مغادرة اليوم</h2>
-                  <span className="text-[11px] text-muted-foreground">
-                    {summary.departures.length} حجز
-                  </span>
-                </CardHeader>
-                <CardContent className="px-4">
-                  {summary.departures.length === 0 ? (
-                    <EmptyState
-                      compact
-                      icon="calendar"
-                      title="ما فيه مغادرة اليوم"
-                      description="ما فيه حجوزات تنتهي اليوم."
-                    />
-                  ) : (
-                    <ul className="flex flex-col gap-3" role="list">
-                      {summary.departures.map((booking) => (
-                        <DayBookingItem
-                          key={booking.id}
-                          booking={booking}
-                          canConfirm={canConfirm}
-                          confirming={confirmingId === booking.id}
-                          onConfirm={handleConfirm}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-            </section>
-
-            <section aria-label="المقيمون الآن">
-              <Card className="h-full gap-3 py-4">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 px-4">
-                  <h2 className="card-title font-heading text-sm font-semibold">المقيمون الآن</h2>
-                  <span className="text-[11px] text-muted-foreground">
-                    {summary.staying.length} ضيف
-                  </span>
-                </CardHeader>
-                <CardContent className="px-4">
-                  {summary.staying.length === 0 ? (
-                    <EmptyState
-                      compact
-                      icon="apartments"
-                      title="ما فيه ضيوف حالياً"
-                      description="ما فيه إقامات مؤكدة نشطة اليوم."
-                    />
-                  ) : (
-                    <ul className="flex flex-col gap-3" role="list">
-                      {summary.staying.map((booking) => (
-                        <DayBookingItem
-                          key={booking.id}
-                          booking={booking}
-                          canConfirm={canConfirm}
-                          confirming={confirmingId === booking.id}
-                          onConfirm={handleConfirm}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-            </section>
-
-            <section aria-label="بانتظار الدفع">
-              <Card className="h-full gap-3 py-4">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 px-4">
-                  <h2 className="card-title font-heading text-sm font-semibold">
-                    بانتظار تأكيد الدفع
-                  </h2>
-                  <span className="text-[11px] text-muted-foreground">
-                    {summary.awaiting.length} حجز
-                  </span>
-                </CardHeader>
-                <CardContent className="px-4">
-                  {summary.awaiting.length === 0 ? (
-                    <EmptyState
-                      compact
-                      icon="money"
-                      title="ما فيه حجوزات بانتظار الدفع"
-                      description="كل الحجوزات النشطة مؤكدة."
-                    />
-                  ) : (
-                    <ul className="flex flex-col gap-3" role="list">
-                      {summary.awaiting.map((booking) => (
-                        <DayBookingItem
-                          key={booking.id}
-                          booking={booking}
-                          canConfirm={canConfirm}
-                          confirming={confirmingId === booking.id}
-                          onConfirm={handleConfirm}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-            </section>
-          </div>
-        </>
-      )}
-
-      {formOpen ? (
-          <BookingFormModal
-            apartments={apartments}
-            coordinators={coordinators}
-            bookings={bookings}
-            onClose={() => setFormOpen(false)}
-          />
-      ) : null}
+      ) : (<>
+        <section aria-label="يحتاج إجراء">
+          <Card className="gap-3 py-4">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 px-4">
+              <h2 className="card-title font-heading text-sm font-semibold">يحتاج إجراء</h2>
+              <span className="text-[11px] text-muted-foreground">{formatNumber(summary.queue.length + summary.action.length + (whatsappAlert ? 1 : 0))} عنصر</span>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3 px-4">
+              {canWrite && summary.queue.length > 0 ? (
+                <a href="#/confirmation" className="flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/40 p-4 transition-colors hover:bg-muted"
+                  aria-label={`بانتظار التأكيد، ${formatNumber(summary.queue.length)} إثبات بانتظار قرارك`}>
+                  <span className="flex items-center gap-2"><Icon name="proof" size={18} />
+                    <strong className="text-sm font-semibold">بانتظار التأكيد</strong>
+                    <span className="text-xs text-muted-foreground">{formatNumber(summary.queue.length)} إثبات وصل وينتظر قرارك</span></span>
+                  <span className="text-xs font-semibold">مراجعة الإثباتات ←</span>
+                </a>) : null}
+              {whatsappAlert ? (
+                <a href="#/connect-whatsapp" className="flex flex-wrap items-center justify-between gap-2 border border-border p-4 transition-colors hover:bg-muted">
+                  <span className="flex items-center gap-2"><Icon name="whatsapp" size={18} />
+                    <strong className="text-sm font-semibold">{whatsappStatus === 'disconnected' ? 'واتساب غير متصل' : 'حالة واتساب غير مؤكدة'}</strong>
+                    <span className="text-xs text-muted-foreground">رسائل الضيوف قد لا تصل أو تُرسل</span></span>
+                  <span className="text-xs font-semibold">فتح الربط ←</span>
+                </a>) : null}
+              {summary.action.length > 0
+                ? <ul className="flex flex-col gap-3" role="list">{summary.action.map((b) => <BookingRow key={b.id} booking={b} onOpen={openBooking} />)}</ul>
+                : summary.queue.length === 0 && !whatsappAlert
+                  ? <EmptyState compact icon="confirm" title="لا شيء يحتاج إجراء" description="ما فيه إثباتات أو حجوزات تنتظر قرارك الآن." /> : null}
+            </CardContent>
+          </Card>
+        </section>
+        <section className="stat-grid grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="ملخص اليوم">
+          {stats.map((stat) => (
+            <a key={stat.label} href={stat.href} className="block" aria-label={`${stat.label}: ${formatNumber(stat.value)}`}>
+              <Card className="stat-card py-4 transition-colors hover:bg-muted/40"><CardContent className="flex items-center justify-between gap-3">
+                <div className="min-w-0"><span className="card-subtitle block text-[11px] text-muted-foreground">{stat.label}</span>
+                  <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">{formatNumber(stat.value)}</strong></div>
+                <span className="grid size-10 shrink-0 place-items-center bg-muted text-foreground" aria-hidden="true"><Icon name={stat.icon} size={20} /></span>
+              </CardContent></Card>
+            </a>))}
+        </section>
+        <p className="text-xs text-muted-foreground" role="status">
+          إشغال الليلة: {formatNumber(summary.occupied)} من {formatNumber(apartments.length)} شقة · المتاح الليلة: {formatNumber(summary.availableTonight)}
+        </p>
+        <div className="day-columns grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Section label="وصول اليوم" title="وصول اليوم" countLabel={`${formatNumber(summary.arrivals.length)} حجز`} bookings={summary.arrivals}
+            emptyTitle="ما فيه وصول اليوم" emptyDesc="ما فيه حجوزات مؤكدة وصولها اليوم خارج قسم يحتاج إجراء." onOpen={openBooking} />
+          <Section label="مغادرة اليوم" title="مغادرة اليوم" countLabel={`${formatNumber(summary.departures.length)} حجز`} bookings={summary.departures}
+            emptyTitle="ما فيه مغادرة اليوم" emptyDesc="ما فيه حجوزات مؤكدة تنتهي اليوم خارج قسم يحتاج إجراء." onOpen={openBooking} />
+          <Section label="المقيمون الآن" title="المقيمون الآن" countLabel={`${formatNumber(summary.staying.length)} ضيف`} bookings={summary.staying}
+            emptyTitle="ما فيه ضيوف حالياً" emptyDesc="ما فيه إقامات مؤكدة نشطة اليوم خارج الأقسام السابقة." onOpen={openBooking} />
+        </div>
+      </>)}
+      <BookingDetailDrawer booking={selected} onClose={() => navigateHash('/today')} />
+      {formOpen ? <BookingFormModal apartments={apartments} coordinators={coordinators} bookings={bookings} onClose={() => setFormOpen(false)} /> : null}
     </div>
   );
 }

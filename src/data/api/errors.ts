@@ -86,7 +86,13 @@ export function toArabicErrorMessage(error: unknown): string {
     return 'فيه متغير إلزامي ناقص. رجّع المتغير الإلزامي قبل الحفظ.';
   }
   if (error.code === 'links_not_allowed') {
-    return 'ما مسموح تحط روابط في رسائل البوت. استخدم {{رابط_الموقع}} لإرسال الموقع.';
+    return 'ما مسموح تحط روابط هنا.';
+  }
+  if (error.code === 'invalid_reason') {
+    return 'اكتب سبب رفض الإثبات من 3 إلى 500 حرف.';
+  }
+  if (error.code === 'proof_not_rejectable') {
+    return 'هذا الإثبات تم التعامل معه أو لم يعد بانتظار التأكيد. حدّث القائمة.';
   }
   if (error.code === 'invalid_name') {
     return 'الاسم غير صحيح. تأكد من طوله ومن أنه ضمن الحدود المسموحة.';
