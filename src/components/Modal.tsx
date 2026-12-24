@@ -21,9 +21,9 @@ interface ModalProps {
 }
 
 const SIZE_CLASS: Record<NonNullable<ModalProps['size']>, string> = {
-  sm: 'sm:max-w-sm',
-  md: 'sm:max-w-lg',
-  lg: 'sm:max-w-2xl',
+  sm: 'lg:max-w-sm',
+  md: 'lg:max-w-lg',
+  lg: 'lg:max-w-2xl',
 };
 
 /**
@@ -47,11 +47,9 @@ export function Modal({
       }}
     >
       <DialogContent
+        variant="sheet"
         showCloseButton={false}
-        className={cn(
-          'flex max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden p-0',
-          SIZE_CLASS[size],
-        )}
+        className={cn('modal-sheet', SIZE_CLASS[size])}
       >
         <DialogHeader className="flex shrink-0 flex-row items-center justify-between gap-3 border-b px-4 py-3 text-start sm:px-5">
           <DialogTitle className="min-w-0 truncate font-heading text-sm font-semibold sm:text-base">

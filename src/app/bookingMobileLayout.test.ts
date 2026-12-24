@@ -25,10 +25,13 @@ const apartmentCalendar = readFileSync(
 const calendarPage = readFileSync('src/modules/calendar/CalendarPage.tsx', 'utf8');
 
 describe('booking drawer and calendar layout guards', () => {
-  it('cancels the shared dialog centering translate and zoom for the drawer', () => {
-    expect(css).toMatch(/\.booking-detail-drawer\s*\{[^}]*translate:\s*none !important;/s);
-    expect(css).toMatch(/\.booking-detail-drawer\s*\{[^}]*scale:\s*none !important;/s);
-    expect(css).toMatch(/\.booking-detail-drawer\s*\{[^}]*animation:\s*none !important;/s);
+  it('keeps drawer geometry separate from centered dialog geometry', () => {
+    const dialog = readFileSync('src/components/ui/dialog.tsx', 'utf8');
+    const drawer = dialog.match(/variant === "drawer" &&\s*"([^"]+)"/)?.[1] ?? '';
+    expect(drawer).toContain('inset-0');
+    expect(drawer).not.toContain('translate');
+    expect(drawer).not.toContain('top-1/2');
+    expect(css).not.toMatch(/\.booking-detail-drawer\s*\{[^}]*translate:/s);
     expect(css).toMatch(/\.booking-detail-body\s*\{[^}]*overflow-y:\s*auto;/s);
   });
 

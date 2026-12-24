@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useData } from '../../app/DataProvider';
 import { navigateHash, useHashParams } from '../../app/useHashRoute';
 import { useRepoQuery } from '../../app/useRepoQuery';
@@ -45,6 +45,8 @@ export function CalendarPage() {
   const start = isValidDateString(startParam) && startParam >= today ? startParam : today;
   const selectedId = params.get('booking');
   const [formSeed, setFormSeed] = useState<{ apartmentId: string; checkIn: string } | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
 
   const { data, loading, error, errorMessage } = useRepoQuery(
     () =>
@@ -64,6 +66,18 @@ export function CalendarPage() {
     [start],
   );
   const selected = bookings.find((booking) => booking.id === selectedId) ?? null;
+
+  // RTL overflow starts scrolled away from the sticky apartment column in
+  // Safari, hiding apartment names. Align the apartment column with the
+  // container's inline-start (right) edge on mount/start change.
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const head = container.querySelector('.calendar-apartment-head');
+    if (!head) return;
+    const delta = head.getBoundingClientRect().right - container.getBoundingClientRect().right;
+    if (Math.abs(delta) > 1) container.scrollLeft += delta;
+  }, [data, start]);
 
   function moveStart(days: number) {
     const next = addDays(start, days);
@@ -106,7 +120,7 @@ export function CalendarPage() {
         }
       />
 
-      <div className="calendar-legend flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground" aria-label="دليل ألوان التقويم">
+      <div className="calendar-legend flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="دليل ألوان التقويم">
         <span><span className="calendar-swatch calendar-cell-confirmed" aria-hidden="true" /> مؤكد</span>
         <span><span className="calendar-swatch calendar-cell-awaiting-confirmation" aria-hidden="true" /> بانتظار التأكيد</span>
         <span><span className="calendar-swatch calendar-cell-awaiting-payment" aria-hidden="true" /> بانتظار الدفع</span>
@@ -128,7 +142,7 @@ export function CalendarPage() {
         <>
         <p className="text-[11px] text-muted-foreground lg:hidden">اسحب أفقيًا لعرض باقي الأيام. اسم الشقة ثابت.</p>
         <Card className="calendar-card gap-0 overflow-hidden py-0">
-          <div className="calendar-scroll overflow-x-auto">
+          <div ref={scrollRef} className="calendar-scroll overflow-x-auto">
             <table className="occupancy-calendar" aria-label={`تقويم الشقق من ${formatDateAr(start)}`}>
               <thead>
                 <tr>

@@ -204,8 +204,8 @@ export function BookingsPage() {
                           <span className="text-[11px] text-muted-foreground">{booking.coordinatorName || 'بدون منسق'}</span>
                         </div></TableCell>
                         <TableCell data-label="الإقامة"><div className="cell-stack flex min-w-0 flex-col gap-0.5">
-                          <strong className="text-xs font-semibold">{formatDateRangeAr(booking.checkIn, booking.checkOut)}</strong>
-                          <span className="text-[11px] text-muted-foreground">{formatNights(booking.nights)} · {BOOKING_SOURCE_LABELS[booking.source]}</span>
+                          <strong className="text-xs font-semibold"><bdi>{formatDateRangeAr(booking.checkIn, booking.checkOut)}</bdi></strong>
+                          <span className="booking-stay-meta text-[11px] text-muted-foreground">{formatNights(booking.nights)} · {BOOKING_SOURCE_LABELS[booking.source]}</span>
                         </div></TableCell>
                         <TableCell data-label="الإجمالي"><strong className="font-heading text-sm font-semibold">{formatSar(booking.totalSar)}</strong></TableCell>
                         <TableCell data-label="الحالة"><div className="cell-stack flex min-w-0 flex-col items-start gap-1">

@@ -1202,30 +1202,15 @@
   overflow-wrap: break-word;
 }
 
-/* The shared Dialog centers itself with Tailwind's `translate` property and a
-   zoom animation. A drawer must cancel both, not only `transform`, or it is
-   shifted half its height above the viewport. */
-.booking-detail-drawer {
-  position: fixed !important;
-  inset: 0 !important;
-  display: flex !important;
-  width: 100% !important;
-  max-width: none !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  flex-direction: column;
-  gap: 0;
-  overflow: hidden;
-  padding: 0;
-  border-radius: 0 !important;
-  transform: none !important;
-  translate: none !important;
-  scale: none !important;
-  animation: none !important;
-}
+/* Booking detail geometry lives in the Dialog `drawer` variant (mutually
+   exclusive with centered geometry; no translate resets to negate). Only
+   the internal scroll/footer rhythm remains here. */
 .booking-detail-drawer > [data-slot='dialog-header'],
 .booking-detail-actions {
   flex-shrink: 0;
+}
+.booking-detail-drawer > [data-slot='dialog-header'] {
+  padding-top: calc(12px + env(safe-area-inset-top));
 }
 .booking-detail-body {
   min-height: 0;
@@ -1238,11 +1223,20 @@
   padding-bottom: calc(12px + env(safe-area-inset-bottom));
   background: var(--background);
 }
+.modal-sheet > [data-slot='dialog-header'] {
+  padding-top: calc(12px + env(safe-area-inset-top));
+}
+.modal-sheet .modal-foot {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
 @media (min-width: 1024px) {
-  .booking-detail-drawer {
-    inset-inline-start: auto !important;
-    inset-inline-end: 0 !important;
-    width: min(640px, 92vw) !important;
+  .booking-detail-drawer > [data-slot='dialog-header'],
+  .modal-sheet > [data-slot='dialog-header'] {
+    padding-top: 12px;
+  }
+  .booking-detail-actions,
+  .modal-sheet .modal-foot {
+    padding-bottom: 12px;
   }
 }
 
@@ -1451,4 +1445,69 @@
   .booking-detail-actions .booking-confirm-button {
     flex: 1 1 100%;
   }
+}
+
+/* Mobile component polish (2026-12-24 video iteration). Research-backed:
+   Material chips/search, NN/g lists/filters, Apple lists/sheets, W3C bidi.
+   Values stay inside DESIGN.md mobile scale: chips 44/15, controls 48/52,
+   padding 16, item gaps 12, radius 12 controls / 16 cards, caption floor 12. */
+@media (max-width: 1023px) {
+  /* Status chips: one horizontally scrollable row, DS pill-choice scale. */
+  #main-content .booking-chip-row {
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #main-content .booking-chip-row::-webkit-scrollbar { display: none; }
+  #main-content .booking-chip {
+    min-height: 44px;
+    padding-inline: 14px;
+    border-radius: 12px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  /* Filters: search always visible; advanced fields collapsible (existing
+     rule). Compact card rhythm so controls do not dominate the list. */
+  #main-content .filter-card { padding-block: 12px; }
+  #main-content .filter-card [data-slot='card-content'] { gap: 12px; }
+  #main-content .filter-toggle {
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+  /* Booking row stay meta on its own line; bidi isolate prevents the year
+     fusing with the nights label (video: «2026ليلة»). */
+  #main-content .bookings-table td[data-label='الإقامة'] .cell-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  #main-content .bookings-table .booking-stay-meta {
+    display: block;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  /* Today operational rows: grouped list density, no long fused meta line. */
+  #main-content .day-item {
+    min-height: 72px;
+    gap: 4px;
+    padding: 12px 16px;
+    border-radius: 12px;
+  }
+  #main-content .today-row-meta { font-size: 14px; line-height: 1.5; }
+  #main-content .day-columns, #main-content .stat-grid { gap: 12px; }
+  /* Page header actions: primary grows, secondary stays compact. */
+  #main-content .page > header { gap: 12px; }
+  #main-content .page > header [data-slot='button'] { min-height: 48px; }
+  /* Apartment form: single column, clear section separation. */
+  [data-slot='dialog-content'] .apartment-form { gap: 16px; }
+  [data-slot='dialog-content'] .apartment-form .field { gap: 6px; }
+  [data-slot='dialog-content'] .apartment-form h3 {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  /* Calendar controls/legend compact; cells keep 48px targets. */
+  #main-content .calendar-legend { font-size: 12px; line-height: 1.45; }
+  #main-content .calendar-scroll { scroll-padding-inline-start: 104px; }
 }

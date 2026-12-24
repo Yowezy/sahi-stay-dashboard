@@ -151,7 +151,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
     >
       <form
         id="apartment-form"
-        className="form-grid grid grid-cols-1 gap-4 sm:grid-cols-2"
+        className="form-grid apartment-form grid grid-cols-1 gap-4 lg:grid-cols-2"
         noValidate
         onSubmit={handleSubmit}
       >
@@ -227,7 +227,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
           label="رابط الموقع (Google Maps)"
           error={errors.locationUrl}
           hint="اختياري — يظهر كرابط موقع للشقة عند غياب الإحداثيات."
-          className="sm:col-span-2"
+          className="lg:col-span-2"
         >
           <Input
             id="apartment-locationUrl"
@@ -291,7 +291,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
 
         {pinUrl ? (
           <div
-            className="flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/40 px-3 py-2 text-[11px] sm:col-span-2"
+            className="flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/40 px-3 py-2 text-[11px] lg:col-span-2"
             data-testid="apartment-pin-preview"
           >
             <span className="text-muted-foreground" dir="ltr">
@@ -357,7 +357,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
           />
         </FormField>
 
-        <FormField id="apartment-notes" label="ملاحظات" error={errors.notes} className="sm:col-span-2">
+        <FormField id="apartment-notes" label="ملاحظات" error={errors.notes} className="lg:col-span-2">
           <Textarea
             id="apartment-notes"
             rows={2}
@@ -369,7 +369,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
           />
         </FormField>
 
-        <div className="flex flex-col gap-1 border-t pt-4 sm:col-span-2">
+        <div className="flex flex-col gap-1 border-t pt-4 lg:col-span-2">
           <h3 className="font-heading text-sm font-semibold">تفاصيل الدخول</h3>
           <p className="card-subtitle text-[11px] leading-5 text-muted-foreground">
             تُرسل تفاصيل الدخول للضيف بعد تأكيد الحجز فقط.
@@ -410,7 +410,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
           id="apartment-entryMethod"
           label="طريقة الدخول"
           error={errors.entryMethod}
-          className="sm:col-span-2"
+          className="lg:col-span-2"
         >
           <Textarea
             id="apartment-entryMethod"
@@ -498,7 +498,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
           id="apartment-additionalEntryInstructions"
           label="تعليمات إضافية"
           error={errors.additionalEntryInstructions}
-          className="sm:col-span-2"
+          className="lg:col-span-2"
         >
           <Textarea
             id="apartment-additionalEntryInstructions"
@@ -511,7 +511,7 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
           />
         </FormField>
 
-        <div className="flex flex-col gap-2 border-t pt-3 sm:col-span-2">
+        <div className="flex flex-col gap-2 border-t pt-3 lg:col-span-2">
           <div className="min-w-0">
             <h3 className="font-heading text-sm font-semibold">تقويم الإتاحة</h3>
             <p className="card-subtitle mt-0.5 text-[11px] leading-5 text-muted-foreground">

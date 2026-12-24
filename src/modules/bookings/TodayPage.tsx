@@ -29,9 +29,10 @@ function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (b: Booking
             <StatusBadge status={booking.status} label={p.primaryLabel} tone={p.tone} /></span>
           <span className="text-[11px] text-muted-foreground" dir="ltr">{booking.reference}</span>
         </span>
-        <span className="text-[11px] leading-5 text-muted-foreground">
-          <span dir="ltr">{booking.guestPhone}</span> · {booking.apartmentName} · {formatDateRangeAr(booking.checkIn, booking.checkOut)} · {formatNights(booking.nights)} · <strong className="font-semibold text-foreground">{formatSar(booking.totalSar)}</strong>
-          {booking.coordinatorName ? <> · المنسق: {booking.coordinatorName}</> : null}
+        <span className="today-row-meta text-[11px] leading-5 text-muted-foreground">
+          <span className="block truncate">{booking.apartmentName}</span>
+          <span className="block"><bdi>{formatDateRangeAr(booking.checkIn, booking.checkOut)}</bdi> · {formatNights(booking.nights)} · <strong className="font-semibold text-foreground">{formatSar(booking.totalSar)}</strong></span>
+          {booking.coordinatorName ? <span className="block truncate">المنسق: {booking.coordinatorName}</span> : null}
         </span>
         {p.secondaryLabel || (p.showHoldExpiry && booking.holdExpiresAt) ? (
           <span className="text-[11px] leading-5 text-muted-foreground">

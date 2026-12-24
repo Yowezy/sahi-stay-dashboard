@@ -209,8 +209,9 @@ export function BookingDetailDrawer({
         }}
       >
         <DialogContent
+          variant="drawer"
           showCloseButton={false}
-          className="booking-detail-drawer flex max-h-[100dvh] w-full max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-xl lg:max-w-2xl"
+          className="booking-detail-drawer"
           aria-label={`تفاصيل الحجز ${booking.reference}`}
         >
           <DialogHeader className="flex shrink-0 flex-row items-center justify-between gap-3 border-b px-4 py-3 text-start sm:px-5">

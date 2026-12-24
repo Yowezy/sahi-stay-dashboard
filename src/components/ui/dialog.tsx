@@ -52,9 +52,17 @@ function DialogContent({
   children,
   showCloseButton = true,
   dir = "rtl",
+  variant = "centered",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /**
+   * Geometry variants are mutually exclusive. A drawer/sheet must never
+   * inherit the centered dialog's top/start/translate classes and then
+   * negate them: the CSS minifier dropped `translate: none` from the built
+   * bundle and the centering shift clipped the booking drawer on device.
+   */
+  variant?: "centered" | "drawer" | "sheet"
 }) {
   return (
     <DialogPortal>
@@ -63,7 +71,13 @@ function DialogContent({
         dir={dir}
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 start-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-xs/relaxed text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed z-50 bg-popover text-xs/relaxed text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none",
+          variant === "centered" &&
+            "top-1/2 start-1/2 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl p-4 sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          variant === "drawer" &&
+            "inset-0 flex h-[100dvh] w-full flex-col gap-0 overflow-hidden p-0 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 lg:inset-y-0 lg:start-auto lg:end-0 lg:w-[min(640px,92vw)]",
+          variant === "sheet" &&
+            "inset-0 flex h-[100dvh] w-full flex-col gap-0 overflow-hidden p-0 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 lg:inset-auto lg:top-1/2 lg:start-1/2 lg:h-auto lg:max-h-[calc(100dvh-1.5rem)] lg:w-[calc(100%-1.5rem)] lg:-translate-x-1/2 lg:rtl:translate-x-1/2 lg:-translate-y-1/2 lg:rounded-xl",
           className
         )}
         {...props}
