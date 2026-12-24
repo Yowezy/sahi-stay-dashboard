@@ -175,3 +175,34 @@ shadcn/ui (radix-mira, olive, RTL) is the component base; Sahi tokens, Arabic RT
 - Forms use the shadcn Field composition through `FormField`: label, control, description, and error are programmatically associated; required and invalid states are exposed.
 - Static alerts are not assertive live regions. `role="alert"` is reserved for dynamic errors. Reduced-motion preferences disable non-essential animation.
 - Standard desktop scale was approved by the owner on 2026-12-24 after preview: 36px default controls, 14px UI text, 24px badges, 17px card/dialog titles, 14px tables, 40px filters. Mobile scale below `lg` is unchanged.
+
+## Professional polish + calendar tape chart (2026-12-24)
+
+Research basis: shadcn composition/semantic tokens, Material 3 tonal surfaces
+and state layers, Apple lists/sheets, NN/g operational-dashboard hierarchy and
+table tasks, Airbnb/Cloudbeds/Mews day-board and tape-chart precedents, W3C
+Arabic RTL. IA, status model, permissions, queue flow, fonts, colors, logo,
+and approved mobile/desktop scales are unchanged.
+
+- Page structure: eyebrow pill + balanced Thmanyah title + header divider;
+  sticky glass desktop topbar with date pill; sidebar active item carries a
+  lime edge marker; mobile bottom-nav active item is a filled pill.
+- Surfaces: 16px card radius, token shadows (`--shadow-card/raised/overlay`),
+  stronger interactive borders, white inputs, primary-button elevation,
+  designed empty/loading/error states. Hover lift only on hover-capable
+  devices; reduced-motion still wins.
+- Iconography: Remix icons at consistent sizes; filter buttons carry the
+  filter icon + label + count; bookings search carries a search icon;
+  stat/more icon tiles are bordered surface tiles.
+- Bookings toolbar is one white surface panel: search, status chips
+  (pill, active elevated), visible desktop sort, filters Sheet/Popover.
+- Calendar is a PMS tape chart: one stay = one spanning bar (guest, arrival/
+  staying, nights, departure, status) with status color + pattern + text,
+  never color alone. Sticky apartment column (tonight dot, district, nightly
+  price) and sticky date header (weekday, large day number, month, today pill
+  on a dark header, Saudi Fri/Sat weekend tint, per-date availability count
+  with occupancy bar). Available nights are quiet dashed cells that reveal
+  «متاحة» + plus on hover/focus (always visible on mobile) and open a seeded
+  new booking. Toolbar shows range, legend; footer states the bar rule and
+  same-day turnover. Mobile keeps the sticky apartment column, contained
+  horizontal scroll, 52px bar targets, and hides the bar status line.

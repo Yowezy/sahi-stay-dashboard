@@ -99,7 +99,7 @@ export function AppShell({ route, children }: AppShellProps) {
         </div>
       </aside>
       <div className="main-wrap flex min-h-dvh flex-col lg:ps-72">
-        <div className="main-topbar hidden items-center justify-between gap-4 px-10 pt-5 lg:flex">
+        <div className="main-topbar sticky top-0 z-30 hidden items-center justify-between gap-4 px-10 py-3 lg:flex">
           <div className="topbar-meta flex flex-wrap items-center justify-end gap-2.5">
             <span className="topbar-date inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Icon name="today" size={16} />{formatDateAr(todayRiyadh())}</span>
             <Badge variant="outline" className="local-chip h-auto bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{isLocal ? 'حفظ محلي على هذا الجهاز' : 'متصل بمحرك صاحي للشقق'}</Badge>

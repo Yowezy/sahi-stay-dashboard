@@ -300,9 +300,12 @@ export function BookingsPage() {
         <div className="bookings-toolbar flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
           <div className="field filter-search flex min-w-0 flex-col gap-1.5 lg:w-64 lg:shrink-0">
             <label htmlFor="bookings-search" className="field-label sr-only text-xs font-medium">البحث</label>
-            <Input id="bookings-search" type="search" value={filters.search}
+            <div className="search-field relative">
+              <span className="search-field-icon" aria-hidden="true"><Icon name="search" size={18} /></span>
+              <Input id="bookings-search" type="search" value={filters.search}
               placeholder="اسم الضيف، الجوال، رقم الحجز، الشقة..."
               onChange={(e) => updateFilters({ ...filters, search: e.target.value }, true)} />
+            </div>
           </div>
           <div className="flex min-w-0 items-center gap-2 lg:flex-1">
             <div className="booking-chip-row flex min-w-0 flex-1 justify-start gap-2 overflow-x-auto py-1 lg:flex-wrap lg:overflow-visible lg:py-0" role="group" aria-label="فلاتر حالة الحجز">
