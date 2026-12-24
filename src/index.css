@@ -274,7 +274,7 @@
 }
 
 /* Bookings become compact scannable list rows on mobile (design-system list
-   row: 64-72px, title 16 semibold, secondary 14, caption floor 12). The whole
+   row: 84px three-line booking row, title 16 semibold, secondary 14, caption floor 12). The whole
    row is the tap target through the actions button; details open on tap.
    Desktop keeps the table. */
 @media (max-width: 1023px) {
@@ -312,7 +312,7 @@
     align-items: center;
     column-gap: 0.75rem;
     row-gap: 0.125rem;
-    min-height: 72px;
+    min-height: 84px;
     border-bottom: 1px solid var(--border);
     background: var(--card);
     padding: 0.75rem 1rem;
@@ -1407,11 +1407,11 @@
      where inset-inline-start misplaces it during horizontal scroll), narrow
      date columns so about six days fit beside it, month hidden. */
   .occupancy-calendar {
-    min-width: 816px;
+    min-width: 776px;
   }
   .occupancy-calendar th,
   .occupancy-calendar td {
-    min-width: 52px;
+    min-width: 48px;
     padding: 2px;
   }
   .occupancy-calendar thead th {
@@ -1421,9 +1421,9 @@
   .occupancy-calendar .calendar-apartment-cell {
     right: 0;
     inset-inline-start: auto;
-    width: 88px;
-    min-width: 88px;
-    max-width: 88px;
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
     padding-inline: 8px;
     box-shadow: -1px 0 0 var(--border), -8px 0 12px -8px rgb(0 0 0 / 0.18);
   }
@@ -1436,11 +1436,11 @@
     display: none;
   }
   .calendar-cell {
-    height: 48px;
+    height: 52px;
   }
   .calendar-cell-button,
   .calendar-cell-static {
-    min-height: 44px;
+    min-height: 48px;
     align-items: center;
     padding: 2px;
     text-align: center;

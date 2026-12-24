@@ -51,7 +51,7 @@ describe('booking drawer and calendar layout guards', () => {
 
 describe('compact mobile bookings and calendar guards', () => {
   it('renders bookings as compact rows with a whole-row tap target', () => {
-    expect(css).toMatch(/#main-content \.bookings-table tr\s*\{[^}]*min-height:\s*72px;/s);
+    expect(css).toMatch(/#main-content \.bookings-table tr\s*\{[^}]*min-height:\s*84px;/s);
     expect(css).toMatch(
       /#main-content \.bookings-table td\[data-label='الإجراءات'\]\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;/s,
     );
@@ -62,7 +62,7 @@ describe('compact mobile bookings and calendar guards', () => {
     expect(css).toMatch(
       /\.occupancy-calendar \.calendar-apartment-cell\s*\{[^}]*right:\s*0;/s,
     );
-    expect(css).toMatch(/\.occupancy-calendar\s*\{[^}]*min-width:\s*816px;/s);
+    expect(css).toMatch(/\.occupancy-calendar\s*\{[^}]*min-width:\s*776px;/s);
     expect(css).toMatch(/\.calendar-month\s*\{[^}]*display:\s*none;/s);
   });
 });

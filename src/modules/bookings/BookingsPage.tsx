@@ -24,7 +24,7 @@ import { BookingFormModal } from './BookingFormModal';
 import { BOOKING_CHIPS, DEFAULT_BOOKING_FILTERS, filterBookings, parseBookingFilters, serializeBookingFilters, type BookingChip, type BookingFilters, type BookingSort } from './bookingFilters';
 import { confirmationCount, needsConfirmation } from './confirmationQueue';
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 20;
 
 export function BookingsPage() {
   const { repositories, invalidate } = useData();
