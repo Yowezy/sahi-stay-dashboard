@@ -305,7 +305,8 @@ describe('Bookings page', () => {
       expect(within(refreshedRow).queryByText('الدفع: مدفوع')).not.toBeInTheDocument();
     });
     const waitingRow = within(currentTable).getByText('خالد الشمري').closest('tr')!;
-    expect(within(waitingRow).getByText(/ينتهي التثبيت/)).toBeInTheDocument();
+    expect(within(waitingRow).getByText('بانتظار التأكيد')).toBeInTheDocument();
+    expect(within(waitingRow).queryByText(/ينتهي التثبيت/)).not.toBeInTheDocument();
   });
 
   it('shows only actionable delivery states with one status per row', async () => {
@@ -327,7 +328,37 @@ describe('Bookings page', () => {
       guestPhone: `05000010${index + 1}`,
       confirmationDelivery: item.delivery,
     }));
-    seed.bookings.push(...extra);
+    seed.bookings.push(
+      ...extra,
+      {
+        ...base,
+        id: 'booking-claimed',
+        reference: 'SS-CLAIM1',
+        guestName: 'حجز إثباته قيد المراجعة',
+        status: 'awaiting-payment' as const,
+        paymentStatus: 'claimed' as const,
+        confirmationDelivery: null,
+        holdExpiresAt: '2026-12-24T13:08:00.000Z',
+      },
+      {
+        ...base,
+        id: 'booking-cancelled-paid',
+        reference: 'SS-CANC01',
+        guestName: 'حجز ملغي بعد التأكيد',
+        status: 'cancelled' as const,
+        paymentStatus: 'paid' as const,
+        confirmationDelivery: 'not_sent' as const,
+      },
+      {
+        ...base,
+        id: 'booking-cancelled-unpaid',
+        reference: 'SS-CANC02',
+        guestName: 'حجز ملغي قبل الدفع',
+        status: 'cancelled' as const,
+        paymentStatus: 'unpaid' as const,
+        confirmationDelivery: 'not_sent' as const,
+      },
+    );
     storage.setItem(
       STORAGE_KEY,
       JSON.stringify({ schemaVersion: 1, seedDate: FIXED_TODAY, ...seed }),
@@ -343,10 +374,21 @@ describe('Bookings page', () => {
     expect(within(row('حجز قيد الإرسال')).getByText('التأكيد قيد الإرسال')).toBeInTheDocument();
     expect(within(row('حجز فشل الإرسال')).getByText('فشل إرسال التأكيد')).toBeInTheDocument();
     expect(within(row('حجز لم يرسل')).getByText('لم يُرسل التأكيد')).toBeInTheDocument();
+    const claimedRow = row('حجز إثباته قيد المراجعة');
+    expect(within(claimedRow).getByText('بانتظار التأكيد')).toBeInTheDocument();
+    expect(within(claimedRow).queryByText('بانتظار الدفع')).not.toBeInTheDocument();
+    expect(within(claimedRow).queryByText(/بانتظار مراجعة الدفع/)).not.toBeInTheDocument();
+    expect(within(claimedRow).queryByText(/ينتهي التثبيت/)).not.toBeInTheDocument();
+    for (const name of ['حجز ملغي بعد التأكيد', 'حجز ملغي قبل الدفع']) {
+      const cancelledRow = row(name);
+      expect(within(cancelledRow).getAllByText('ملغي')).toHaveLength(1);
+      expect(within(cancelledRow).queryByText(/الدفع:/)).not.toBeInTheDocument();
+      expect(within(cancelledRow).queryByText('لم يُرسل التأكيد')).not.toBeInTheDocument();
+    }
     for (const bookingRow of table.querySelectorAll('tr')) {
       const statusCell = bookingRow.querySelector<HTMLElement>('td[data-label="الحالة"]');
       if (!statusCell) continue;
-      expect(within(statusCell).getAllByText(/^(مؤكد|ملغي|منتهي|بانتظار الدفع)$/)).toHaveLength(1);
+      expect(within(statusCell).getAllByText(/^(مؤكد|ملغي|منتهي|بانتظار الدفع|بانتظار التأكيد)$/)).toHaveLength(1);
     }
   });
 });

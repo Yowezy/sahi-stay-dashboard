@@ -12,7 +12,7 @@ import { toArabicErrorMessage } from '../../data/api/errors';
 import { todayRiyadh } from '../../data/time';
 import type { Booking } from '../../data/types';
 import { formatDateAr, formatDateRangeAr, formatDateTimeAr, formatNights, formatSar } from '../../shared/format';
-import { CONFIRMATION_DELIVERY_LABELS, PAYMENT_STATUS_LABELS } from '../../shared/labels';
+import { bookingStatusPresentation } from '../../shared/bookingStatusPresentation';
 import { sortBookings } from './bookingRules';
 
 import { BookingFormModal } from './BookingFormModal';
@@ -47,13 +47,14 @@ function PaymentProofLink({ booking }: { booking: Booking }) {
 }
 
 function DayBookingItem({ booking, canConfirm, confirming, onConfirm }: DayBookingItemProps) {
+  const presentation = bookingStatusPresentation(booking);
   return (
     <li className="day-item flex flex-col gap-3 border border-border bg-card p-3 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <strong className="text-sm font-semibold">{booking.guestName}</strong>
-            <StatusBadge status={booking.status} />
+            <StatusBadge status={booking.status} label={presentation.primaryLabel} tone={presentation.tone} />
           </div>
           <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
             <span dir="ltr">{booking.guestPhone}</span> · {booking.apartmentName}
@@ -78,21 +79,15 @@ function DayBookingItem({ booking, canConfirm, confirming, onConfirm }: DayBooki
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
-        <span>الدفع: {PAYMENT_STATUS_LABELS[booking.paymentStatus]}</span>
-        {booking.status === 'awaiting-payment' && booking.holdExpiresAt ? (
-          <>
-            <span aria-hidden="true">·</span>
+      {presentation.secondaryLabel ||
+      (presentation.showHoldExpiry && booking.holdExpiresAt) ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
+          {presentation.secondaryLabel ? <span>{presentation.secondaryLabel}</span> : null}
+          {presentation.showHoldExpiry && booking.holdExpiresAt ? (
             <span>ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}</span>
-          </>
-        ) : null}
-        {booking.confirmationDelivery ? (
-          <>
-            <span aria-hidden="true">·</span>
-            <span>{CONFIRMATION_DELIVERY_LABELS[booking.confirmationDelivery]}</span>
-          </>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {booking.notes ? (
         <p className="text-[11px] leading-5 text-muted-foreground">{booking.notes}</p>

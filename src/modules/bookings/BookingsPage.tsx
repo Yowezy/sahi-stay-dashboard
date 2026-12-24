@@ -26,11 +26,10 @@ import {
   BOOKING_SOURCE_LABELS,
   BOOKING_STATUS_LABELS,
   BOOKING_STATUS_ORDER,
-  CONFIRMATION_DELIVERY_LABELS,
-  PAYMENT_STATUS_LABELS,
 } from '../../shared/labels';
 import { formatDateRangeAr, formatDateTimeAr, formatNights, formatSar } from '../../shared/format';
 import { cn } from '@/lib/utils';
+import { bookingStatusPresentation } from '../../shared/bookingStatusPresentation';
 
 import { BookingFormModal } from './BookingFormModal';
 
@@ -418,26 +417,28 @@ export function BookingsPage() {
                           </strong>
                         </TableCell>
                         <TableCell data-label="الحالة">
-                          <div className="cell-stack flex min-w-0 flex-col items-start gap-1">
-                            <StatusBadge status={booking.status} />
-                            {!(booking.status === 'confirmed' &&
-                              booking.paymentStatus === 'paid') ? (
-                              <span className="text-[11px] text-muted-foreground">
-                                الدفع: {PAYMENT_STATUS_LABELS[booking.paymentStatus]}
-                              </span>
-                            ) : null}
-                            {booking.status === 'awaiting-payment' && booking.holdExpiresAt ? (
-                              <span className="text-[11px] text-muted-foreground">
-                                ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}
-                              </span>
-                            ) : null}
-                            {booking.confirmationDelivery &&
-                            booking.confirmationDelivery !== 'sent' ? (
-                              <span className="text-[11px] text-muted-foreground">
-                                {CONFIRMATION_DELIVERY_LABELS[booking.confirmationDelivery]}
-                              </span>
-                            ) : null}
-                          </div>
+                          {(() => {
+                            const presentation = bookingStatusPresentation(booking);
+                            return (
+                              <div className="cell-stack flex min-w-0 flex-col items-start gap-1">
+                                <StatusBadge
+                                  status={booking.status}
+                                  label={presentation.primaryLabel}
+                                  tone={presentation.tone}
+                                />
+                                {presentation.secondaryLabel ? (
+                                  <span className="text-[11px] text-muted-foreground">
+                                    {presentation.secondaryLabel}
+                                  </span>
+                                ) : null}
+                                {presentation.showHoldExpiry && booking.holdExpiresAt ? (
+                                  <span className="text-[11px] text-muted-foreground">
+                                    ينتهي التثبيت: {formatDateTimeAr(booking.holdExpiresAt)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            );
+                          })()}
                         </TableCell>
                         <TableCell data-label="إثبات الدفع">
                           <PaymentProofCell booking={booking} canView={canWrite} />
