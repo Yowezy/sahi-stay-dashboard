@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../../app/DataProvider';
 import { navigateHash, useHashParams } from '../../app/useHashRoute';
 import { useRepoQuery } from '../../app/useRepoQuery';
@@ -96,7 +96,17 @@ export function TodayPage() {
   }, [bookings, apartments, today]);
   const selected = bookings.find((b) => b.id === selectedId) ?? null;
   const whatsappStatus = data?.settings.whatsappStatus;
-  const whatsappAlert = canWrite && whatsappStatus && whatsappStatus !== 'connected';
+  // Only an explicit disconnected state is an action item. Unknown is a
+  // checking state and connecting/pending is transient after relink; neither
+  // may render as a disconnected alarm.
+  const whatsappAlert = canWrite && whatsappStatus === 'disconnected';
+  const whatsappChecking = canWrite && (whatsappStatus === 'unknown' ||
+    whatsappStatus === 'connecting' || whatsappStatus === 'pending');
+  useEffect(() => {
+    if (!whatsappStatus || whatsappStatus === 'connected') return;
+    const timer = window.setInterval(() => invalidate(), 10_000);
+    return () => window.clearInterval(timer);
+  }, [whatsappStatus, invalidate]);
   const openBooking = (b: Booking) => navigateHash(`/today?booking=${encodeURIComponent(b.id)}`);
   const stats = [
     canWrite
@@ -135,13 +145,18 @@ export function TodayPage() {
               {whatsappAlert ? (
                 <a href="#/connect-whatsapp" className="flex flex-wrap items-center justify-between gap-2 border border-border p-4 transition-colors hover:bg-muted">
                   <span className="flex items-center gap-2"><Icon name="whatsapp" size={18} />
-                    <strong className="text-sm font-semibold">{whatsappStatus === 'disconnected' ? 'واتساب غير متصل' : 'حالة واتساب غير مؤكدة'}</strong>
+                    <strong className="text-sm font-semibold">واتساب غير متصل</strong>
                     <span className="text-xs text-muted-foreground">رسائل الضيوف قد لا تصل أو تُرسل</span></span>
                   <span className="text-xs font-semibold">فتح الربط ←</span>
                 </a>) : null}
+              {whatsappChecking ? (
+                <p role="status" className="flex items-center gap-2 border border-border bg-muted/40 p-4 text-xs text-muted-foreground">
+                  <Icon name="whatsapp" size={18} />
+                  {whatsappStatus === 'unknown' ? 'جاري التحقق من حالة واتساب…' : 'واتساب بانتظار الربط…'}
+                </p>) : null}
               {summary.action.length > 0
                 ? <ul className="flex flex-col gap-3" role="list">{summary.action.map((b) => <BookingRow key={b.id} booking={b} onOpen={openBooking} />)}</ul>
-                : summary.queue.length === 0 && !whatsappAlert
+                : summary.queue.length === 0 && !whatsappAlert && !whatsappChecking
                   ? <EmptyState compact icon="confirm" title="لا شيء يحتاج إجراء" description="ما فيه إثباتات أو حجوزات تنتظر قرارك الآن." /> : null}
             </CardContent>
           </Card>

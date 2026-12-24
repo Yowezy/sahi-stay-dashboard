@@ -35,6 +35,31 @@ describe('Today page', () => {
     expect(await screen.findByRole('button', { name: new RegExp(`مراجعة إثبات حجز خالد الشمري ${reference}`) })).toBeInTheDocument();
   });
 
+  it.each([
+    ['unknown', 'جاري التحقق من حالة واتساب…'],
+    ['connecting', 'واتساب بانتظار الربط…'],
+    ['pending', 'واتساب بانتظار الربط…'],
+  ] as const)('shows %s WhatsApp as checking, never disconnected', async (status, label) => {
+    const seed = createSeedData(FIXED_TODAY);
+    seed.settings.whatsappStatus = status;
+    const storage = new MemoryStorage();
+    storage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: 1, seedDate: FIXED_TODAY, ...seed }));
+    renderApp('/today', storage);
+    const needsAction = await screen.findByRole('region', { name: 'يحتاج إجراء' });
+    expect(within(needsAction).getByText(label)).toBeInTheDocument();
+    expect(within(needsAction).queryByText('واتساب غير متصل')).not.toBeInTheDocument();
+  });
+
+  it('shows explicit disconnected WhatsApp as an action item', async () => {
+    const seed = createSeedData(FIXED_TODAY);
+    seed.settings.whatsappStatus = 'disconnected';
+    const storage = new MemoryStorage();
+    storage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: 1, seedDate: FIXED_TODAY, ...seed }));
+    renderApp('/today', storage);
+    const needsAction = await screen.findByRole('region', { name: 'يحتاج إجراء' });
+    expect(within(needsAction).getByText('واتساب غير متصل')).toBeInTheDocument();
+  });
+
   it('creates a manual booking from a Today modal with validation and a live quote', async () => {
     const { repositories, user } = renderApp('/today');
     await screen.findByRole('heading', { name: 'اليوم', level: 1 });
