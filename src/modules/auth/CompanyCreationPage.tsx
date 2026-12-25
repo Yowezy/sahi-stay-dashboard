@@ -26,7 +26,7 @@ const SECTOR_OPTIONS: Array<{
 ];
 
 export function CompanyCreationPage() {
-  const { user, createCompany, logout } = useAuth();
+  const { user, createCompany, logout, clinicOrganizationCount } = useAuth();
   const [companyName, setCompanyName] = useState('');
   const [sector, setSector] = useState<AuthSector | ''>('');
   const [nameError, setNameError] = useState('');
@@ -75,6 +75,16 @@ export function CompanyCreationPage() {
           <span className="font-medium text-foreground" dir="ltr">
             {user.email}
           </span>
+        </p>
+      ) : null}
+
+      {clinicOrganizationCount > 0 ? (
+        <p className="auth-foot text-center text-xs leading-5 text-muted-foreground">
+          عندك منشأة عيادة مرتبطة بهذا الحساب، وهي تُدار من لوحة العيادة على{' '}
+          <a className="font-medium text-foreground underline" href="https://clinic.sa7i.app">
+            clinic.sa7i.app
+          </a>
+          . أنشئ منشأة شقق هنا إذا تبغى تستخدم لوحة الشقق.
         </p>
       ) : null}
 

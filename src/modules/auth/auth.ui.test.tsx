@@ -249,7 +249,8 @@ describe('Email code screen', () => {
     });
     fireEvent.click(screen.getByRole('radio', { name: /عيادة/ }));
     fireEvent.click(screen.getByRole('button', { name: 'إنشاء المنشأة' }));
-    expect(await screen.findByRole('heading', { name: 'اليوم', level: 1 })).toBeInTheDocument();
+    // A clinic organization is routed to the clinic dashboard, never entered here.
+    expect(await screen.findByText(/تُدار من لوحة العيادة/)).toBeInTheDocument();
     const signup = mock.requests.find(
       (request) => request.path === '/api/auth/company/sign-up',
     );
@@ -490,7 +491,7 @@ describe('Organization switcher', () => {
     expect(await screen.findByRole('heading', { name: 'اليوم', level: 1 })).toBeInTheDocument();
     const switches = screen.getAllByLabelText('تبديل المنشأة');
     fireEvent.change(switches[0]!, { target: { value: TEST_ORG_B.id } });
-    expect(await screen.findByRole('alert')).toHaveTextContent(/ما عندك صلاحية/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/اختر منشأة الشقق/);
     expect(mock.state.activeOrganizationId).toBe(TEST_ORG_A.id);
   });
 });

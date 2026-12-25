@@ -16,7 +16,7 @@ export function toArabicAuthError(error: unknown): string {
   if (code === 'network') {
     return 'تعذّر الاتصال بمحرك صاحي للشقق. تحقق من الاتصال وحاول مرة ثانية.';
   }
-  if (status === 429 || code === 'too_many_requests' || code === 'rate_limited') {
+  if (status === 429 || code === 'too_many_requests') {
     return 'طلبات كثيرة خلال وقت قصير. انتظر دقيقة وحاول مرة ثانية.';
   }
   if (code === 'invalid_email') {
@@ -42,7 +42,7 @@ export function toArabicAuthError(error: unknown): string {
   ) {
     return 'لازم يكون بريدك الإلكتروني موثّقاً أول. تحقق منه عبر Google أو رمز البريد الإلكتروني.';
   }
-  if (code === 'provider_not_found' || code === 'invalid_provider') {
+  if (code === 'provider_not_found') {
     return 'تسجيل الدخول عبر Google غير مفعّل حالياً. استخدم رمز البريد الإلكتروني.';
   }
   if (code === 'google_email_unverified') {
@@ -78,6 +78,22 @@ export function toArabicAuthError(error: unknown): string {
   if (code === 'revoke_failed') {
     return 'تعذّر إلغاء وصول الاستقبال. حاول مرة ثانية.';
   }
+  if (code === 'csrf_origin_mismatch') {
+    return 'تعذّر التحقق من مصدر الطلب. حدّث الصفحة وحاول مرة ثانية.';
+  }
+  if (
+    code === 'active_organization_required' ||
+    code === 'no_active_organization' ||
+    code === 'user_is_not_a_member_of_the_organization'
+  ) {
+    return 'اختر منشأة الشقق أول، أو حدّث الصفحة إذا تغيّرت عضويتك.';
+  }
+  if (code === 'company_created_refresh_failed') {
+    return 'تم إنشاء المنشأة، لكن تعذّر تحديث الحساب الآن. حدّث الصفحة قبل إعادة المحاولة حتى لا تتكرر المنشأة.';
+  }
+  if (code === 'invitation_accepted_refresh_failed') {
+    return 'تم قبول الدعوة، لكن تعذّر تحديث الحساب الآن. حدّث الصفحة قبل إعادة المحاولة.';
+  }
   if (code === 'session_not_fresh') {
     return 'لازم تسجّل الدخول من جديد قبل إدارة الجلسات.';
   }
@@ -87,7 +103,7 @@ export function toArabicAuthError(error: unknown): string {
   if (status === 403 || code === 'forbidden') {
     return 'ما عندك صلاحية لهذا الإجراء.';
   }
-  if (status === 404 || code === 'not_found' || code === 'member_not_found') {
+  if (status === 404 || code === 'not_found') {
     return 'العضو غير موجود أو تمت إزالته. حدّث الصفحة وحاول مرة ثانية.';
   }
   if (status >= 500) {

@@ -139,6 +139,16 @@ export function MembersPage() {
     }
   }
 
+  async function handleRevokeSessions(member: ApiMember) {
+    if (!auth) return;
+    try {
+      await auth.revokeMemberSessions(member.id);
+      toast(`تم إنهاء جلسات ${member.name || member.email}.`);
+    } catch (caught) {
+      toast(toArabicAuthError(caught), 'error');
+    }
+  }
+
   return (
     <div className="page flex flex-col gap-5">
       <PageHeader
@@ -242,16 +252,25 @@ export function MembersPage() {
                       <Badge variant="secondary">أنت</Badge>
                     ) : null}
                     {member.role === 'reception' ? (
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        onClick={() => {
-                          setRevokeError('');
-                          setRevokeTarget(member);
-                        }}
-                      >
-                        إلغاء الوصول
-                      </Button>
+                      <>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => void handleRevokeSessions(member)}
+                        >
+                          إنهاء جلساته
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          onClick={() => {
+                            setRevokeError('');
+                            setRevokeTarget(member);
+                          }}
+                        >
+                          إلغاء الوصول
+                        </Button>
+                      </>
                     ) : null}
                   </div>
                 </li>

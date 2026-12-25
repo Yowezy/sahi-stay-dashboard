@@ -21,12 +21,14 @@ export const TEST_ORG_A: ApiOrganization = {
   id: 'org-a',
   name: 'منشأة الاختبار الأولى',
   slug: 'test-org-a',
+  metadata: JSON.stringify({ sector: 'stay' }),
 };
 
 export const TEST_ORG_B: ApiOrganization = {
   id: 'org-b',
   name: 'منشأة الاختبار الثانية',
   slug: 'test-org-b',
+  metadata: JSON.stringify({ sector: 'stay' }),
 };
 
 export const TEST_MEMBERS: ApiMember[] = [
@@ -202,6 +204,7 @@ function authReplyFor(request: MockRequest, state: AuthMockState): MockReply | u
       id: 'org-created',
       name: companyName,
       slug: 'org-created',
+      metadata: JSON.stringify({ sector: body.sector }),
     };
     state.organizations = [organization];
     state.activeOrganizationId = organization.id;
@@ -330,6 +333,13 @@ function authReplyFor(request: MockRequest, state: AuthMockState): MockReply | u
         organizationId: state.activeOrganizationId,
       },
     };
+  }
+
+  if (/^POST \/api\/members\/[^/]+\/revoke-sessions$/.test(key)) {
+    if (state.activeOrganizationId && state.roles[state.activeOrganizationId] !== 'owner') {
+      return { status: 403, body: { error: 'forbidden' } };
+    }
+    return { body: { ok: true } };
   }
 
   if (key === 'POST /api/auth/revoke-other-sessions') {

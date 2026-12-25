@@ -234,7 +234,9 @@ export interface ApiOrganization {
   name: string;
   slug: string;
   createdAt?: string;
+  /** Core contract: JSON string or object carrying { sector: 'stay' | 'clinic' }. */
   metadata?: unknown;
+  sector?: 'stay' | 'clinic';
 }
 
 export interface ApiSignInSocialResponse {

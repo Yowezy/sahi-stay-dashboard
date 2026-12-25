@@ -41,6 +41,7 @@ export interface AuthOrganization {
   id: string;
   name: string;
   slug: string;
+  sector: AuthSector | null;
 }
 
 export type AuthSector = 'stay' | 'clinic';
@@ -50,6 +51,7 @@ interface AuthState {
   token: string | null;
   user: AuthUser | null;
   organizations: AuthOrganization[];
+  clinicOrganizationCount: number;
   activeOrganizationId: string | null;
   role: ApiRole | null;
   stayId: string | null;
@@ -60,6 +62,7 @@ interface ResolvedIdentity {
   token: string;
   user: AuthUser;
   organizations: AuthOrganization[];
+  clinicOrganizationCount: number;
   activeOrganizationId: string | null;
   role: ApiRole | null;
 }
@@ -70,6 +73,7 @@ export interface AuthContextValue {
   session: AuthSession | null;
   user: AuthUser | null;
   organizations: AuthOrganization[];
+  clinicOrganizationCount: number;
   activeOrganizationId: string | null;
   role: ApiRole | null;
   bootError: string;
@@ -86,6 +90,7 @@ export interface AuthContextValue {
   listMembers: () => Promise<ApiMember[]>;
   inviteMember: (email: string) => Promise<void>;
   revokeMember: (memberId: string) => Promise<void>;
+  revokeMemberSessions: (memberId: string) => Promise<void>;
   revokeOtherSessions: () => Promise<void>;
   revokeAllSessions: () => Promise<void>;
 }
@@ -100,16 +105,47 @@ const INITIAL_STATE: AuthState = {
   token: null,
   user: null,
   organizations: [],
+  clinicOrganizationCount: 0,
   activeOrganizationId: null,
   role: null,
   stayId: null,
   bootError: '',
 };
 
+const LOGGED_OUT_KEY = 'sahi-stay-logged-out';
+
 function persistToken(token: string, role: ApiRole | null, stayId: string | null): void {
   if (!AUTH_STORAGE) return;
-  // role/stayId are cached hints only; every boot re-resolves identity and membership from the engine.
-  writeSession({ token, role: role ?? 'owner', stayId }, AUTH_STORAGE);
+  AUTH_STORAGE.removeItem(LOGGED_OUT_KEY);
+  // Never invent a role hint: without a resolved role, store the token alone.
+  // Every boot re-resolves identity and membership from the engine.
+  if (role) {
+    writeSession({ token, role, stayId }, AUTH_STORAGE);
+  } else {
+    AUTH_STORAGE.setItem('sahi-session-token-only', token);
+  }
+}
+
+export function organizationSector(organization: {
+  sector?: unknown;
+  metadata?: unknown;
+}): AuthSector | null {
+  if (organization.sector === 'stay' || organization.sector === 'clinic') {
+    return organization.sector;
+  }
+  let metadata: unknown = organization.metadata;
+  if (typeof metadata === 'string') {
+    try {
+      metadata = JSON.parse(metadata) as unknown;
+    } catch {
+      return null;
+    }
+  }
+  if (metadata && typeof metadata === 'object') {
+    const sector = (metadata as { sector?: unknown }).sector;
+    if (sector === 'stay' || sector === 'clinic') return sector;
+  }
+  return null;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -160,18 +196,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           token,
           user,
           organizations: [],
+          clinicOrganizationCount: 0,
           activeOrganizationId: null,
           role: 'platform_admin',
         };
       }
       let organizations: AuthOrganization[] = [];
+      let clinicOrganizationCount = 0;
       if (user.emailVerified) {
         const rows = await authApi.listOrganizations();
-        organizations = rows.map((organization) => ({
+        const mapped = rows.map((organization) => ({
           id: organization.id,
           name: organization.name,
           slug: organization.slug,
+          sector: organizationSector(organization),
         }));
+        // Stay dashboard only ever activates Stay organizations. Legacy rows
+        // without sector metadata are treated as Stay (pre-sector trial data);
+        // clinic organizations are counted for routing copy, never entered.
+        clinicOrganizationCount = mapped.filter(
+          (organization) => organization.sector === 'clinic',
+        ).length;
+        organizations = mapped.filter(
+          (organization) => organization.sector !== 'clinic',
+        );
       }
       let activeOrganizationId =
         typeof payload.session.activeOrganizationId === 'string'
@@ -197,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
       }
-      return { token, user, organizations, activeOrganizationId, role };
+      return { token, user, organizations, clinicOrganizationCount, activeOrganizationId, role };
     },
     [authApi],
   );
@@ -210,6 +258,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token: identity.token,
       user: identity.user,
       organizations: identity.organizations,
+      clinicOrganizationCount: identity.clinicOrganizationCount,
       activeOrganizationId: identity.activeOrganizationId,
       role: identity.role,
       stayId: null,
@@ -220,21 +269,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const stored = AUTH_STORAGE ? readSession(AUTH_STORAGE) : null;
-    if (stored) {
-      tokenRef.current = stored.token;
-      resolveIdentity(stored.token)
+    const tokenOnly = AUTH_STORAGE?.getItem('sahi-session-token-only') ?? null;
+    const storedToken = stored?.token ?? tokenOnly;
+    if (storedToken) {
+      tokenRef.current = storedToken;
+      resolveIdentity(storedToken)
         .then((identity) => {
           if (cancelled) return;
           commitIdentity(identity);
         })
-        .catch((error) => {
+        .catch(async (error) => {
           if (cancelled) return;
           if (isApiError(error) && error.status === 401) {
-            resetLocal();
+            // Stale bearer must not mask a valid cookie session: drop the
+            // bearer and try cookie pickup once before signing out.
+            if (AUTH_STORAGE) clearSession(AUTH_STORAGE);
+            AUTH_STORAGE?.removeItem('sahi-session-token-only');
+            tokenRef.current = null;
+            try {
+              const payload = await authApi.getSession();
+              const sessionToken = payload?.session?.token;
+              if (!cancelled && payload?.session && payload.user && sessionToken) {
+                tokenRef.current = sessionToken;
+                const identity = await resolveIdentity(sessionToken, payload);
+                if (!cancelled) commitIdentity(identity);
+                return;
+              }
+            } catch {
+              // Fall through to signed-out below.
+            }
+            if (!cancelled) resetLocal();
             return;
           }
-          resetLocal();
+          // Transient failure (network/5xx): keep the stored session so a
+          // blip does not log the browser out; surface the error instead.
           if (!cancelled) {
+            // Keep the token in storage/ref for retry; state stays signed
+            // out so the login screen can show the boot error.
             setState({
               ...INITIAL_STATE,
               loading: false,
@@ -242,6 +313,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             });
           }
         });
+      return () => {
+        cancelled = true;
+      };
+    }
+    if (AUTH_STORAGE?.getItem(LOGGED_OUT_KEY)) {
+      // A previous logout could not reach the server; do not resurrect the
+      // account from a leftover cookie.
+      resetLocal();
       return () => {
         cancelled = true;
       };
@@ -264,15 +343,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch((error) => {
         if (cancelled) return;
-        resetLocal();
-        // Missing session cookies and unconfigured local mocks are simply signed out.
-        if (isApiError(error) && error.status !== 401 && error.status !== 404 && error.status !== 0) {
+        // Missing session cookies are simply signed out; transient failures
+        // surface an error without destroying any stored state.
+        if (isApiError(error) && error.status !== 401 && error.status !== 404) {
           setState({
             ...INITIAL_STATE,
             loading: false,
             bootError: toArabicAuthError(error),
           });
+          return;
         }
+        resetLocal();
       });
 
     return () => {
@@ -326,12 +407,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      if (tokenRef.current) {
-        await client.post<{ ok: true }>('/api/logout');
-      }
+      // Always call the server, even without a bearer token, so a cookie
+      // session is revoked too and cannot resurrect the account on boot.
+      await client.post<{ ok: true }>('/api/logout');
+      AUTH_STORAGE?.removeItem(LOGGED_OUT_KEY);
     } catch {
-      // Logout failures still clear the local session.
+      // Server unreachable: remember the intent so cookie pickup stays off
+      // until the next explicit sign-in.
+      AUTH_STORAGE?.setItem(LOGGED_OUT_KEY, '1');
     } finally {
+      AUTH_STORAGE?.removeItem('sahi-session-token-only');
       resetLocal();
     }
   }, [client, resetLocal]);
@@ -339,7 +424,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const createCompany = useCallback(
     async (input: { companyName: string; sector: AuthSector }) => {
       await authApi.createCompany(input);
-      await refreshIdentity();
+      try {
+        await refreshIdentity();
+      } catch {
+        // The organization exists; a blind retry would duplicate it.
+        throw new ApiError(0, 'company_created_refresh_failed');
+      }
     },
     [authApi, refreshIdentity],
   );
@@ -360,7 +450,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const acceptInvitation = useCallback(
     async (invitationId: string) => {
       await authApi.acceptInvitation(invitationId);
-      await refreshIdentity();
+      try {
+        await refreshIdentity();
+      } catch {
+        throw new ApiError(0, 'invitation_accepted_refresh_failed');
+      }
     },
     [authApi, refreshIdentity],
   );
@@ -387,6 +481,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const revokeMember = useCallback(
     async (memberId: string) => {
       await authApi.revokeReception(memberId);
+    },
+    [authApi],
+  );
+
+  const revokeMemberSessions = useCallback(
+    async (memberId: string) => {
+      await authApi.revokeMemberSessions(memberId);
     },
     [authApi],
   );
@@ -421,6 +522,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: state.user,
       organizations: state.organizations,
+      clinicOrganizationCount: state.clinicOrganizationCount,
       activeOrganizationId: state.activeOrganizationId,
       role: state.role,
       bootError: state.bootError,
@@ -437,6 +539,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       listMembers,
       inviteMember,
       revokeMember,
+      revokeMemberSessions,
       revokeOtherSessions,
       revokeAllSessions,
     }),
@@ -445,6 +548,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       state.token,
       state.user,
       state.organizations,
+      state.clinicOrganizationCount,
       state.activeOrganizationId,
       state.role,
       state.bootError,
@@ -462,6 +566,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       listMembers,
       inviteMember,
       revokeMember,
+      revokeMemberSessions,
       revokeOtherSessions,
       revokeAllSessions,
     ],

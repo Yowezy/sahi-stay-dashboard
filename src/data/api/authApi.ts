@@ -97,6 +97,13 @@ export class AuthApi {
     return this.client.post<{ ok: boolean }>('/api/members/revoke', { memberId });
   }
 
+  revokeMemberSessions(memberId: string): Promise<{ ok: boolean }> {
+    return this.client.post<{ ok: boolean }>(
+      `/api/members/${encodeURIComponent(memberId)}/revoke-sessions`,
+      {},
+    );
+  }
+
   revokeOtherSessions(): Promise<ApiSessionActionResult> {
     return this.client.post<ApiSessionActionResult>('/api/auth/revoke-other-sessions', {});
   }
