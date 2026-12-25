@@ -23,7 +23,7 @@ async function openEmailCodeScreen() {
   render(<App />);
   await screen.findByRole('heading', { name: 'تسجيل الدخول' });
   fireEvent.click(screen.getByRole('button', { name: 'المتابعة برمز البريد الإلكتروني' }));
-  await screen.findByRole('heading', { name: 'الدخول برمز البريد الإلكتروني' });
+  await screen.findByRole('heading', { name: 'الدخول برمز البريد' });
 }
 
 async function sendEmailCode(email = 'owner@example.test') {
@@ -272,7 +272,7 @@ describe('Invitation acceptance screen', () => {
     render(<App initialPath="/invitation/inv-1" />);
     expect(await screen.findByRole('heading', { name: 'تسجيل الدخول' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'المتابعة برمز البريد الإلكتروني' }));
-    await screen.findByRole('heading', { name: 'الدخول برمز البريد الإلكتروني' });
+    await screen.findByRole('heading', { name: 'الدخول برمز البريد' });
     await sendEmailCode('owner@example.test');
     await submitFakeCode('000000');
 

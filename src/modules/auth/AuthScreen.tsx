@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 interface AuthScreenProps {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   children: ReactNode;
   className?: string;
 }
@@ -26,7 +26,9 @@ export function AuthScreen({ title, subtitle, children, className }: AuthScreenP
             height={77}
           />
           <h1 className="auth-title mt-1 font-heading text-xl font-bold">{title}</h1>
-          <p className="auth-sub text-xs leading-5 text-muted-foreground">{subtitle}</p>
+          {subtitle ? (
+            <p className="auth-sub text-xs leading-5 text-muted-foreground">{subtitle}</p>
+          ) : null}
         </header>
         {children}
       </Card>
