@@ -92,6 +92,7 @@ describe('local repositories', () => {
       updateBookingStatus: true,
       manageWhatsApp: true,
       manageWhatsAppLinking: true,
+      manageMembers: false,
     });
   });
 

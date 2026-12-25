@@ -14,8 +14,8 @@
 
 | Area | Test files | What is proven |
 | --- | --- | --- |
-| App shell and permissions | `src/app/permissions.ui.test.tsx` | Reception read-only notice, hidden booking/confirm/resend/manual actions, hidden proof links, hidden owner-only Settings/Bot messages/Connect WhatsApp navigation and direct-route fallback to Today, preserved safe pages including Account. |
-| Auth | `src/modules/auth/auth.ui.test.tsx` | Login branding, empty/invalid credential errors, owner sign-in and logout, platform-admin routing notice, session lifecycle. |
+| App shell and permissions | `src/app/permissions.ui.test.tsx` | Reception read-only notice, hidden booking/confirm/resend/manual actions, hidden proof links, hidden owner-only Members/Settings/Bot messages/Connect WhatsApp navigation and direct-route fallback to Today, preserved safe pages including Account. |
+| Auth | `src/modules/auth/auth.ui.test.tsx`, `src/data/api/authApi.test.ts` | Sahi login branding with Google and email-code actions and no password signup, Google callback error/cookie session handling, email-code send/type, cooldown resend, wrong/expired/rate-limited OTP states without showing codes, verified owner dashboard access, verified no-organization company creation (`stay`/`clinic`, no subscription data), invitation organization/role display, verified-identity requirement, accept/decline, wrong-email and expired/revoked states, owner member invite/list/revoke, reception member-management denial, multi-organization switcher validation and error state, session sign-out/revoke-other/revoke-all, platform-admin notice, and exact Better Auth endpoint/body contract mapping. |
 | Account | `src/modules/account/account.ui.test.tsx` | Neutral undecided subscription pricing without founding terms or zero prices, display-only state, session status, payment notice. |
 | Time utilities | `src/data/time.test.ts` | Asia/Riyadh day boundaries, date/time splitting, range validation, add days/months, nights and overlap helpers. |
 | Formatters/validation | `src/shared/format.test.ts`, `src/shared/validation.test.ts` | Latin digits, Arabic dates/times/plurals, date-time formatting, phone/link/time validation, IBAN normalization/validation, coordinate pair/pin validation, alert-number comparison, free-text link rejection. |
@@ -31,7 +31,7 @@
 
 ## Test counts
 
-Current baseline: **25 test files, 185 tests**. Update this section when tests are intentionally added or changed. CI reports exact counts on every run.
+Current baseline: **26 test files, 207 tests**. Update this section when tests are intentionally added or changed. CI reports exact counts on every run.
 
 ## Test quality rules
 

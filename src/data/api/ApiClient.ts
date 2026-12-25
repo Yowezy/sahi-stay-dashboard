@@ -8,6 +8,8 @@ export interface ApiClientOptions {
   getToken: () => string | null;
   /** Called on 401 responses for an authenticated request. */
   onUnauthorized?: () => void;
+  /** Include cross-origin cookies for Better Auth session flows. */
+  credentials?: RequestCredentials;
   /** Injectable fetch for tests. */
   fetchImpl?: typeof fetch;
 }
@@ -28,6 +30,8 @@ function defaultCodeForStatus(status: number): string {
       return 'not_found';
     case 409:
       return 'conflict';
+    case 429:
+      return 'too_many_requests';
     default:
       return 'unknown';
   }
@@ -37,12 +41,14 @@ export class ApiClient {
   private readonly baseUrl: string;
   private readonly getToken: () => string | null;
   private readonly onUnauthorized?: () => void;
+  private readonly credentials: RequestCredentials;
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: ApiClientOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '');
     this.getToken = options.getToken;
     this.onUnauthorized = options.onUnauthorized;
+    this.credentials = options.credentials ?? 'same-origin';
     this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
   }
 
@@ -57,6 +63,7 @@ export class ApiClient {
       response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method,
         headers,
+        credentials: this.credentials,
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {
@@ -74,10 +81,12 @@ export class ApiClient {
     }
 
     if (!response.ok) {
-      const code =
-        isRecord(payload) && typeof payload.error === 'string' && payload.error
-          ? payload.error
-          : defaultCodeForStatus(response.status);
+      const payloadCode = isRecord(payload)
+        ? (typeof payload.error === 'string' && payload.error) ||
+          (typeof payload.code === 'string' && payload.code) ||
+          null
+        : null;
+      const code = payloadCode ?? defaultCodeForStatus(response.status);
       if (response.status === 401 && token) {
         this.onUnauthorized?.();
       }

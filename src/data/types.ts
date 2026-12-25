@@ -255,4 +255,6 @@ export interface RepositoryCapabilities {
   updateBookingStatus: boolean;
   manageWhatsApp: boolean;
   manageWhatsAppLinking: boolean;
+  /** Owner-only organization member management via the identity API. */
+  manageMembers: boolean;
 }

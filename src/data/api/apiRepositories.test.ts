@@ -395,6 +395,7 @@ describe('API repositories', () => {
       updateBookingStatus: true,
       manageWhatsApp: false,
       manageWhatsAppLinking: true,
+      manageMembers: true,
     });
 
     const aptInput = {

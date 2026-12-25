@@ -18,12 +18,14 @@ import {
   RiExternalLinkLine,
   RiFileImageLine,
   RiFileList3Line,
+  RiGoogleLine,
   RiGroupLine,
   RiHotelBedLine,
   RiMapPinLine,
   RiMenuLine,
   RiMoreLine,
   RiPhoneLine,
+  RiMailLine,
   RiMessage2Line,
   RiMoneyDollarCircleLine,
   RiQrCodeLine,
@@ -67,7 +69,9 @@ export type IconName =
   | 'money'
   | 'qr'
   | 'refresh'
-  | 'more';
+  | 'more'
+  | 'google'
+  | 'mail';
 
 interface IconProps {
   name: IconName;
@@ -107,6 +111,8 @@ const ICONS: Record<IconName, RemixiconComponentType> = {
   qr: RiQrCodeLine,
   refresh: RiRefreshLine,
   more: RiMoreLine,
+  google: RiGoogleLine,
+  mail: RiMailLine,
 };
 
 export const ARROW_LEFT_ICON = RiArrowLeftLine;

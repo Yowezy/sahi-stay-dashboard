@@ -10,8 +10,10 @@ export type RouteId =
   | 'coordinators'
   | 'bot-messages'
   | 'connect-whatsapp'
+  | 'members'
   | 'settings'
   | 'account'
+  | 'sessions'
   | 'more';
 
 export interface RouteDefinition {
@@ -80,6 +82,13 @@ export const ROUTES: RouteDefinition[] = [
     icon: 'whatsapp',
   },
   {
+    id: 'members',
+    path: '/members',
+    label: 'الأعضاء',
+    description: 'دعوة الاستقبال وإدارة أعضاء المنشأة وأدوارهم وإلغاء الوصول.',
+    icon: 'coordinators',
+  },
+  {
     id: 'settings',
     path: '/settings',
     label: 'الإعدادات',
@@ -91,6 +100,13 @@ export const ROUTES: RouteDefinition[] = [
     path: '/account',
     label: 'الحساب',
     description: 'بيانات الحساب والاشتراك.',
+    icon: 'account',
+  },
+  {
+    id: 'sessions',
+    path: '/sessions',
+    label: 'الجلسات',
+    description: 'إدارة جلسات الدخول وتسجيل الخروج وإلغاء الجلسات الأخرى.',
     icon: 'account',
   },
   {
@@ -106,6 +122,7 @@ const OWNER_ONLY_ROUTE_CAPABILITIES: Partial<Record<RouteId, keyof RepositoryCap
   confirmation: 'updateBookingStatus',
   'connect-whatsapp': 'manageWhatsAppLinking',
   'bot-messages': 'editSettings',
+  members: 'manageMembers',
   settings: 'editSettings',
 };
 
@@ -142,4 +159,21 @@ export function bookingIdFromPath(path: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Invitation links from the identity email use #/invitation/<id> (also accepts /invite/<id>). */
+export function invitationIdFromPath(path: string): string | null {
+  const pathname = path.split('?')[0];
+  const prefixes = ['/invitation/', '/invite/'];
+  for (const prefix of prefixes) {
+    if (!pathname.startsWith(prefix)) continue;
+    const id = pathname.slice(prefix.length);
+    if (!id || id.includes('/')) return null;
+    try {
+      return decodeURIComponent(id);
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }

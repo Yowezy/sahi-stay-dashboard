@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { DemoBadge } from '../components/DemoBadge';
 import { Icon } from '../components/Icon';
 import { Badge } from '../components/ui/badge';
+import { OrganizationSwitcher } from '../modules/auth/OrganizationSwitcher';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Separator } from '../components/ui/separator';
@@ -55,6 +56,7 @@ export function AppShell({ route, children }: AppShellProps) {
         <a href="#/today" className="mobile-brand flex min-h-10 min-w-0 flex-1 items-center" aria-label="صاحي للشقق — لوحة إدارة الشقق">
           <img className="brand-logo h-auto w-[122px]" src="/sahi-logo.svg" alt="صاحي للشقق" width={217} height={77} />
         </a>
+        <OrganizationSwitcher idPrefix="mobile" compact />
         {whatsappStatus === 'disconnected' && canConfirm ? <a href="#/connect-whatsapp" className="min-h-11 shrink-0 px-2 text-xs font-semibold text-destructive">واتساب غير متصل</a> : null}
         {isLocal ? <DemoBadge label="تجريبي" /> : null}
       </header>
@@ -67,6 +69,7 @@ export function AppShell({ route, children }: AppShellProps) {
         <Card size="sm" className="stay-block shrink-0 gap-1.5 overflow-visible bg-muted/60 px-3.5 py-3 ring-0">
           <span className="stay-label text-xs font-medium text-muted-foreground">المنشأة الحالية</span>
           <strong className="block w-full break-words text-sm font-semibold leading-6 [overflow-wrap:anywhere]">{stayName}</strong>
+          <OrganizationSwitcher idPrefix="sidebar" />
           {isLocal ? <DemoBadge label="بيانات تجريبية" /> : null}
         </Card>
         <nav className="sidebar-nav flex min-h-0 flex-1 flex-col overflow-y-auto" aria-label="أقسام اللوحة">

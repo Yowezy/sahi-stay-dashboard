@@ -205,3 +205,79 @@ export interface ApiSubscription {
 export interface ApiErrorBody {
   error: string;
 }
+
+export type ApiMembershipRole = 'owner' | 'reception';
+
+export interface ApiAuthUser {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  platformAdmin?: boolean;
+}
+
+export interface ApiAuthSession {
+  id: string;
+  token?: string;
+  userId: string;
+  expiresAt: string;
+  activeOrganizationId?: string | null;
+}
+
+export interface ApiAuthSessionResponse {
+  session: ApiAuthSession;
+  user: ApiAuthUser;
+}
+
+export interface ApiOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt?: string;
+  metadata?: unknown;
+}
+
+export interface ApiSignInSocialResponse {
+  url: string;
+  redirect?: boolean;
+}
+
+export interface ApiSignInEmailOtpResponse {
+  token: string;
+  user: ApiAuthUser;
+}
+
+export interface ApiCompanySignupResponse {
+  role: ApiMembershipRole;
+  organizationId: string;
+  organization: Pick<ApiOrganization, 'id' | 'name' | 'slug'>;
+  clinicId: string | null;
+  sector: 'stay' | 'clinic';
+  user: ApiAuthUser;
+}
+
+export interface ApiMember {
+  id: string;
+  userId: string;
+  email: string;
+  name: string;
+  role: string;
+  createdAt: string | null;
+}
+
+export interface ApiInvitation {
+  id: string;
+  email: string;
+  role: string;
+  organizationId: string;
+  inviterId: string;
+  status: string;
+  expiresAt: string;
+  organizationName: string;
+  organizationSlug: string;
+  inviterEmail: string;
+}
+
+export interface ApiSessionActionResult {
+  status: boolean;
+}

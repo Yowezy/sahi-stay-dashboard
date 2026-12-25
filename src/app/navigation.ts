@@ -10,7 +10,7 @@ export const DESKTOP_NAV_GROUPS: NavGroup[] = [
   { title: 'العمل اليومي', ids: ['today', 'confirmation', 'bookings', 'calendar'] },
   { title: 'إدارة المنشأة', ids: ['apartments', 'coordinators'] },
   { title: 'التواصل والأتمتة', ids: ['connect-whatsapp', 'bot-messages'] },
-  { title: 'المنشأة والحساب', ids: ['settings', 'account'] },
+  { title: 'المنشأة والحساب', ids: ['members', 'settings', 'account', 'sessions'] },
 ];
 
 export function desktopNavGroups(capabilities: RepositoryCapabilities): NavGroup[] {
@@ -34,8 +34,10 @@ export function moreNavIds(capabilities: RepositoryCapabilities): RouteId[] {
     'coordinators',
     'connect-whatsapp',
     'bot-messages',
+    'members',
     'settings',
     'account',
+    'sessions',
   ];
   return all.filter((id) => !inBar.has(id) && canAccessRoute(id, capabilities));
 }

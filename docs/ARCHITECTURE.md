@@ -14,7 +14,9 @@ src/
   app/                    App shell, auth/data/toast providers, hash routing, query hooks
   components/             Shared accessible UI primitives and layout components
   modules/
-    auth/                 Login, platform-admin notice
+    auth/                 Login, email code, company creation, invitation acceptance, organization switcher/chooser, platform-admin notice
+    members/              Owner-only reception invitations, member roles, revoke access
+    sessions/             Sign out, revoke other sessions, revoke all sessions
     bookings/             Today, bookings list, manual booking, rules/validation
     apartments/           Apartment list, form modal, availability calendar, validation
     coordinators/         Coordinator list, form modal, validation
@@ -47,13 +49,14 @@ Routes are hash paths defined in `src/app/routes.ts`: `#/today`, `#/confirmation
 
 ## Authentication and roles
 
-- `POST /api/login` returns a bearer token, role, and Stay id. The session is stored in `sessionStorage` under a versioned key; it is never stored in `localStorage`.
-- `ApiClient` adds the bearer token to requests, parses JSON, maps HTTP errors to typed `ApiError` codes, and triggers logout handling on authenticated `401` responses.
-- `AuthProvider` exposes auth state and builds role-scoped repositories from the role returned by the engine.
-- `owner` can perform Stay writes (apartments, coordinators, settings, booking status including resend-confirmation, manual bookings, bot messages) and manage QR/pairing linking.
-- `reception` is read-only on the safe pages (Today, Bookings, Apartments, Coordinators, Account). The owner-only Connect WhatsApp, Bot messages, and Settings routes and navigation entries are hidden, and direct navigation falls back to Today. Booking create/confirm/cancel/resend, apartment/coordinator/settings/bot writes, and QR/pairing actions are blocked client-side without a network request. The engine also enforces these 403 responses, blanks entry secrets and payment proof links for reception, and sanitizes QR/pairing payloads; the dashboard independently strips entry fields and QR/pairing payloads in the reception API repositories. Reception cannot access entry secrets, proof links, or QR/pairing content.
+- Identity uses the core Better Auth endpoints under `/api/auth/*`: verified Google (`POST /api/auth/sign-in/social`), verified email OTP (`POST /api/auth/email-otp/send-verification-otp` with `type: "sign-in"`, then `POST /api/auth/sign-in/email-otp`), sessions (`GET /api/auth/get-session`, `POST /api/logout`, `POST /api/auth/revoke-other-sessions`, `POST /api/auth/revoke-sessions`), and organizations (`GET /api/auth/organization/list`, `POST /api/auth/organization/set-active`, `GET /api/auth/organization/get-active-member-role`). Public password signup is not implemented in the UI.
+- The session bearer token is stored in `sessionStorage` under a versioned key; it is never stored in `localStorage`. `ApiClient` adds the bearer token, sends credentials for the Google cookie callback exchange, parses JSON and Better Auth `code`/`message` errors into typed `ApiError` codes, and triggers logout handling on authenticated `401` responses.
+- Every authentication boot or sign-in resolves the current user, verified status, memberships, active organization, and membership role (`owner` or `reception`) from the engine. The UI never sends a trusted role or tenant id; `POST /api/auth/company/sign-up` sends only `companyName` and `sector` (`stay` or `clinic`), member invitation sends only `{ email }`, and revocation sends only `{ memberId }`.
+- Verified users with no organization see company creation; company creation creates no subscription, trial, price, payment, or WhatsApp data. Users with more than one organization see the server-validated organization switcher. Invitation links (`#/invitation/<id>`) stay visible through sign-in, require a verified identity, show organization and role, and use the Better Auth accept/reject invitation endpoints. Expired, revoked/cancelled, and wrong-email invitations show clear Arabic error states; the available Better Auth invitation lookup returns the same not-found state for expired and non-pending invitations, so those are presented as one combined expired/revoked state.
+- `owner` can perform Stay writes (apartments, coordinators, settings, booking status including resend-confirmation, manual bookings, bot messages), manage QR/pairing linking, and manage reception members at `#/members` (`GET /api/members`, `POST /api/members/invite`, `POST /api/members/revoke`).
+- `reception` is read-only on the safe pages (Today, Bookings, Apartments, Coordinators, Account, Sessions). The owner-only Members, Connect WhatsApp, Bot messages, and Settings routes and navigation entries are hidden, and direct navigation falls back to Today. Booking create/confirm/cancel/resend, apartment/coordinator/settings/bot writes, member management, and QR/pairing actions are blocked client-side without a network request. The engine also enforces these 403 responses, blanks entry secrets and payment proof links for reception, and sanitizes QR/pairing payloads; the dashboard independently strips entry fields and QR/pairing payloads in the reception API repositories. Reception cannot access entry secrets, proof links, member management, or QR/pairing content.
 - `platform_admin` sessions receive a dedicated notice and cannot enter the Stay dashboard.
-- Write capability flags are exposed through `capabilities` so pages can render read-only states consistently.
+- Write capability flags (including `manageMembers`) are exposed through `capabilities` so pages can render read-only states consistently.
 
 ## Engine API contract
 
