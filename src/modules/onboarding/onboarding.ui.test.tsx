@@ -122,6 +122,7 @@ interface StubOptions {
   connection?: WhatsAppConnection;
   status?: OnboardingStatus;
   requestQrResult?: WhatsAppConnection;
+  requestPairingResult?: WhatsAppConnection;
   activateResult?: OnboardingStatus;
   activateError?: unknown;
 }
@@ -137,6 +138,11 @@ function stubRepositories(options: StubOptions = {}) {
     async () =>
       options.requestQrResult ??
       makeConnection({ status: 'pending', qrPayload: 'test-qr-payload', qrStatus: 'waiting' }),
+  );
+  const requestPairingCode = vi.fn(
+    async (_phoneNumber: string) =>
+      options.requestPairingResult ??
+      makeConnection({ status: 'pending', pairingCode: 'ABCD2345', qrStatus: 'waiting' }),
   );
   const activate = vi.fn(async () => {
     if (options.activateError) throw options.activateError;
@@ -161,13 +167,14 @@ function stubRepositories(options: StubOptions = {}) {
       ...base.whatsapp,
       get: async () => options.connection ?? makeConnection(),
       requestQr,
+      requestPairingCode,
     },
     onboarding: {
       get: async () => status,
       activate,
     },
   };
-  return { repositories, createApartment, updateApartment, updateSettings, requestQr, activate };
+  return { repositories, createApartment, updateApartment, updateSettings, requestQr, requestPairingCode, activate };
 }
 
 function renderOnboarding(
@@ -195,10 +202,15 @@ describe('Onboarding step 1 (apartment)', () => {
     expect(
       await screen.findByRole('heading', { name: 'بيانات الشقة', level: 2 }),
     ).toBeInTheDocument();
-    expect(screen.getByText('خطوة 1 من 4: الشقة')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+    expect(screen.queryByText(/خطوة 1 من 4/)).not.toBeInTheDocument();
     const stepper = screen.getByRole('navigation', { name: 'خطوات إعداد المنشأة' });
     const current = within(stepper).getByText('الشقة').closest('li');
     expect(current).toHaveAttribute('aria-current', 'step');
+    const progress = within(stepper).getByRole('progressbar');
+    expect(progress).toHaveAttribute('aria-valuenow', '1');
+    expect(progress.querySelectorAll('[data-filled="true"]')).toHaveLength(1);
+    expect(progress.querySelectorAll('[data-filled="false"]')).toHaveLength(3);
     expect(screen.getByText(/تقدر تضيف باقي الشقق/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'التالي' }));
@@ -235,7 +247,7 @@ describe('Onboarding full flow', () => {
       await screen.findByRole('heading', { name: 'الدفع والتنبيهات', level: 2 }),
     ).toBeInTheDocument();
     expect(createApartment).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('خطوة 2 من 4: الدفع والتنبيهات')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
 
     // Required transfer identity blocks advancing.
     fireEvent.click(screen.getByRole('button', { name: 'التالي' }));
@@ -246,7 +258,7 @@ describe('Onboarding full flow', () => {
     fireEvent.change(screen.getByLabelText(/اسم البنك/), {
       target: { value: 'بنك تجريبي' },
     });
-    fireEvent.change(screen.getByLabelText(/اسم الحساب/), {
+    fireEvent.change(screen.getByLabelText(/اسم صاحب الحساب البنكي/), {
       target: { value: 'منشأة الاختبار' },
     });
     fireEvent.change(screen.getByLabelText(/رقم الآيبان/), {
@@ -310,6 +322,37 @@ describe('Onboarding full flow', () => {
     expect(screen.getByRole('button', { name: 'التالي' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'تحديث رمز QR' })).toBeInTheDocument();
   });
+
+  it('links from the same phone with a pairing code', async () => {
+    const status = makeStatus({
+      steps: {
+        apartment: { done: true, apartmentCount: 1 },
+        payment: { done: true, missing: [] },
+        whatsapp: { done: false, status: 'disconnected' },
+      },
+    });
+    const { repositories, requestPairingCode } = stubRepositories({
+      apartments: [makeApartment()],
+      status,
+    });
+    renderOnboarding(repositories, status);
+
+    expect(
+      await screen.findByRole('heading', { name: 'ربط واتساب', level: 2 }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'الربط من نفس الجوال' }));
+    fireEvent.change(screen.getByLabelText(/رقم واتساب المنشأة/), {
+      target: { value: '0500000001' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'إنشاء رمز الربط' }));
+
+    expect(await screen.findByTestId('onboarding-pairing-code')).toHaveTextContent(
+      'ABCD-2345',
+    );
+    expect(requestPairingCode).toHaveBeenCalledWith('0500000001');
+    expect(screen.getByText(/الربط برقم الهاتف/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'التالي' })).toBeDisabled();
+  });
 });
 
 describe('Onboarding resumable entry and review', () => {
@@ -333,7 +376,7 @@ describe('Onboarding resumable entry and review', () => {
       await screen.findByRole('heading', { name: 'الدفع والتنبيهات', level: 2 }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/اسم البنك/)).toHaveValue('بنك تجريبي');
-    expect(screen.getByLabelText(/اسم الحساب/)).toHaveValue('منشأة الاختبار');
+    expect(screen.getByLabelText(/اسم صاحب الحساب البنكي/)).toHaveValue('منشأة الاختبار');
     const stepper = screen.getByRole('navigation', { name: 'خطوات إعداد المنشأة' });
     expect(within(stepper).getAllByText(/مكتملة/)).toHaveLength(2);
     expect(
