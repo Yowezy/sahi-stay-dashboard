@@ -4,6 +4,10 @@ Arabic-first, RTL daily operations dashboard for the SAHI STAY apartment-booking
 
 The application is a React, TypeScript, Vite, and shadcn/ui front end. It talks to the SAHI STAY engine through an authenticated JSON API, or to an explicitly enabled local demo repository for offline demos and tests. Arabic is the dashboard user language and layout direction; code, comments, tests, CI, and documentation are in English.
 
+## Branch lineage (S90, 2026-12-26)
+
+`main` carries the approved design-system lineage (`3c1ffdb`) plus the account interfaces and mobile menu work merged in S90. The rejected professional-UI experiment (`fdf9500`) is preserved only on `experiment/professional-ui-2026-12-24` and must not return to `main` without a new approved run. Verification at merge: typecheck pass, Stay tests 214/214.
+
 ## Documentation
 
 - [DESIGN.md](DESIGN.md) — approved desktop design, shared mobile scale, typography, RTL, colors, access patterns, and code splitting.
