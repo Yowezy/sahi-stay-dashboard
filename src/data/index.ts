@@ -10,6 +10,15 @@ export { clearSession, readSession, writeSession } from './api/session';
 export type { AuthSession } from './api/session';
 export type { Repositories } from './repositories/Repositories';
 export type { BotMessagesRepository } from './repositories/BotMessagesRepository';
+export type {
+  OnboardingMissingCode,
+  OnboardingRepository,
+  OnboardingStatus,
+} from './repositories/OnboardingRepository';
+export {
+  isOnboardingIncompleteError,
+  OnboardingIncompleteError,
+} from './repositories/OnboardingRepository';
 export * from './types';
 export * from './errors';
 export { isBlockingBookingStatus } from './bookingStatus';

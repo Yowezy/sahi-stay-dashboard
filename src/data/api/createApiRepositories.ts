@@ -4,6 +4,7 @@ import { ApiApartmentRepository } from './ApiApartmentRepository';
 import { ApiBookingRepository } from './ApiBookingRepository';
 import { ApiBotMessagesRepository } from './ApiBotMessagesRepository';
 import { ApiCoordinatorRepository } from './ApiCoordinatorRepository';
+import { ApiOnboardingRepository } from './ApiOnboardingRepository';
 import { ApiSettingsRepository } from './ApiSettingsRepository';
 import { ApiSubscriptionRepository } from './ApiSubscriptionRepository';
 import { ApiWhatsAppRepository } from './ApiWhatsAppRepository';
@@ -35,6 +36,7 @@ export function createApiRepositories(
     bookings: new ApiBookingRepository(client, canWrite),
     botMessages: new ApiBotMessagesRepository(client, canWrite),
     coordinators: new ApiCoordinatorRepository(client, canWrite),
+    onboarding: new ApiOnboardingRepository(client, canWrite),
     settings: new ApiSettingsRepository(client, canWrite),
     subscription: new ApiSubscriptionRepository(client),
     whatsapp: new ApiWhatsAppRepository(client, canWrite),
