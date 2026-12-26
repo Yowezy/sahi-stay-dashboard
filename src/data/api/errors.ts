@@ -11,12 +11,15 @@ import {
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** Raw error payload from the engine, for structured bodies such as onboarding missing[]. */
+  readonly details?: unknown;
 
-  constructor(status: number, code: string, message?: string) {
+  constructor(status: number, code: string, message?: string, details?: unknown) {
     super(message ?? code);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -117,6 +120,9 @@ export function toArabicErrorMessage(error: unknown): string {
   }
   if (error.code === 'invalid_iban') {
     return 'رقم الآيبان غير صحيح. تأكد من الصيغة الدولية.';
+  }
+  if (error.code === 'onboarding_incomplete') {
+    return 'إعداد المنشأة غير مكتمل. أكمل الخطوات الناقصة ثم فعّل المنشأة.';
   }
   if (error.code === 'hold_expired') {
     return 'انتهت مدة تثبيت الحجز المؤقت. اطلب من الضيف اختيار تاريخ من جديد.';

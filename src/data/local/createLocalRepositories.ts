@@ -3,6 +3,7 @@ import { LocalApartmentRepository } from './LocalApartmentRepository';
 import { LocalBookingRepository } from './LocalBookingRepository';
 import { LocalBotMessagesRepository } from './LocalBotMessagesRepository';
 import { LocalCoordinatorRepository } from './LocalCoordinatorRepository';
+import { LocalOnboardingRepository } from './LocalOnboardingRepository';
 import { LocalDatabase, type LocalDatabaseOptions } from './LocalDatabase';
 import { LocalSettingsRepository } from './LocalSettingsRepository';
 import { LocalSubscriptionRepository } from './LocalSubscriptionRepository';
@@ -32,6 +33,7 @@ export function createLocalRepositories(options: LocalRepositoriesOptions = {}):
     bookings: new LocalBookingRepository(db),
     botMessages: new LocalBotMessagesRepository(db),
     coordinators: new LocalCoordinatorRepository(db),
+    onboarding: new LocalOnboardingRepository(),
     settings: new LocalSettingsRepository(db),
     subscription: new LocalSubscriptionRepository(db),
     whatsapp: new LocalWhatsAppRepository(db),

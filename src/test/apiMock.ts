@@ -220,6 +220,18 @@ export const API_WHATSAPP: ApiWhatsAppConnection = {
 
 export const API_BOT_MESSAGES: ApiBotMessage[] = createDefaultBotMessages();
 
+/** Default mock onboarding is complete so dashboard-boot tests pass the S88 gate. */
+export const API_ONBOARDING = {
+  completed: true,
+  completedAt: '2026-12-01T08:00:00.000Z',
+  canActivate: true,
+  steps: {
+    apartment: { done: true, apartmentCount: 2 },
+    payment: { done: true, missing: [] as string[] },
+    whatsapp: { done: true, status: 'connected' },
+  },
+};
+
 export const API_SUBSCRIPTION: ApiSubscription = {
   stayId: 'stay-1',
   status: 'active',
@@ -236,6 +248,7 @@ export function defaultApiHandler(options: {
   stay?: ApiStay;
   whatsapp?: ApiWhatsAppConnection;
   subscription?: ApiSubscription;
+  onboarding?: typeof API_ONBOARDING;
 } = {}) {
   const bookings = options.bookings ?? API_BOOKINGS;
   const apartments = options.apartments ?? API_APARTMENTS;
@@ -243,12 +256,17 @@ export function defaultApiHandler(options: {
   const stay = options.stay ?? API_STAY;
   const whatsapp = options.whatsapp ?? API_WHATSAPP;
   const subscription = options.subscription ?? API_SUBSCRIPTION;
+  const onboarding = options.onboarding ?? API_ONBOARDING;
   return (request: MockRequest): MockReply | undefined => {
     const { method, path } = request;
     if (method === 'GET' && path === '/api/stay') return { body: stay };
     if (method === 'GET' && path === '/api/apartments') return { body: apartments };
     if (method === 'GET' && path === '/api/coordinators') return { body: coordinators };
     if (method === 'GET' && path === '/api/subscription') return { body: subscription };
+    if (method === 'GET' && path === '/api/onboarding') return { body: onboarding };
+    if (method === 'POST' && path === '/api/onboarding/activate') {
+      return { body: { ...onboarding, completed: true } };
+    }
     if (method === 'GET' && path === '/api/whatsapp-link/status') return { body: whatsapp };
     if (method === 'POST' && path === '/api/whatsapp-link/qr') {
       return {

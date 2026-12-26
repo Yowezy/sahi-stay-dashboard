@@ -90,7 +90,7 @@ export class ApiClient {
       if (response.status === 401 && token) {
         this.onUnauthorized?.();
       }
-      throw new ApiError(response.status, code, code);
+      throw new ApiError(response.status, code, code, payload);
     }
 
     return payload as T;

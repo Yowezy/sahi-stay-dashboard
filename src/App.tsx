@@ -9,6 +9,12 @@ import { EmailVerificationNotice } from './modules/auth/EmailVerificationNotice'
 import { InvitationAcceptancePage } from './modules/auth/InvitationAcceptancePage';
 import { OrganizationChooserPage } from './modules/auth/OrganizationChooserPage';
 import { createLocalRepositories, USE_LOCAL_DATA, type Repositories } from './data';
+import { toArabicErrorMessage } from './data/api/errors';
+import type { OnboardingStatus } from './data/repositories/OnboardingRepository';
+import {
+  OnboardingErrorScreen,
+  OnboardingWaitingScreen,
+} from './modules/onboarding/OnboardingGateScreens';
 import { AppShell } from './app/AppShell';
 import { AuthProvider, useAuth } from './app/AuthProvider';
 import { DataProvider } from './app/DataProvider';
@@ -71,6 +77,11 @@ const SessionsPage = lazy(() =>
 const AccountPage = lazy(() =>
   import('./modules/account/AccountPage').then((module) => ({
     default: module.AccountPage,
+  })),
+);
+const OnboardingPage = lazy(() =>
+  import('./modules/onboarding/OnboardingPage').then((module) => ({
+    default: module.OnboardingPage,
   })),
 );
 
@@ -169,6 +180,78 @@ function AuthLoadingScreen() {
   );
 }
 
+type OnboardingGateState =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; status: OnboardingStatus };
+
+/**
+ * S88 pre-dashboard gate: after organization and role resolve, the owner
+ * cannot enter the dashboard until onboarding is complete; reception waits.
+ */
+function OnboardingGate({
+  repositories,
+  role,
+  companyName,
+  initialPath,
+  onLogout,
+}: {
+  repositories: Repositories;
+  role: string;
+  companyName?: string;
+  initialPath?: string;
+  onLogout: () => void;
+}) {
+  const [state, setState] = useState<OnboardingGateState>({ kind: 'loading' });
+  const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setState({ kind: 'loading' });
+    repositories.onboarding
+      .get()
+      .then((status) => {
+        if (!cancelled) setState({ kind: 'ready', status });
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) {
+          setState({ kind: 'error', message: toArabicErrorMessage(caught) });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [repositories, retryTick]);
+
+  if (state.kind === 'loading') return <AuthLoadingScreen />;
+  if (state.kind === 'error') {
+    return (
+      <OnboardingErrorScreen
+        message={state.message}
+        onRetry={() => setRetryTick((tick) => tick + 1)}
+        onLogout={onLogout}
+      />
+    );
+  }
+  if (state.status.completed) {
+    return <DashboardApp repositories={repositories} initialPath={initialPath} />;
+  }
+  if (role !== 'owner') {
+    return <OnboardingWaitingScreen onLogout={onLogout} />;
+  }
+  return (
+    <Suspense fallback={<AuthLoadingScreen />}>
+      <OnboardingPage
+        repositories={repositories}
+        initialStatus={state.status}
+        companyName={companyName}
+        onActivated={(status) => setState({ kind: 'ready', status })}
+        onLogout={onLogout}
+      />
+    </Suspense>
+  );
+}
+
 function AuthenticatedApp({ initialPath }: { initialPath?: string }) {
   const auth = useAuth();
   const { path, params } = useHashRoute('/today', initialPath);
@@ -184,11 +267,17 @@ function AuthenticatedApp({ initialPath }: { initialPath?: string }) {
   if (auth.organizations.length === 0) return <CompanyCreationPage />;
   if (!auth.role || !auth.activeOrganizationId) return <OrganizationChooserPage />;
 
+  const activeOrganization = auth.organizations.find(
+    (organization) => organization.id === auth.activeOrganizationId,
+  );
   return (
-    <DashboardApp
+    <OnboardingGate
       key={auth.activeOrganizationId}
       repositories={auth.repositories}
+      role={auth.role}
+      companyName={activeOrganization?.name}
       initialPath={initialPath}
+      onLogout={() => void auth.logout()}
     />
   );
 }
