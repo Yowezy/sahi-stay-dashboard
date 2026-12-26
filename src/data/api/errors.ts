@@ -103,8 +103,11 @@ export function toArabicErrorMessage(error: unknown): string {
   if (error.code === 'invalid_body') {
     return 'بيانات الطلب غير صحيحة. تأكد من الحقول وحاول مرة ثانية.';
   }
-  if (error.code === 'invalid_coordinates') {
-    return 'إحداثيات الموقع غير صحيحة. أدخل خط العرض وخط الطول معاً ضمن النطاق الصحيح.';
+  if (error.code === 'invalid_photo') {
+    return 'الصورة غير صحيحة. حط صورة JPG أو PNG أو WebP بحجم 1.5 ميجا كحد أقصى.';
+  }
+  if (error.code === 'invalid_location_url') {
+    return 'رابط موقع الشقة مطلوب. حط رابط خرائط Google صحيح يبدأ بـ https://.';
   }
   if (error.code === 'invalid_bank_name') {
     return 'اسم البنك غير صحيح. تأكد من طوله (الحد 120 حرفاً).';
@@ -136,14 +139,8 @@ export function toArabicErrorMessage(error: unknown): string {
   if (error.code === 'invalid_building_or_floor') {
     return 'المبنى أو الدور غير صحيح. تأكد من نوعه وألا يتجاوز 120 حرفاً.';
   }
-  if (error.code === 'invalid_entry_method') {
-    return 'طريقة الدخول غير صحيحة. تأكد من نوعها وألا تتجاوز 500 حرف.';
-  }
   if (error.code === 'invalid_access_code') {
     return 'رمز الدخول غير صحيح. تأكد من نوعه وألا يتجاوز 100 حرف.';
-  }
-  if (error.code === 'invalid_parking_instructions') {
-    return 'تعليمات الموقف غير صحيحة. تأكد من نوعها وألا تتجاوز 500 حرف.';
   }
   if (error.code === 'invalid_wifi_network_name') {
     return 'اسم شبكة الواي فاي غير صحيح. تأكد من نوعه وألا يتجاوز 100 حرف.';

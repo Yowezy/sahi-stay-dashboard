@@ -27,7 +27,7 @@ export function LoginPage({ onEmailCode }: { onEmailCode: () => void }) {
   return (
     <AuthScreen
       title="تسجيل الدخول"
-      subtitle="ادخل إلى لوحة صاحي للشقق عبر Google أو رمز البريد الإلكتروني. ما فيه تسجيل بكلمة مرور."
+      subtitle="ادخل إلى لوحة صاحي للشقق عبر Google أو رمز البريد الإلكتروني."
     >
       {shownError ? (
         <p
@@ -61,10 +61,6 @@ export function LoginPage({ onEmailCode }: { onEmailCode: () => void }) {
           المتابعة برمز البريد الإلكتروني
         </Button>
       </div>
-
-      <p className="auth-foot text-center text-xs text-muted-foreground">
-        الحسابات الجديدة تُنشأ عبر بريد Google موثّق أو رمز بريد إلكتروني موثّق فقط.
-      </p>
     </AuthScreen>
   );
 }

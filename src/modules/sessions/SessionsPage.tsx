@@ -23,7 +23,7 @@ export function SessionsPage() {
         <PageHeader
           eyebrow="الحساب والأمان"
           title="الجلسات"
-          description="إدارة جلسات الدخول وتسجيل الخروج وإلغاء الجلسات الأخرى."
+          description="إدارة جلسات الدخول وتسجيل الخروج."
         />
         <Card>
           <CardContent>
@@ -76,7 +76,7 @@ export function SessionsPage() {
       <PageHeader
         eyebrow="الحساب والأمان"
         title="الجلسات"
-        description="إدارة جلسات الدخول وتسجيل الخروج وإلغاء الجلسات الأخرى."
+        description="إدارة جلسات الدخول وتسجيل الخروج."
       />
 
       <Card>
@@ -130,23 +130,30 @@ export function SessionsPage() {
       <Card>
         <CardHeader>
           <CardTitle>إدارة الجلسات</CardTitle>
-          <CardDescription>
-            سجّل الخروج من هذا الجهاز، أو ألغِ الجلسات الأخرى، أو ألغِ جميع جلسات حسابك.
-          </CardDescription>
+          <CardDescription>سجّل الخروج من هذا الجهاز.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void auth.logout()}
+            disabled={revokingOther || revokingAll}
+          >
+            تسجيل الخروج
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>الحساب والأمان</CardTitle>
+          <CardDescription>ألغِ جلسات الأجهزة الأخرى عند الحاجة.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button
               type="button"
-              variant="outline"
-              onClick={() => void auth.logout()}
-              disabled={revokingOther || revokingAll}
-            >
-              تسجيل الخروج
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
+              variant="ghost"
               onClick={() => void handleRevokeOther()}
               disabled={revokingOther || revokingAll}
             >

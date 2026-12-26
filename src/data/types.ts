@@ -15,22 +15,18 @@ export interface Apartment {
   district: string;
   /** Google Maps link guests use to find the apartment. */
   locationUrl: string;
+  /** Signed dashboard photo URL, or a local data URL in demo mode. */
+  photoUrl: string | null;
   pricePerNightSar: number;
   maxGuests: number;
   bedrooms: number;
   bathrooms: number;
-  notes: string;
-  /** Explicit optional coordinates; null or invalid pairs never produce a pin. */
-  latitude: number | null;
-  longitude: number | null;
   /** YYYY-MM-DD nights the owner manually closed (check-in dates). */
   blockedDates: string[];
   /** Per-apartment entry details for confirmed guests (stored/edited only). */
   unitNumber: string;
   buildingOrFloor: string;
-  entryMethod: string;
   accessCode: string;
-  parkingInstructions: string;
   wifiNetworkName: string;
   wifiPassword: string;
   additionalEntryInstructions: string;
@@ -47,15 +43,10 @@ export type ApartmentInput = Pick<
   | 'maxGuests'
   | 'bedrooms'
   | 'bathrooms'
-  | 'notes'
   | 'blockedDates'
-  | 'latitude'
-  | 'longitude'
   | 'unitNumber'
   | 'buildingOrFloor'
-  | 'entryMethod'
   | 'accessCode'
-  | 'parkingInstructions'
   | 'wifiNetworkName'
   | 'wifiPassword'
   | 'additionalEntryInstructions'

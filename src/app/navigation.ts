@@ -20,15 +20,7 @@ export function desktopNavGroups(capabilities: RepositoryCapabilities): NavGroup
   })).filter((group) => group.ids.length > 0);
 }
 
-export function mobileNavIds(capabilities: RepositoryCapabilities): RouteId[] {
-  const owner: RouteId[] = ['today', 'confirmation', 'bookings', 'calendar', 'more'];
-  const reception: RouteId[] = ['today', 'bookings', 'calendar', 'apartments', 'more'];
-  const ids = capabilities.updateBookingStatus ? owner : reception;
-  return ids.filter((id) => canAccessRoute(id, capabilities));
-}
-
 export function moreNavIds(capabilities: RepositoryCapabilities): RouteId[] {
-  const inBar = new Set(mobileNavIds(capabilities));
   const all: RouteId[] = [
     'apartments',
     'coordinators',
@@ -39,5 +31,5 @@ export function moreNavIds(capabilities: RepositoryCapabilities): RouteId[] {
     'account',
     'sessions',
   ];
-  return all.filter((id) => !inBar.has(id) && canAccessRoute(id, capabilities));
+  return all.filter((id) => canAccessRoute(id, capabilities));
 }

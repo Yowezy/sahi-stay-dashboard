@@ -1,6 +1,6 @@
 /** Engine base URL from Vite env; never hardcode secrets or tokens here. */
 
-const DEFAULT_API_BASE_URL = 'https://sahi-engine.yowezy.workers.dev';
+const DEFAULT_API_BASE_URL = 'https://api.sa7i.app';
 
 const configuredBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').trim();
 

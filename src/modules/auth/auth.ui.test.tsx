@@ -23,7 +23,7 @@ async function openEmailCodeScreen() {
   render(<App />);
   await screen.findByRole('heading', { name: 'تسجيل الدخول' });
   fireEvent.click(screen.getByRole('button', { name: 'المتابعة برمز البريد الإلكتروني' }));
-  await screen.findByRole('heading', { name: 'الدخول برمز البريد' });
+  await screen.findByRole('heading', { name: 'الدخول برمز البريد الإلكتروني' });
 }
 
 async function sendEmailCode(email = 'owner@example.test') {
@@ -158,6 +158,18 @@ describe('Email code screen', () => {
     ).toBeDisabled();
   });
 
+  it('resets the resend cooldown when the email changes', async () => {
+    installAuthApiMock();
+    await openEmailCodeScreen();
+    await sendEmailCode('owner@example.test');
+    expect(screen.getByRole('button', { name: /إعادة الإرسال بعد 60 ثانية/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'استخدام بريد آخر' }));
+    fireEvent.change(screen.getByLabelText(/البريد الإلكتروني/), {
+      target: { value: 'other@example.test' },
+    });
+    expect(screen.getByRole('button', { name: 'إرسال رمز التحقق' })).toBeEnabled();
+  });
+
   it('shows a clear rate-limited state when email sending is throttled', async () => {
     installAuthApiMock({
       overrides: {
@@ -272,7 +284,7 @@ describe('Invitation acceptance screen', () => {
     render(<App initialPath="/invitation/inv-1" />);
     expect(await screen.findByRole('heading', { name: 'تسجيل الدخول' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'المتابعة برمز البريد الإلكتروني' }));
-    await screen.findByRole('heading', { name: 'الدخول برمز البريد' });
+    await screen.findByRole('heading', { name: 'الدخول برمز البريد الإلكتروني' });
     await sendEmailCode('owner@example.test');
     await submitFakeCode('000000');
 
@@ -391,7 +403,19 @@ describe('Invitation acceptance screen', () => {
 
 describe('Members screen', () => {
   it('lets the owner invite reception by email, list roles, and revoke reception access', async () => {
-    const mock = installAuthApiMock({ members: [...TEST_MEMBERS] });
+    const mock = installAuthApiMock({
+      members: [
+        ...TEST_MEMBERS,
+        {
+          id: 'member-email-name',
+          userId: 'user-email-name',
+          email: 'email.only@example.test',
+          name: 'email.only@example.test',
+          role: 'reception',
+          createdAt: '2026-12-03T08:00:00.000Z',
+        },
+      ],
+    });
     seedAuthSession();
     render(<App initialPath="/members" />);
     expect(await screen.findByRole('heading', { name: 'الأعضاء', level: 1 })).toBeInTheDocument();
@@ -400,8 +424,9 @@ describe('Members screen', () => {
     expect(within(list).getByText('مالك تجريبي')).toBeInTheDocument();
     expect(within(list).getByText('موظف استقبال تجريبي')).toBeInTheDocument();
     expect(within(list).getByText('صاحب المنشأة')).toBeInTheDocument();
-    expect(within(list).getByText('الاستقبال')).toBeInTheDocument();
-    expect(within(list).getAllByRole('button', { name: 'إلغاء الوصول' })).toHaveLength(1);
+    expect(within(list).getAllByText('الاستقبال')).toHaveLength(2);
+    expect(within(list).getAllByText('email.only@example.test')).toHaveLength(1);
+    expect(within(list).getAllByRole('button', { name: 'إلغاء الوصول' })).toHaveLength(2);
 
     fireEvent.change(screen.getByLabelText(/بريد موظف الاستقبال/), {
       target: { value: 'new.reception@example.test' },
@@ -411,7 +436,7 @@ describe('Members screen', () => {
     const inviteRequest = mock.requests.find((request) => request.path === '/api/members/invite');
     expect(inviteRequest?.body).toEqual({ email: 'new.reception@example.test' });
 
-    fireEvent.click(within(list).getByRole('button', { name: 'إلغاء الوصول' }));
+    fireEvent.click(within(list).getAllByRole('button', { name: 'إلغاء الوصول' })[0]);
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'إلغاء الوصول' }));
     await waitFor(() =>
@@ -419,7 +444,7 @@ describe('Members screen', () => {
     );
     const revokeRequest = mock.requests.find((request) => request.path === '/api/members/revoke');
     expect(revokeRequest?.body).toEqual({ memberId: 'member-reception' });
-    expect(mock.state.members.map((member) => member.role)).toEqual(['owner']);
+    expect(mock.state.members.map((member) => member.role)).toEqual(['owner', 'reception']);
   });
 
   it('keeps reception out of member management and direct /members navigation', async () => {
@@ -507,6 +532,10 @@ describe('Session screen', () => {
     expect(screen.getByText('صاحب المنشأة')).toBeInTheDocument();
 
     const main = screen.getByRole('main');
+    expect(within(main).getByText('الحساب والأمان', { selector: '[data-slot="card-title"]' })).toBeInTheDocument();
+    expect(
+      within(main).getByRole('button', { name: 'إلغاء الجلسات الأخرى' }),
+    ).toHaveAttribute('data-variant', 'ghost');
     fireEvent.click(within(main).getByRole('button', { name: 'إلغاء الجلسات الأخرى' }));
     expect(await screen.findByRole('status')).toHaveTextContent(/تم إلغاء الجلسات الأخرى/);
     expect(mock.state.revokedOtherSessions).toBe(1);
@@ -536,19 +565,29 @@ describe('Session screen', () => {
   });
 });
 
-describe('Platform admin notice', () => {
-  it('keeps platform admin sessions out of the stay dashboard and signs out', async () => {
-    const mock = installAuthApiMock({
+describe('Platform admin account routing', () => {
+  it('sends a verified platform admin with no organization to company creation', async () => {
+    installAuthApiMock({
       user: { ...TEST_USER_OWNER, platformAdmin: true },
+      organizations: [],
+      activeOrganizationId: null,
     });
-    seedAuthSession(TEST_AUTH_TOKEN, 'platform_admin');
+    seedAuthSession();
     render(<App />);
     expect(
-      await screen.findByRole('heading', { name: /هذا الحساب ليس حساب منشأة/ }),
+      await screen.findByRole('heading', { name: 'إنشاء المنشأة' }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'اليوم' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }));
-    expect(await screen.findByRole('heading', { name: 'تسجيل الدخول' })).toBeInTheDocument();
-    expect(mock.requests.some((request) => request.path === '/api/logout')).toBe(true);
+    expect(
+      screen.queryByRole('heading', { name: /هذا الحساب ليس حساب منشأة/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lets a platform admin with a stay membership enter the dashboard as owner', async () => {
+    installAuthApiMock({
+      user: { ...TEST_USER_OWNER, platformAdmin: true },
+    });
+    seedAuthSession();
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'اليوم' })).toBeInTheDocument();
   });
 });

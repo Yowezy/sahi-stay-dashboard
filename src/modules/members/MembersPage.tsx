@@ -242,9 +242,11 @@ export function MembersPage() {
                     <strong className="block break-words text-sm font-semibold">
                       {member.name || member.email}
                     </strong>
-                    <span className="block break-all text-xs text-muted-foreground" dir="ltr">
-                      {member.email}
-                    </span>
+                    {member.name && member.name !== member.email ? (
+                      <span className="block break-all text-xs text-muted-foreground" dir="ltr">
+                        {member.email}
+                      </span>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="outline">{membershipRoleLabel(member.role)}</Badge>
@@ -286,7 +288,7 @@ export function MembersPage() {
         message={
           revokeTarget ? (
             <span>
-              سيتم إلغاء عضوية <strong>{revokeTarget.name || revokeTarget.email}</strong> ({revokeTarget.email}) وإيقاف وصوله إلى المنشأة فوراً.
+              سيتم إلغاء عضوية <strong>{revokeTarget.name || revokeTarget.email}</strong>{revokeTarget.name && revokeTarget.name !== revokeTarget.email ? ` (${revokeTarget.email})` : ''} وإيقاف وصوله إلى المنشأة فوراً.
             </span>
           ) : (
             ''

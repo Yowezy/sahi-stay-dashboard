@@ -27,20 +27,16 @@ export interface ApiApartment {
   city: string;
   district: string;
   locationUrl: string;
+  photoUrl?: string | null;
   pricePerNightSar: number;
   maxGuests: number;
   bedrooms: number;
   bathrooms: number;
-  notes: string;
   blockedDates: string[];
-  latitude?: number | null;
-  longitude?: number | null;
   /** Entry details are optional for older engine builds; map missing to "". */
   unitNumber?: string;
   buildingOrFloor?: string;
-  entryMethod?: string;
   accessCode?: string;
-  parkingInstructions?: string;
   wifiNetworkName?: string;
   wifiPassword?: string;
   additionalEntryInstructions?: string;
@@ -56,15 +52,10 @@ export interface ApiApartmentWriteBody {
   maxGuests: number;
   bedrooms: number;
   bathrooms: number;
-  notes: string;
   blockedDates: string[];
-  latitude: number | null;
-  longitude: number | null;
   unitNumber: string;
   buildingOrFloor: string;
-  entryMethod: string;
   accessCode: string;
-  parkingInstructions: string;
   wifiNetworkName: string;
   wifiPassword: string;
   additionalEntryInstructions: string;

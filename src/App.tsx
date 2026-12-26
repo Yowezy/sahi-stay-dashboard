@@ -8,7 +8,6 @@ import { CompanyCreationPage } from './modules/auth/CompanyCreationPage';
 import { EmailVerificationNotice } from './modules/auth/EmailVerificationNotice';
 import { InvitationAcceptancePage } from './modules/auth/InvitationAcceptancePage';
 import { OrganizationChooserPage } from './modules/auth/OrganizationChooserPage';
-import { PlatformAdminNotice } from './modules/auth/PlatformAdminNotice';
 import { createLocalRepositories, USE_LOCAL_DATA, type Repositories } from './data';
 import { AppShell } from './app/AppShell';
 import { AuthProvider, useAuth } from './app/AuthProvider';
@@ -176,7 +175,6 @@ function AuthenticatedApp({ initialPath }: { initialPath?: string }) {
 
   if (auth.loading) return <AuthLoadingScreen />;
   if (!auth.token) return <AuthEntry />;
-  if (auth.role === 'platform_admin') return <PlatformAdminNotice />;
   if (!auth.user?.emailVerified) return <EmailVerificationNotice />;
 
   const invitationId =

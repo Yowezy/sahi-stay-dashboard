@@ -22,15 +22,12 @@ const APARTMENT_SEEDS: Array<
     | 'stayId'
     | 'createdAt'
     | 'locationUrl'
+    | 'photoUrl'
     | 'blockedDates'
-    | 'latitude'
-    | 'longitude'
     | 'unitNumber'
     | 'buildingOrFloor'
-    | 'entryMethod'
-    | 'accessCode'
-    | 'parkingInstructions'
-    | 'wifiNetworkName'
+      | 'accessCode'
+      | 'wifiNetworkName'
     | 'wifiPassword'
     | 'additionalEntryInstructions'
   > & { locationQuery: string }
@@ -45,7 +42,6 @@ const APARTMENT_SEEDS: Array<
     maxGuests: 4,
     bedrooms: 2,
     bathrooms: 2,
-    notes: 'طابق ثاني، مواقف خاصة، قريبة من طريق أنس بن مالك.',
   },
   {
     id: 'apt-narjis',
@@ -57,7 +53,6 @@ const APARTMENT_SEEDS: Array<
     maxGuests: 2,
     bedrooms: 1,
     bathrooms: 1,
-    notes: 'مدخل مستقل، مناسبة للإقامات القصيرة.',
   },
   {
     id: 'apt-malqa',
@@ -69,7 +64,6 @@ const APARTMENT_SEEDS: Array<
     maxGuests: 6,
     bedrooms: 3,
     bathrooms: 3,
-    notes: 'جلسة خارجية ودخول ذكي.',
   },
   {
     id: 'apt-hittin',
@@ -81,7 +75,6 @@ const APARTMENT_SEEDS: Array<
     maxGuests: 4,
     bedrooms: 2,
     bathrooms: 2,
-    notes: 'قريبة من بوليفارد حطين.',
   },
   {
     id: 'apt-olaya',
@@ -93,7 +86,6 @@ const APARTMENT_SEEDS: Array<
     maxGuests: 3,
     bedrooms: 2,
     bathrooms: 1,
-    notes: 'قريبة من طريق الملك فهد.',
   },
 ];
 
@@ -267,19 +259,15 @@ function buildApartments(today: string): Apartment[] {
     city: seed.city,
     district: seed.district,
     locationUrl: `https://maps.google.com/?q=${encodeURIComponent(seed.locationQuery)}`,
+    photoUrl: null,
     pricePerNightSar: seed.pricePerNightSar,
     maxGuests: seed.maxGuests,
     bedrooms: seed.bedrooms,
     bathrooms: seed.bathrooms,
-    notes: seed.notes,
-    latitude: null,
-    longitude: null,
     blockedDates: [],
     unitNumber: '',
     buildingOrFloor: '',
-    entryMethod: '',
     accessCode: '',
-    parkingInstructions: '',
     wifiNetworkName: '',
     wifiPassword: '',
     additionalEntryInstructions: '',

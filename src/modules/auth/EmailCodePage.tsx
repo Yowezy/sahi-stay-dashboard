@@ -94,8 +94,8 @@ export function EmailCodePage({ onBack }: { onBack: () => void }) {
 
   return (
     <AuthScreen
-      title="الدخول برمز البريد"
-      subtitle={step === 'email' ? 'أدخل بريدك وسنرسل لك رمز دخول.' : undefined}
+      title="الدخول برمز البريد الإلكتروني"
+      subtitle="أرسل رمز تحقق مكوّن من 6 أرقام إلى بريدك الإلكتروني، ثم أدخله لإكمال الدخول."
     >
       {error ? (
         <p
@@ -117,7 +117,9 @@ export function EmailCodePage({ onBack }: { onBack: () => void }) {
               dir="ltr"
               value={email}
               onChange={(event) => {
-                setEmail(event.target.value);
+                const nextEmail = event.target.value;
+                setEmail(nextEmail);
+                if (nextEmail.trim() !== sentTo) setCooldown(0);
                 if (emailError) setEmailError('');
               }}
               placeholder="name@sahistay.sa"
@@ -142,11 +144,11 @@ export function EmailCodePage({ onBack }: { onBack: () => void }) {
       ) : (
         <div className="auth-form flex flex-col gap-3">
           <p className="text-xs leading-5 text-muted-foreground" role="status">
-            أرسلنا الرمز إلى{' '}
+            أرسلنا رمز تحقق مكوّن من 6 أرقام إلى{' '}
             <strong className="font-semibold text-foreground" dir="ltr">
               {sentTo}
             </strong>
-            . صالح 5 دقائق.
+            . الرمز صالح لمدة 5 دقائق ومخصص لهذا البريد فقط.
           </p>
           <form className="flex flex-col gap-3" noValidate onSubmit={handleVerify}>
             <FormField
@@ -154,6 +156,7 @@ export function EmailCodePage({ onBack }: { onBack: () => void }) {
               label="رمز التحقق"
               required
               error={codeError}
+              hint="6 أرقام من رسالة البريد الإلكتروني."
             >
               <Input
                 id="email-code-otp"

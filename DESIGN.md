@@ -153,7 +153,7 @@ shadcn/ui (radix-mira, olive, RTL) is the component base; Sahi tokens, Arabic RT
 | Surface | shadcn primitive | Sahi adaptation |
 |---|---|---|
 | Desktop navigation | Sidebar pattern composed from semantic nav + Button/Badge/Separator | Approved 288px inline-start sidebar kept; no stock SidebarProvider (would change approved desktop geometry) |
-| Mobile navigation | Custom bottom nav from semantic nav + Badge | 5 labelled destinations, safe-area, count badge hidden at zero/unknown |
+| Mobile navigation | Sheet (official shadcn Sidebar mobile pattern: header / scrollable content / footer) | Inline-start (right in RTL) 18rem sheet capped at 85vw, corner close pinned top inline-end, nav scrolls between pinned header and footer (WhatsApp status + logout always reachable, safe-area padding), count badge hidden at zero/unknown; no bottom tab bar |
 | Today needs-action | Alert + Badge + Card list rows | WhatsApp disconnected = Alert with action; checking = muted Alert, never needs-action; connected = no card |
 | Confirmation queue | Card + Badge + AlertDialog | Proof/amount/expiry together, sticky confirm, reject/cancel separated, no bulk confirm |
 | Bookings filters | Filter buttons (`aria-pressed`) + Input search + Sheet (mobile) / Popover (desktop) + NativeSelect/RadioGroup fields + applied-filter chips | Search first; 7 status chips («الكل» first) scroll on mobile beside a pinned «فلاتر» button with count badge and wrap on desktop; advanced filters apply explicitly from the mobile bottom sheet («عرض النتائج (N)») and auto-apply in the desktop popover; applied filters render as removable chips with «مسح الكل»; desktop sort stays visible in the toolbar, mobile sort lives in the sheet |

@@ -11,7 +11,9 @@ import { formatDateAr, formatNumber } from '../shared/format';
 import { todayRiyadh } from '../data/time';
 import { useAuthOptional } from './AuthProvider';
 import { useData } from './DataProvider';
-import { desktopNavGroups, mobileNavIds } from './navigation';
+import { Sheet, SheetClose, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '../components/ui/sheet';
+import { useState } from 'react';
+import { desktopNavGroups } from './navigation';
 import type { RouteDefinition } from './routes';
 import { ROUTES } from './routes';
 import { useRepoQuery } from './useRepoQuery';
@@ -35,8 +37,7 @@ export function AppShell({ route, children }: AppShellProps) {
   const whatsappStatus = data?.settings.whatsappStatus ?? null;
   const pendingCount = canConfirm && data?.bookings ? confirmationCount(data.bookings) : null;
   const navGroups = desktopNavGroups(repositories.capabilities);
-  const mobileIds = mobileNavIds(repositories.capabilities);
-  const mobileActiveId = mobileIds.includes(route.id) ? route.id : 'more';
+  const [menuOpen, setMenuOpen] = useState(false);
   const whatsappLabel = whatsappStatus === 'connected' ? 'واتساب متصل'
     : whatsappStatus === 'disconnected' ? 'واتساب غير متصل'
     : whatsappStatus === 'connecting' || whatsappStatus === 'pending' ? 'واتساب بانتظار الربط'
@@ -53,6 +54,53 @@ export function AppShell({ route, children }: AppShellProps) {
       <a href="#main-content" className="skip-link sr-only z-[300] bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:start-3"
         onClick={(e) => { e.preventDefault(); const m = document.getElementById('main-content'); m?.focus(); m?.scrollIntoView({ block: 'start' }); }}>تخطَّ إلى المحتوى</a>
       <header className="mobile-topbar sticky top-0 z-40 flex items-center gap-2 border-b bg-background/90 px-4 py-2 backdrop-blur lg:hidden">
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="mobile-menu-button size-11 shrink-0" aria-label="فتح القائمة">
+              <Icon name="menu" size={24} />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="right" showCloseButton={false} className="mobile-menu h-dvh max-h-dvh w-full max-w-[min(18rem,85vw)] gap-0 p-0" aria-label="القائمة الرئيسية">
+            <SheetHeader className="shrink-0 flex-row items-start justify-between gap-2 border-b px-4 py-4">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <SheetTitle>القائمة</SheetTitle>
+                <span className="truncate text-sm text-muted-foreground">{stayName}</span>
+              </div>
+              <SheetClose asChild>
+                <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0" aria-label="إغلاق">
+                  <Icon name="close" size={24} />
+                </Button>
+              </SheetClose>
+            </SheetHeader>
+            <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-3" aria-label="أقسام اللوحة">
+              {navGroups.map((group) => (
+                <div className="mb-3 flex flex-col gap-1" key={group.title}>
+                  <span className="px-3 pb-1 text-xs font-semibold text-muted-foreground">{group.title}</span>
+                  <ul className="flex flex-col gap-0.5">
+                    {group.ids.map((id) => {
+                      const item = ROUTES.find((c) => c.id === id); if (!item) return null;
+                      const active = route.id === item.id;
+                      return (<li key={item.id}><SheetClose asChild><a href={`#${item.path}`} aria-current={active ? 'page' : undefined} aria-label={labelFor(item.id, item.label)}
+                        className={cn('flex min-h-12 items-center gap-2.5 px-2.5 text-base font-medium transition-colors', active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+                        <span className={cn('grid size-8 shrink-0 place-items-center', active ? 'bg-primary-foreground/10 text-[var(--brand-lime)]' : 'bg-muted text-foreground')} aria-hidden="true"><Icon name={item.icon} size={20} /></span>
+                        <span className="truncate">{item.label}</span>
+                        {item.id === 'confirmation' ? badge : null}
+                      </a></SheetClose></li>);
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+            <SheetFooter className="shrink-0 border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {canConfirm ? (
+                <SheetClose asChild><a href="#/connect-whatsapp" className="flex min-h-12 items-center gap-2 border border-border px-3 text-sm font-medium">
+                  <span className={cn('size-2 shrink-0', whatsappStatus === 'connected' ? 'bg-emerald-500' : whatsappStatus === 'disconnected' ? 'bg-destructive' : 'bg-amber-500')} aria-hidden="true" />
+                  {whatsappLabel}
+                </a></SheetClose>) : null}
+              {auth ? <Button type="button" variant="outline" className="min-h-12 w-full" onClick={() => { setMenuOpen(false); void auth.logout(); }}>تسجيل الخروج</Button> : null}
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
         <a href="#/today" className="mobile-brand flex min-h-10 min-w-0 flex-1 items-center" aria-label="صاحي للشقق — لوحة إدارة الشقق">
           <img className="brand-logo h-auto w-[122px]" src="/sahi-logo.svg" alt="صاحي للشقق" width={217} height={77} />
         </a>
@@ -108,20 +156,8 @@ export function AppShell({ route, children }: AppShellProps) {
             <Badge variant="outline" className="local-chip h-auto bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{isLocal ? 'حفظ محلي على هذا الجهاز' : 'متصل بمحرك صاحي للشقق'}</Badge>
           </div>
         </div>
-        <main id="main-content" className="main-content mx-auto w-full max-w-[1440px] flex-1 px-4 pb-28 pt-5 outline-none sm:px-6 lg:px-10 lg:pb-16 lg:pt-7" tabIndex={-1}>{children}</main>
+        <main id="main-content" className="main-content mx-auto w-full max-w-[1440px] flex-1 px-4 pb-10 pt-5 outline-none sm:px-6 lg:px-10 lg:pb-16 lg:pt-7" tabIndex={-1}>{children}</main>
       </div>
-      <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي">
-        {mobileIds.map((id) => {
-          const item = ROUTES.find((c) => c.id === id); if (!item) return null;
-          const active = mobileActiveId === item.id;
-          return (<a key={item.id} href={`#${item.path}`} className={cn('mobile-bottom-nav-link', active && 'is-active')} aria-current={active ? (route.id === item.id ? 'page' : 'location') : undefined} aria-label={labelFor(item.id, item.label)}>
-            <span className="mobile-bottom-nav-icon" aria-hidden="true"><Icon name={item.icon} size={24} />
-              {item.id === 'confirmation' && pendingCount !== null && pendingCount > 0 ? <Badge className="mobile-bottom-nav-badge">{pendingCount > 99 ? '99+' : formatNumber(pendingCount)}</Badge> : null}
-            </span>
-            <span className="mobile-bottom-nav-label">{item.id === 'confirmation' ? 'التأكيد' : item.label}</span>
-          </a>);
-        })}
-      </nav>
     </div>
   );
 }

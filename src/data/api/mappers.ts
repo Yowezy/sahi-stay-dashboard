@@ -52,22 +52,6 @@ function normalizeNumber(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-function normalizeCoordinates(
-  latitude: unknown,
-  longitude: unknown,
-): { latitude: number | null; longitude: number | null } {
-  if (typeof latitude !== 'number' || typeof longitude !== 'number') {
-    return { latitude: null, longitude: null };
-  }
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-    return { latitude: null, longitude: null };
-  }
-  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
-    return { latitude: null, longitude: null };
-  }
-  return { latitude, longitude };
-}
-
 function addDaysLocal(date: string, days: number): string {
   const [year, month, day] = date.split('-').map(Number);
   if (!year || !month || !day) return date;
@@ -79,7 +63,6 @@ function addDaysLocal(date: string, days: number): string {
 }
 
 export function mapApiApartment(dto: ApiApartment): Apartment {
-  const coordinates = normalizeCoordinates(dto.latitude, dto.longitude);
   return {
     id: dto.id,
     stayId: dto.stayId,
@@ -87,19 +70,15 @@ export function mapApiApartment(dto: ApiApartment): Apartment {
     city: normalizeText(dto.city),
     district: normalizeText(dto.district),
     locationUrl: normalizeText(dto.locationUrl),
+    photoUrl: typeof dto.photoUrl === 'string' && dto.photoUrl ? dto.photoUrl : null,
     pricePerNightSar: normalizeNumber(dto.pricePerNightSar),
     maxGuests: normalizeNumber(dto.maxGuests),
     bedrooms: normalizeNumber(dto.bedrooms),
     bathrooms: normalizeNumber(dto.bathrooms),
-    notes: normalizeText(dto.notes),
-    latitude: coordinates.latitude,
-    longitude: coordinates.longitude,
     blockedDates: normalizeStringList(dto.blockedDates, 366),
     unitNumber: normalizeText(dto.unitNumber),
     buildingOrFloor: normalizeText(dto.buildingOrFloor),
-    entryMethod: normalizeText(dto.entryMethod),
     accessCode: normalizeText(dto.accessCode),
-    parkingInstructions: normalizeText(dto.parkingInstructions),
     wifiNetworkName: normalizeText(dto.wifiNetworkName),
     wifiPassword: normalizeText(dto.wifiPassword),
     additionalEntryInstructions: normalizeText(dto.additionalEntryInstructions),
@@ -117,15 +96,10 @@ export function toApiApartmentBody(input: ApartmentInput): ApiApartmentWriteBody
     maxGuests: input.maxGuests,
     bedrooms: input.bedrooms,
     bathrooms: input.bathrooms,
-    notes: input.notes.trim(),
     blockedDates: [...new Set(input.blockedDates)].sort(),
-    latitude: normalizeCoordinates(input.latitude, input.longitude).latitude,
-    longitude: normalizeCoordinates(input.latitude, input.longitude).longitude,
     unitNumber: input.unitNumber.trim(),
     buildingOrFloor: input.buildingOrFloor.trim(),
-    entryMethod: input.entryMethod.trim(),
     accessCode: input.accessCode.trim(),
-    parkingInstructions: input.parkingInstructions.trim(),
     wifiNetworkName: input.wifiNetworkName.trim(),
     wifiPassword: input.wifiPassword.trim(),
     additionalEntryInstructions: input.additionalEntryInstructions.trim(),

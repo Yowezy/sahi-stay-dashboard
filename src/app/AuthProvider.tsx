@@ -191,16 +191,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         emailVerified: apiUser.emailVerified === true,
         platformAdmin: apiUser.platformAdmin === true,
       };
-      if (user.platformAdmin) {
-        return {
-          token,
-          user,
-          organizations: [],
-          clinicOrganizationCount: 0,
-          activeOrganizationId: null,
-          role: 'platform_admin',
-        };
-      }
+      // platformAdmin is an additive flag, not an exclusive role: a verified
+      // platform admin with no organization must still reach company creation,
+      // and one with a membership enters the dashboard as owner/reception.
       let organizations: AuthOrganization[] = [];
       let clinicOrganizationCount = 0;
       if (user.emailVerified) {
