@@ -32,15 +32,10 @@ function apartmentInput(overrides: Partial<Parameters<ReturnType<typeof createLo
     maxGuests: 2,
     bedrooms: 1,
     bathrooms: 1,
-    notes: '',
-    latitude: null,
-    longitude: null,
     blockedDates: [],
     unitNumber: '',
     buildingOrFloor: '',
-    entryMethod: '',
     accessCode: '',
-    parkingInstructions: '',
     wifiNetworkName: '',
     wifiPassword: '',
     additionalEntryInstructions: '',
@@ -92,6 +87,7 @@ describe('local repositories', () => {
       updateBookingStatus: true,
       manageWhatsApp: true,
       manageWhatsAppLinking: true,
+      manageMembers: false,
     });
   });
 
@@ -136,9 +132,7 @@ describe('local repositories', () => {
         name: 'شقة الدخول',
         unitNumber: '  TEST-ONLY-UNIT-101  ',
         buildingOrFloor: '  TEST-ONLY-BUILDING / الدور 2  ',
-        entryMethod: '  TEST-ONLY-METHOD  ',
         accessCode: '  TEST-ONLY-CODE-0000  ',
-        parkingInstructions: '  TEST-ONLY-PARKING 7  ',
         wifiNetworkName: '  TEST-ONLY-WIFI  ',
         wifiPassword: '  TEST-ONLY-PASS-0000  ',
         additionalEntryInstructions: '  TEST-ONLY-EXTRA\nسطر ثاني  ',
@@ -147,9 +141,7 @@ describe('local repositories', () => {
     expect(created).toMatchObject({
       unitNumber: 'TEST-ONLY-UNIT-101',
       buildingOrFloor: 'TEST-ONLY-BUILDING / الدور 2',
-      entryMethod: 'TEST-ONLY-METHOD',
       accessCode: 'TEST-ONLY-CODE-0000',
-      parkingInstructions: 'TEST-ONLY-PARKING 7',
       wifiNetworkName: 'TEST-ONLY-WIFI',
       wifiPassword: 'TEST-ONLY-PASS-0000',
       additionalEntryInstructions: 'TEST-ONLY-EXTRA\nسطر ثاني',
@@ -184,9 +176,7 @@ describe('local repositories', () => {
     for (const apartment of raw.apartments) {
       delete apartment.unitNumber;
       delete apartment.buildingOrFloor;
-      delete apartment.entryMethod;
       delete apartment.accessCode;
-      delete apartment.parkingInstructions;
       delete apartment.wifiNetworkName;
       delete apartment.wifiPassword;
       delete apartment.additionalEntryInstructions;
@@ -197,10 +187,8 @@ describe('local repositories', () => {
     expect(legacyApartment).toMatchObject({
       unitNumber: '',
       buildingOrFloor: '',
-      entryMethod: '',
       accessCode: '',
-      parkingInstructions: '',
-      wifiNetworkName: '',
+        wifiNetworkName: '',
       wifiPassword: '',
       additionalEntryInstructions: '',
     });
@@ -510,23 +498,22 @@ describe('local repositories', () => {
     expect(reset?.template).toBe(reset?.defaultTemplate);
   });
 
-  it('persists coordinates and rejects invalid coordinate pairs', async () => {
-    const { repositories, storage } = setup();
+  it('requires a valid apartment location URL', async () => {
+    const { repositories } = setup();
     const created = await repositories.apartments.create(
-      apartmentInput({ name: 'شقة الإحداثيات', latitude: 12.3456, longitude: 45.6789 }),
+      apartmentInput({ name: 'شقة الموقع' }),
     );
-    expect(created).toMatchObject({ latitude: 12.3456, longitude: 45.6789 });
-    const reloaded = createLocalRepositories({ storage, today: TODAY, now: () => NOW });
-    expect((await reloaded.apartments.list()).find((item) => item.id === created.id)).toMatchObject({
-      latitude: 12.3456,
-      longitude: 45.6789,
-    });
+    expect(created.locationUrl).toContain('maps.google.com');
+    for (const key of ['latitude', 'longitude', 'notes', 'parkingInstructions', 'entryMethod'])
+      expect(created).not.toHaveProperty(key);
     await expect(
-      repositories.apartments.create(apartmentInput({ name: 'شقة غلط', latitude: 91, longitude: 45 })),
-    ).rejects.toMatchObject({ code: 'invalid_coordinates' });
+      repositories.apartments.create(apartmentInput({ name: 'شقة بلا موقع', locationUrl: '' })),
+    ).rejects.toMatchObject({ code: 'invalid_location_url' });
     await expect(
-      repositories.apartments.create(apartmentInput({ name: 'شقة ناقصة', latitude: 12, longitude: null })),
-    ).rejects.toMatchObject({ code: 'invalid_coordinates' });
+      repositories.apartments.create(
+        apartmentInput({ name: 'شقة رابط غلط', locationUrl: 'https://example.com/apt' }),
+      ),
+    ).rejects.toMatchObject({ code: 'invalid_location_url' });
   });
 
   it('persists owner alert and structured transfer fields across reload with validation', async () => {

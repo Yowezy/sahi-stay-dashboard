@@ -21,6 +21,7 @@ function renderReadOnly(path: string): Repositories {
       updateBookingStatus: false,
       manageWhatsApp: false,
       manageWhatsAppLinking: false,
+      manageMembers: false,
     },
   };
   window.history.replaceState(null, '', `#${path}`);

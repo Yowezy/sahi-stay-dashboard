@@ -3,7 +3,6 @@ import {
   apartmentErrorList,
   apartmentPriceHint,
   createApartmentDraft,
-  draftCoordinates,
   toApartmentInput,
   validateApartmentDraft,
 } from './apartmentValidation';
@@ -15,6 +14,7 @@ function validDraft() {
     city: 'الرياض',
     district: 'حي النخيل',
     locationUrl: 'https://maps.google.com/?q=nakhil',
+    photoUrl: null,
     pricePerNightSar: '450',
     maxGuests: '4',
     bedrooms: '2',
@@ -23,11 +23,11 @@ function validDraft() {
 }
 
 describe('apartment validation', () => {
-  it('requires a name and positive nightly price, validates an optional location link', () => {
+  it('requires a name, positive nightly price, and a valid location link', () => {
     const empty = createApartmentDraft(null);
     const errors = validateApartmentDraft({ ...empty, name: '', locationUrl: '', pricePerNightSar: '' });
     expect(errors.name).toBeDefined();
-    expect(errors.locationUrl).toBeUndefined();
+    expect(errors.locationUrl).toContain('مطلوب');
     expect(errors.pricePerNightSar).toBeDefined();
     expect(apartmentErrorList(errors).length).toBeGreaterThan(0);
 
@@ -41,47 +41,21 @@ describe('apartment validation', () => {
     expect(validateApartmentDraft({ ...validDraft(), pricePerNightSar: '12.345' }).pricePerNightSar).toContain('خانتين');
     expect(validateApartmentDraft({ ...validDraft(), maxGuests: '0' }).maxGuests).toBeDefined();
     expect(validateApartmentDraft({ ...validDraft(), bedrooms: '30' }).bedrooms).toBeDefined();
-    expect(validateApartmentDraft({ ...validDraft(), notes: 'شاهد https://x.com' }).notes).toContain('رابط');
   });
 
-  it('validates optional coordinates, converts valid pairs, and drops incomplete/invalid pin data', () => {
-    expect(validateApartmentDraft({ ...validDraft(), latitude: '12.3456', longitude: '45.6789' })).toEqual({});
-    expect(toApartmentInput({ ...validDraft(), latitude: '12.3456', longitude: '45.6789' })).toMatchObject({
-      latitude: 12.3456,
-      longitude: 45.6789,
-    });
-    expect(validateApartmentDraft({ ...validDraft(), latitude: '', longitude: '' })).toEqual({});
-    expect(toApartmentInput({ ...validDraft(), latitude: '', longitude: '' })).toMatchObject({
-      latitude: null,
-      longitude: null,
-    });
-
-    expect(validateApartmentDraft({ ...validDraft(), latitude: '12', longitude: '' }).longitude).toContain(
-      'خط الطول مطلوب',
-    );
-    expect(validateApartmentDraft({ ...validDraft(), latitude: '91', longitude: '45' }).latitude).toContain(
-      'بين -90 و90',
-    );
-    expect(validateApartmentDraft({ ...validDraft(), latitude: '12', longitude: '-181' }).longitude).toContain(
-      'بين -180 و180',
-    );
-    expect(
-      validateApartmentDraft({ ...validDraft(), latitude: 'abc', longitude: '45' }).latitude,
-    ).toContain('بين -90 و90');
-    expect(draftCoordinates({ latitude: '12', longitude: '' })).toEqual({
-      latitude: null,
-      longitude: null,
-    });
-    expect(draftCoordinates({ latitude: '91', longitude: '45' })).toEqual({
-      latitude: null,
-      longitude: null,
-    });
+  it('has no deleted apartment fields in the draft or input', () => {
+    const draft = validDraft();
+    const input = toApartmentInput(draft);
+    for (const key of ['latitude', 'longitude', 'notes', 'parkingInstructions', 'entryMethod']) {
+      expect(draft).not.toHaveProperty(key);
+      expect(input).not.toHaveProperty(key);
+    }
+    expect(validateApartmentDraft(draft)).toEqual({});
   });
 
   it('accepts a valid draft and converts it to input with sorted unique blocked dates', () => {
     const draft = {
       ...validDraft(),
-      notes: '  قريب من المسجد  ',
       blockedDates: ['2026-12-25', '2026-12-20', '2026-12-25'],
     };
     expect(validateApartmentDraft(draft)).toEqual({});
@@ -90,20 +64,15 @@ describe('apartment validation', () => {
       city: 'الرياض',
       district: 'حي النخيل',
       locationUrl: 'https://maps.google.com/?q=nakhil',
-      latitude: null,
-      longitude: null,
       pricePerNightSar: 450,
       maxGuests: 4,
       bedrooms: 2,
       bathrooms: 2,
-      notes: 'قريب من المسجد',
       blockedDates: ['2026-12-20', '2026-12-25'],
       unitNumber: '',
       buildingOrFloor: '',
-      entryMethod: '',
       accessCode: '',
-      parkingInstructions: '',
-      wifiNetworkName: '',
+        wifiNetworkName: '',
       wifiPassword: '',
       additionalEntryInstructions: '',
     });
@@ -119,19 +88,15 @@ describe('apartment validation', () => {
       city: 'الرياض',
       district: 'حي الياسمين',
       locationUrl: 'https://maps.google.com/?q=yasmin',
+      photoUrl: null,
       pricePerNightSar: 420,
       maxGuests: 4,
       bedrooms: 2,
       bathrooms: 2,
-      notes: 'ملاحظة',
-      latitude: 12.3456,
-      longitude: 45.6789,
       blockedDates: ['2026-12-23'],
       unitNumber: '12A',
       buildingOrFloor: 'الدور الثاني',
-      entryMethod: 'صندوق تجريبي',
       accessCode: 'TEST-ONLY-1234',
-      parkingInstructions: 'موقف تجريبي',
       wifiNetworkName: 'TEST-ONLY-WIFI',
       wifiPassword: 'TEST-ONLY-PASS',
       additionalEntryInstructions: 'تعليمات تجريبية',
@@ -143,14 +108,10 @@ describe('apartment validation', () => {
     expect(draft).toMatchObject({
       unitNumber: '12A',
       buildingOrFloor: 'الدور الثاني',
-      entryMethod: 'صندوق تجريبي',
       accessCode: 'TEST-ONLY-1234',
-      parkingInstructions: 'موقف تجريبي',
       wifiNetworkName: 'TEST-ONLY-WIFI',
       wifiPassword: 'TEST-ONLY-PASS',
       additionalEntryInstructions: 'تعليمات تجريبية',
-      latitude: '12.3456',
-      longitude: '45.6789',
     });
   });
 
@@ -159,9 +120,7 @@ describe('apartment validation', () => {
       ...validDraft(),
       unitNumber: '  وحدة A-101  ',
       buildingOrFloor: '  المبنى ب — الدور 2  ',
-      entryMethod: '  TEST-ONLY: الصندوق بجانب الباب  ',
       accessCode: '  TEST-ONLY-CODE-0000  ',
-      parkingInstructions: '  موقف 7  ',
       wifiNetworkName: '  TEST-ONLY-WIFI  ',
       wifiPassword: '  TEST-ONLY-PASS-0000  ',
       additionalEntryInstructions: '  سطر أول\nTEST-ONLY-EXTRA  ',
@@ -170,9 +129,7 @@ describe('apartment validation', () => {
     expect(toApartmentInput(draft)).toMatchObject({
       unitNumber: 'وحدة A-101',
       buildingOrFloor: 'المبنى ب — الدور 2',
-      entryMethod: 'TEST-ONLY: الصندوق بجانب الباب',
       accessCode: 'TEST-ONLY-CODE-0000',
-      parkingInstructions: 'موقف 7',
       wifiNetworkName: 'TEST-ONLY-WIFI',
       wifiPassword: 'TEST-ONLY-PASS-0000',
       additionalEntryInstructions: 'سطر أول\nTEST-ONLY-EXTRA',
@@ -182,10 +139,8 @@ describe('apartment validation', () => {
       ...validDraft(),
       unitNumber: '',
       buildingOrFloor: '',
-      entryMethod: '',
       accessCode: '',
-      parkingInstructions: '',
-      wifiNetworkName: '',
+        wifiNetworkName: '',
       wifiPassword: '',
       additionalEntryInstructions: '',
     };
@@ -195,9 +150,7 @@ describe('apartment validation', () => {
       ...validDraft(),
       unitNumber: '1'.repeat(31),
       buildingOrFloor: 'ب'.repeat(121),
-      entryMethod: 'ط'.repeat(501),
       accessCode: 'C'.repeat(101),
-      parkingInstructions: 'م'.repeat(501),
       wifiNetworkName: 'W'.repeat(101),
       wifiPassword: 'P'.repeat(101),
       additionalEntryInstructions: 'ت'.repeat(1001),
@@ -205,9 +158,7 @@ describe('apartment validation', () => {
     const errors = validateApartmentDraft(tooLong);
     expect(errors.unitNumber).toBe('قيمة «رقم الوحدة» طويلة جداً (الحد 30 حرفاً).');
     expect(errors.buildingOrFloor).toBe('قيمة «المبنى أو الدور» طويلة جداً (الحد 120 حرفاً).');
-    expect(errors.entryMethod).toBe('قيمة «طريقة الدخول» طويلة جداً (الحد 500 حرفاً).');
     expect(errors.accessCode).toBe('قيمة «رمز الدخول» طويلة جداً (الحد 100 حرفاً).');
-    expect(errors.parkingInstructions).toBe('قيمة «الموقف» طويلة جداً (الحد 500 حرفاً).');
     expect(errors.wifiNetworkName).toBe('قيمة «اسم شبكة الواي فاي» طويلة جداً (الحد 100 حرفاً).');
     expect(errors.wifiPassword).toBe('قيمة «كلمة مرور الواي فاي» طويلة جداً (الحد 100 حرفاً).');
     expect(errors.additionalEntryInstructions).toBe(
@@ -216,9 +167,7 @@ describe('apartment validation', () => {
     expect(apartmentErrorList(errors)).toEqual([
       'قيمة «رقم الوحدة» طويلة جداً (الحد 30 حرفاً).',
       'قيمة «المبنى أو الدور» طويلة جداً (الحد 120 حرفاً).',
-      'قيمة «طريقة الدخول» طويلة جداً (الحد 500 حرفاً).',
       'قيمة «رمز الدخول» طويلة جداً (الحد 100 حرفاً).',
-      'قيمة «الموقف» طويلة جداً (الحد 500 حرفاً).',
       'قيمة «اسم شبكة الواي فاي» طويلة جداً (الحد 100 حرفاً).',
       'قيمة «كلمة مرور الواي فاي» طويلة جداً (الحد 100 حرفاً).',
       'قيمة «تعليمات إضافية» طويلة جداً (الحد 1000 حرفاً).',

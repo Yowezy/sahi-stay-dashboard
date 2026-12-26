@@ -18,29 +18,15 @@ export function isValidGoogleMapsUrl(value: string): boolean {
   const host = url.hostname.toLowerCase();
   if (host === 'maps.app.goo.gl') return url.pathname.length > 1;
   if (host === 'goo.gl') return url.pathname.length > 1;
-  if (host === 'maps.google.com') return true;
+  if (/^maps\.google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(host)) return true;
   const isGoogleDomain =
     /(^|\.)google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(host) || host === 'google.com';
   return isGoogleDomain && url.pathname.startsWith('/maps');
 }
 
-/** Accepts Google Maps links or any https location URL for apartment pins. */
+/** Apartment location is a Google Maps link only; same rule as the engine. */
 export function isValidLocationUrl(value: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(value.trim());
-  } catch {
-    return false;
-  }
-  if (url.protocol !== 'https:') return false;
-  const host = url.hostname.toLowerCase();
-  return (
-    host === 'maps.google.com' ||
-    host === 'maps.app.goo.gl' ||
-    host === 'goo.gl' ||
-    /(^|\.)google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(host) ||
-    host === 'google.com'
-  );
+  return isValidGoogleMapsUrl(value);
 }
 
 export function isValidTimeOfDay(value: string): boolean {
@@ -63,20 +49,6 @@ export function isValidIban(value: string): boolean {
   return /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban) && iban.length <= 34;
 }
 
-export function isValidCoordinatePair(latitude: number | null, longitude: number | null): boolean {
-  if (latitude === null || longitude === null) return false;
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
-  return latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
-}
-
-/** Returns a Google Maps pin link only for a valid latitude/longitude pair. */
-export function coordinatePinUrl(
-  latitude: number | null,
-  longitude: number | null,
-): string | null {
-  if (!isValidCoordinatePair(latitude, longitude)) return null;
-  return `https://maps.google.com/?q=${latitude},${longitude}`;
-}
 
 export function normalizePhoneForComparison(value: string): string {
   const digits = value.replace(/\D/g, '');

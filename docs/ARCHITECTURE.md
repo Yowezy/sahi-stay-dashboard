@@ -14,7 +14,9 @@ src/
   app/                    App shell, auth/data/toast providers, hash routing, query hooks
   components/             Shared accessible UI primitives and layout components
   modules/
-    auth/                 Login, platform-admin notice
+    auth/                 Login, email code, company creation, invitation acceptance, organization switcher/chooser, platform-admin notice
+    members/              Owner-only reception invitations, member roles, revoke access
+    sessions/             Sign out, revoke other sessions, revoke all sessions
     bookings/             Today, bookings list, manual booking, rules/validation
     apartments/           Apartment list, form modal, availability calendar, validation
     coordinators/         Coordinator list, form modal, validation
@@ -35,7 +37,7 @@ src/
 
 ### Routing
 
-Routes are hash paths defined in `src/app/routes.ts`: `#/today`, `#/confirmation`, `#/bookings`, `#/calendar`, `#/apartments`, `#/coordinators`, `#/bot-messages`, `#/connect-whatsapp`, `#/settings`, `#/account`, and `#/more` (plus owner-alert deep links `#/bookings/<bookingId>`, which survive login and open the exact booking/proof). Every route screen is loaded lazily with `React.lazy` inside a shared `Suspense` loading boundary. `src/App.tsx` sets `dir="rtl"` and updates the document title from the active route label. `canAccessRoute` treats `confirmation` as owner-only (`updateBookingStatus`), `connect-whatsapp` as owner-only (`manageWhatsAppLinking`), and `bot-messages`/`settings` as owner-only (`editSettings`): reception navigation hides those links/groups and direct navigation falls back to the safe `#/today` route, while Today, Bookings, Calendar, Apartments, Coordinators, Account, and More remain available read-only safe pages. Desktop sidebar groups and the mobile bottom bar share names/order from `src/app/navigation.ts` (owner: Today, Confirmation with count badge, Bookings, Calendar, More; reception: Today, Bookings, Calendar, Apartments, More). The confirmation badge is absent while loading or on error, never a false zero.
+Routes are hash paths defined in `src/app/routes.ts`: `#/today`, `#/confirmation`, `#/bookings`, `#/calendar`, `#/apartments`, `#/coordinators`, `#/bot-messages`, `#/connect-whatsapp`, `#/settings`, `#/account`, and `#/more` (plus owner-alert deep links `#/bookings/<bookingId>`, which survive login and open the exact booking/proof). Every route screen is loaded lazily with `React.lazy` inside a shared `Suspense` loading boundary. `src/App.tsx` sets `dir="rtl"` and updates the document title from the active route label. `canAccessRoute` treats `confirmation` as owner-only (`updateBookingStatus`), `connect-whatsapp` as owner-only (`manageWhatsAppLinking`), and `bot-messages`/`settings` as owner-only (`editSettings`): reception navigation hides those links/groups and direct navigation falls back to the safe `#/today` route, while Today, Bookings, Calendar, Apartments, Coordinators, Account, and More remain available read-only safe pages. Desktop sidebar groups and the mobile top-right menu (a right-side sheet opened from the top bar) share names/order from `src/app/navigation.ts`; every accessible page is reachable from that menu, with the confirmation count badge and logout in the menu footer. There is no mobile bottom tab bar. The confirmation badge is absent while loading or on error, never a false zero.
 
 ### State and data flow
 
@@ -47,13 +49,14 @@ Routes are hash paths defined in `src/app/routes.ts`: `#/today`, `#/confirmation
 
 ## Authentication and roles
 
-- `POST /api/login` returns a bearer token, role, and Stay id. The session is stored in `sessionStorage` under a versioned key; it is never stored in `localStorage`.
-- `ApiClient` adds the bearer token to requests, parses JSON, maps HTTP errors to typed `ApiError` codes, and triggers logout handling on authenticated `401` responses.
-- `AuthProvider` exposes auth state and builds role-scoped repositories from the role returned by the engine.
-- `owner` can perform Stay writes (apartments, coordinators, settings, booking status including resend-confirmation, manual bookings, bot messages) and manage QR/pairing linking.
-- `reception` is read-only on the safe pages (Today, Bookings, Apartments, Coordinators, Account). The owner-only Connect WhatsApp, Bot messages, and Settings routes and navigation entries are hidden, and direct navigation falls back to Today. Booking create/confirm/cancel/resend, apartment/coordinator/settings/bot writes, and QR/pairing actions are blocked client-side without a network request. The engine also enforces these 403 responses, blanks entry secrets and payment proof links for reception, and sanitizes QR/pairing payloads; the dashboard independently strips entry fields and QR/pairing payloads in the reception API repositories. Reception cannot access entry secrets, proof links, or QR/pairing content.
+- Identity uses the core Better Auth endpoints under `/api/auth/*`: verified Google (`POST /api/auth/sign-in/social`), verified email OTP (`POST /api/auth/email-otp/send-verification-otp` with `type: "sign-in"`, then `POST /api/auth/sign-in/email-otp`), sessions (`GET /api/auth/get-session`, `POST /api/logout`, `POST /api/auth/revoke-other-sessions`, `POST /api/auth/revoke-sessions`), and organizations (`GET /api/auth/organization/list`, `POST /api/auth/organization/set-active`, `GET /api/auth/organization/get-active-member-role`). Public password signup is not implemented in the UI.
+- The session bearer token is stored in `sessionStorage` under a versioned key; it is never stored in `localStorage`. `ApiClient` adds the bearer token, sends credentials for the Google cookie callback exchange, parses JSON and Better Auth `code`/`message` errors into typed `ApiError` codes, and triggers logout handling on authenticated `401` responses.
+- Every authentication boot or sign-in resolves the current user, verified status, memberships, active organization, and membership role (`owner` or `reception`) from the engine. The UI never sends a trusted role or tenant id; `POST /api/auth/company/sign-up` sends only `companyName` and `sector` (`stay` or `clinic`), member invitation sends only `{ email }`, and revocation sends only `{ memberId }`.
+- Verified users with no organization see company creation; company creation creates no subscription, trial, price, payment, or WhatsApp data. Users with more than one organization see the server-validated organization switcher. Invitation links (`#/invitation/<id>`) stay visible through sign-in, require a verified identity, show organization and role, and use the Better Auth accept/reject invitation endpoints. Expired, revoked/cancelled, and wrong-email invitations show clear Arabic error states; the available Better Auth invitation lookup returns the same not-found state for expired and non-pending invitations, so those are presented as one combined expired/revoked state.
+- `owner` can perform Stay writes (apartments, coordinators, settings, booking status including resend-confirmation, manual bookings, bot messages), manage QR/pairing linking, and manage reception members at `#/members` (`GET /api/members`, `POST /api/members/invite`, `POST /api/members/revoke`).
+- `reception` is read-only on the safe pages (Today, Bookings, Apartments, Coordinators, Account, Sessions). The owner-only Members, Connect WhatsApp, Bot messages, and Settings routes and navigation entries are hidden, and direct navigation falls back to Today. Booking create/confirm/cancel/resend, apartment/coordinator/settings/bot writes, member management, and QR/pairing actions are blocked client-side without a network request. The engine also enforces these 403 responses, blanks entry secrets and payment proof links for reception, and sanitizes QR/pairing payloads; the dashboard independently strips entry fields and QR/pairing payloads in the reception API repositories. Reception cannot access entry secrets, proof links, member management, or QR/pairing content.
 - `platform_admin` sessions receive a dedicated notice and cannot enter the Stay dashboard.
-- Write capability flags are exposed through `capabilities` so pages can render read-only states consistently.
+- Write capability flags (including `manageMembers`) are exposed through `capabilities` so pages can render read-only states consistently.
 
 ## Engine API contract
 
@@ -76,13 +79,13 @@ The dashboard contract lives in `src/data/api/types.ts` and is mapped to domain 
 
 The apartment contract includes the existing Stay fields plus optional entry-detail fields:
 
-- Identity and location: `id`, `stayId`, `name`, `city`, `district`, optional `locationUrl`, `createdAt`.
-- Display precedence is per apartment only: valid coordinates render that apartment's pin, otherwise its own non-empty `locationUrl` renders the text link, otherwise neither is rendered. Invalid/null/partial coordinate pairs never produce a pin, and display never falls back to another apartment or establishment location.
-- Coordinates: optional `latitude` and `longitude`; only a complete finite in-range pair is kept.
-- Stay details: `pricePerNightSar`, `maxGuests`, `bedrooms`, `bathrooms`, `notes`, `blockedDates`.
-- Entry details: `unitNumber`, `buildingOrFloor`, `entryMethod`, `accessCode`, `parkingInstructions`, `wifiNetworkName`, `wifiPassword`, `additionalEntryInstructions`.
+- Identity and location: `id`, `stayId`, `name`, `city`, `district`, required Google Maps `locationUrl`, signed `photoUrl` (or `null`), `createdAt`.
+- Location is per apartment only: the required `locationUrl` renders the text link and is sent to the guest in WhatsApp as text; display never falls back to another apartment or establishment location.
+- Stay details: `pricePerNightSar`, `maxGuests`, `bedrooms`, `bathrooms`, `blockedDates`.
+- Entry details: `unitNumber`, `buildingOrFloor`, `accessCode`, `wifiNetworkName`, `wifiPassword`, `additionalEntryInstructions`.
+- Photo: one optional apartment photo uploaded inside the add/edit form (`PUT /api/apartments/:id/photo`, owner-only, JPG/PNG/WebP, max 1.5 MB, magic-byte checked); `DELETE` on the same path removes it. The DTO `photoUrl` is a signed expiring dashboard link; the photo is not sent to guests.
 
-Write bodies always send all entry-detail fields as trimmed strings and explicit coordinates (`number` or `null`); an empty string clears a field. Incoming DTOs treat missing entry-detail fields/coordinates from older engines as empty/null so existing deployments remain compatible. Server validation limits are: unit number 30 characters, building/floor 120, entry method 500, access code 100, parking instructions 500, Wi-Fi network name 100, Wi-Fi password 100, additional instructions 1000. Values are trimmed only at the edges; internal Arabic and Latin text is preserved. Invalid values return field-specific error codes that do not echo the submitted value. Invalid coordinates return `invalid_coordinates`.
+Write bodies always send all entry-detail fields as trimmed strings; an empty string clears a field. Server validation limits are: unit number 30 characters, building/floor 120, access code 100, Wi-Fi network name 100, Wi-Fi password 100, additional instructions 1000. Values are trimmed only at the edges; internal Arabic and Latin text is preserved. Invalid values return field-specific error codes that do not echo the submitted value. A missing or invalid `locationUrl` returns `invalid_location_url`; an invalid photo returns `invalid_photo`.
 
 ### Stay settings DTO
 - Editable draft fields: `name`, `city`, `description`, `supportPhone`, `alertPhone` (configured alert number, empty when unset), `checkInTime`, `checkOutTime`, `paymentInstructions`, `bankName`, `accountName`, `iban`, `staffHandoffEnabled`. Establishment `location`/`mapsUrl` are not part of Stay settings, validation, or write bodies.

@@ -137,7 +137,7 @@ export function TodayPage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-3 px-4">
               {canWrite && summary.queue.length > 0 ? (
-                <a href="#/confirmation" className="queue-callout flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/40 p-4 transition-colors hover:bg-muted"
+                <a href="#/confirmation" className="flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/40 p-4 transition-colors hover:bg-muted"
                   aria-label={`بانتظار التأكيد، ${formatNumber(summary.queue.length)} إثبات بانتظار قرارك`}>
                   <span className="flex items-center gap-2"><Icon name="proof" size={18} />
                     <strong className="text-sm font-semibold">بانتظار التأكيد</strong>
@@ -169,7 +169,7 @@ export function TodayPage() {
               <Card className="stat-card py-4 transition-colors hover:bg-muted/40"><CardContent className="flex items-center justify-between gap-3">
                 <div className="min-w-0"><span className="card-subtitle block text-xs text-muted-foreground">{stat.label}</span>
                   <strong className="stat-number mt-1 block font-heading text-3xl font-bold leading-none">{formatNumber(stat.value)}</strong></div>
-                <span className="stat-icon grid size-10 shrink-0 place-items-center bg-muted text-foreground" aria-hidden="true"><Icon name={stat.icon} size={20} /></span>
+                <span className="grid size-10 shrink-0 place-items-center bg-muted text-foreground" aria-hidden="true"><Icon name={stat.icon} size={20} /></span>
               </CardContent></Card>
             </a>))}
         </section>

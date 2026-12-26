@@ -13,3 +13,4 @@ export type { BotMessagesRepository } from './repositories/BotMessagesRepository
 export * from './types';
 export * from './errors';
 export { isBlockingBookingStatus } from './bookingStatus';
+export { AuthApi } from './api/authApi';

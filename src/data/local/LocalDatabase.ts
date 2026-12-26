@@ -38,49 +38,28 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-/** Keeps explicit coordinates only when both values form a valid pair. */
-function normalizeStoredCoordinates(apartment: Apartment): {
-  latitude: number | null;
-  longitude: number | null;
-} {
-  const latitude = apartment.latitude;
-  const longitude = apartment.longitude;
-  if (
-    typeof latitude !== 'number' ||
-    typeof longitude !== 'number' ||
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude) ||
-    latitude < -90 ||
-    latitude > 90 ||
-    longitude < -180 ||
-    longitude > 180
-  ) {
-    return { latitude: null, longitude: null };
-  }
-  return { latitude, longitude };
-}
-
 /** Fills fields that may be missing from snapshots saved by an older build. */
 function normalizeSnapshot(snapshot: DatabaseSnapshot): DatabaseSnapshot {
   snapshot.apartments = (Array.isArray(snapshot.apartments) ? snapshot.apartments : []).map(
-    (apartment) => ({
-      ...apartment,
+    (apartment) => {
+      const { latitude: _latitude, longitude: _longitude, notes: _notes, parkingInstructions: _parking, entryMethod: _entryMethod, ...rest } =
+        apartment as Apartment & { latitude?: unknown; longitude?: unknown; notes?: unknown; parkingInstructions?: unknown; entryMethod?: unknown };
+      return {
+      ...rest,
       blockedDates: Array.isArray(apartment.blockedDates) ? apartment.blockedDates : [],
-      notes: typeof apartment.notes === 'string' ? apartment.notes : '',
-      ...normalizeStoredCoordinates(apartment),
+      photoUrl: typeof apartment.photoUrl === 'string' && apartment.photoUrl
+        ? apartment.photoUrl : null,
       unitNumber: typeof apartment.unitNumber === 'string' ? apartment.unitNumber : '',
       buildingOrFloor: typeof apartment.buildingOrFloor === 'string' ? apartment.buildingOrFloor : '',
-      entryMethod: typeof apartment.entryMethod === 'string' ? apartment.entryMethod : '',
       accessCode: typeof apartment.accessCode === 'string' ? apartment.accessCode : '',
-      parkingInstructions:
-        typeof apartment.parkingInstructions === 'string' ? apartment.parkingInstructions : '',
       wifiNetworkName: typeof apartment.wifiNetworkName === 'string' ? apartment.wifiNetworkName : '',
       wifiPassword: typeof apartment.wifiPassword === 'string' ? apartment.wifiPassword : '',
       additionalEntryInstructions:
         typeof apartment.additionalEntryInstructions === 'string'
           ? apartment.additionalEntryInstructions
           : '',
-    }),
+      };
+    },
   );
   snapshot.coordinators = (Array.isArray(snapshot.coordinators) ? snapshot.coordinators : []).map(
     (coordinator) => ({

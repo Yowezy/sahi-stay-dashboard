@@ -31,7 +31,7 @@ export function MorePage() {
                     href={`#${route.path}`}
                     className="more-row flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
                   >
-                    <span className="more-icon grid size-10 shrink-0 place-items-center bg-muted" aria-hidden="true">
+                    <span className="grid size-10 shrink-0 place-items-center bg-muted" aria-hidden="true">
                       <Icon name={route.icon} size={20} />
                     </span>
                     <span className="min-w-0 flex-1">

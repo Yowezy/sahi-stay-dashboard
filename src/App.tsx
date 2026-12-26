@@ -2,14 +2,18 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Direction } from 'radix-ui';
 import { LoadingState } from './components/EmptyState';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { LoginPage } from './modules/auth/LoginPage';
-import { PlatformAdminNotice } from './modules/auth/PlatformAdminNotice';
+import { AuthEntry } from './modules/auth/AuthEntry';
+import { AuthScreen } from './modules/auth/AuthScreen';
+import { CompanyCreationPage } from './modules/auth/CompanyCreationPage';
+import { EmailVerificationNotice } from './modules/auth/EmailVerificationNotice';
+import { InvitationAcceptancePage } from './modules/auth/InvitationAcceptancePage';
+import { OrganizationChooserPage } from './modules/auth/OrganizationChooserPage';
 import { createLocalRepositories, USE_LOCAL_DATA, type Repositories } from './data';
 import { AppShell } from './app/AppShell';
 import { AuthProvider, useAuth } from './app/AuthProvider';
 import { DataProvider } from './app/DataProvider';
 import { ToastProvider } from './app/ToastProvider';
-import { findRoute, type RouteId } from './app/routes';
+import { findRoute, invitationIdFromPath, type RouteId } from './app/routes';
 import { useHashRoute } from './app/useHashRoute';
 
 const TodayPage = lazy(() =>
@@ -49,9 +53,19 @@ const ConnectWhatsAppPage = lazy(() =>
     default: module.ConnectWhatsAppPage,
   })),
 );
+const MembersPage = lazy(() =>
+  import('./modules/members/MembersPage').then((module) => ({
+    default: module.MembersPage,
+  })),
+);
 const SettingsPage = lazy(() =>
   import('./modules/settings/SettingsPage').then((module) => ({
     default: module.SettingsPage,
+  })),
+);
+const SessionsPage = lazy(() =>
+  import('./modules/sessions/SessionsPage').then((module) => ({
+    default: module.SessionsPage,
   })),
 );
 const AccountPage = lazy(() =>
@@ -85,8 +99,12 @@ function renderRoute(id: RouteId) {
       return <BotMessagesPage />;
     case 'connect-whatsapp':
       return <ConnectWhatsAppPage />;
+    case 'members':
+      return <MembersPage />;
     case 'settings':
       return <SettingsPage />;
+    case 'sessions':
+      return <SessionsPage />;
     case 'account':
       return <AccountPage />;
     case 'more':
@@ -140,11 +158,39 @@ function LocalDevDashboard({ initialPath }: { initialPath?: string }) {
   return <DashboardApp repositories={repositories} initialPath={initialPath} />;
 }
 
+function AuthLoadingScreen() {
+  return (
+    <AuthScreen
+      title="جاري التحقق من الحساب"
+      subtitle="نرتّب جلستك ومنشأتك قبل فتح اللوحة."
+    >
+      <LoadingState label="جاري التحقق من الحساب…" />
+    </AuthScreen>
+  );
+}
+
 function AuthenticatedApp({ initialPath }: { initialPath?: string }) {
-  const { session, repositories } = useAuth();
-  if (!session) return <LoginPage />;
-  if (session.role === 'platform_admin') return <PlatformAdminNotice />;
-  return <DashboardApp repositories={repositories} initialPath={initialPath} />;
+  const auth = useAuth();
+  const { path, params } = useHashRoute('/today', initialPath);
+
+  if (auth.loading) return <AuthLoadingScreen />;
+  if (!auth.token) return <AuthEntry />;
+  if (!auth.user?.emailVerified) return <EmailVerificationNotice />;
+
+  const invitationId =
+    invitationIdFromPath(path) ?? (path === '/invitation' ? params.get('id') : null);
+  if (invitationId) return <InvitationAcceptancePage invitationId={invitationId} />;
+
+  if (auth.organizations.length === 0) return <CompanyCreationPage />;
+  if (!auth.role || !auth.activeOrganizationId) return <OrganizationChooserPage />;
+
+  return (
+    <DashboardApp
+      key={auth.activeOrganizationId}
+      repositories={auth.repositories}
+      initialPath={initialPath}
+    />
+  );
 }
 
 export function App({ repositories, initialPath }: AppProps) {

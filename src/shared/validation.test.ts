@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  coordinatePinUrl,
   containsLink,
-  isValidCoordinatePair,
   isValidIban,
   normalizeIban,
   samePhoneNumber,
@@ -35,6 +33,8 @@ describe('shared validation', () => {
     expect(isValidLocationUrl('https://maps.app.goo.gl/abc123')).toBe(true);
     expect(isValidLocationUrl('https://youtube.com/watch?v=1')).toBe(false);
     expect(isValidLocationUrl('maps.google.com/?q=yasmin')).toBe(false);
+    expect(isValidLocationUrl('')).toBe(false);
+    expect(isValidLocationUrl('https://www.google.com/search?q=apt')).toBe(false);
   });
 
   it('validates 24h times and rejects free-text links', () => {
@@ -57,21 +57,6 @@ describe('shared validation', () => {
     expect(isValidIban('')).toBe(false);
   });
 
-  it('validates coordinate pairs and only emits pin links for complete in-range pairs', () => {
-    expect(isValidCoordinatePair(12.3456, 45.6789)).toBe(true);
-    expect(isValidCoordinatePair(-90, -180)).toBe(true);
-    expect(isValidCoordinatePair(90, 180)).toBe(true);
-    expect(isValidCoordinatePair(91, 45)).toBe(false);
-    expect(isValidCoordinatePair(12, 181)).toBe(false);
-    expect(isValidCoordinatePair(null, 45)).toBe(false);
-    expect(isValidCoordinatePair(Number.NaN, 45)).toBe(false);
-    expect(coordinatePinUrl(12.3456, 45.6789)).toBe(
-      'https://maps.google.com/?q=12.3456,45.6789',
-    );
-    expect(coordinatePinUrl(null, null)).toBeNull();
-    expect(coordinatePinUrl(12, null)).toBeNull();
-    expect(coordinatePinUrl(91, 45)).toBeNull();
-  });
 
   it('compares Saudi and international formatting variants of the same alert number', () => {
     expect(samePhoneNumber('0500000001', '+966 50 000 0001')).toBe(true);

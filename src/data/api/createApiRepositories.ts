@@ -29,6 +29,7 @@ export function createApiRepositories(
       updateBookingStatus: canWrite,
       manageWhatsApp: false,
       manageWhatsAppLinking: canWrite,
+      manageMembers: canWrite,
     },
     apartments: new ApiApartmentRepository(client, canWrite),
     bookings: new ApiBookingRepository(client, canWrite),

@@ -15,7 +15,6 @@ import { toArabicErrorMessage } from '../../data/api/errors';
 import { todayRiyadh } from '../../data/time';
 import type { Apartment } from '../../data/types';
 import { formatPricePerNight } from '../../shared/format';
-import { coordinatePinUrl } from '../../shared/validation';
 import { ApartmentCalendar } from './ApartmentCalendar';
 
 import { ApartmentFormModal } from './ApartmentFormModal';
@@ -119,11 +118,14 @@ export function ApartmentsPage() {
       ) : (
         <ul className="card-grid grid grid-cols-1 gap-4 lg:grid-cols-2" aria-label="قائمة الشقق">
           {apartments.map((apartment) => {
-            const pinUrl = coordinatePinUrl(apartment.latitude, apartment.longitude);
             const textLocation = apartment.locationUrl.trim();
             return (
             <li key={apartment.id} className="min-w-0">
-              <Card className="apartment-card h-full gap-4 py-4">
+              <Card className="apartment-card h-full gap-4 overflow-hidden py-4">
+                {apartment.photoUrl ? (
+                  <img src={apartment.photoUrl} alt={`صورة ${apartment.name}`}
+                    className="-mt-4 h-44 w-full object-cover" loading="lazy" />
+                ) : null}
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 px-4">
                   <div className="min-w-0">
                     <h2 className="card-title break-words font-heading text-base font-bold">
@@ -156,18 +158,7 @@ export function ApartmentsPage() {
                     </li>
                   </ul>
 
-                  {pinUrl ? (
-                    <a
-                      href={pinUrl}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="inline-flex min-h-11 w-fit max-w-full items-center gap-1.5 text-xs font-semibold text-foreground underline-offset-4 hover:underline"
-                      aria-label={`فتح دبوس ${apartment.name} على الخريطة`}
-                    >
-                      <Icon name="pin" size={16} className="shrink-0" />
-                      <span>دبوس الإحداثيات</span>
-                    </a>
-                  ) : textLocation ? (
+                  {textLocation ? (
                     <a
                       href={textLocation}
                       target="_blank"
@@ -183,9 +174,6 @@ export function ApartmentsPage() {
                     </a>
                   ) : null}
 
-                  {apartment.notes ? (
-                    <p className="text-xs leading-5 text-muted-foreground">{apartment.notes}</p>
-                  ) : null}
 
                   <div className="flex flex-col gap-1.5">
                     <span className="text-xs font-semibold text-muted-foreground">

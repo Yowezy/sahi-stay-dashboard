@@ -48,7 +48,7 @@ describe('booking drawer and calendar layout guards', () => {
   it('contains calendar horizontal scrolling inside the card on mobile', () => {
     expect(css).toMatch(/\.calendar-scroll\s*\{[^}]*overflow-x:\s*auto;/s);
     expect(css).toMatch(/\.calendar-scroll\s*\{[^}]*max-width:\s*100%;/s);
-    expect(css).toMatch(/\.mobile-bottom-nav-badge\s*\{[^}]*font-size:\s*12px;/s);
+    expect(css).not.toContain('.mobile-bottom-nav');
   });
 });
 

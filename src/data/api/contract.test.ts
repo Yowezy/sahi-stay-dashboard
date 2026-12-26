@@ -73,15 +73,10 @@ const apartmentDto: ApiApartment = {
   maxGuests: 4,
   bedrooms: 2,
   bathrooms: 2,
-  notes: '',
   blockedDates: [],
-  latitude: 12.3456,
-  longitude: 45.6789,
   unitNumber: 'TEST-ONLY-UNIT',
   buildingOrFloor: 'TEST-ONLY-FLOOR',
-  entryMethod: 'TEST-ONLY-METHOD',
   accessCode: 'TEST-ONLY-CODE',
-  parkingInstructions: 'TEST-ONLY-PARKING',
   wifiNetworkName: 'TEST-ONLY-WIFI',
   wifiPassword: 'TEST-ONLY-PASS',
   additionalEntryInstructions: 'TEST-ONLY-EXTRA',
@@ -223,38 +218,15 @@ describe('frozen engine/dashboard contract fields', () => {
     });
   });
 
-  it('accepts only complete in-range coordinates and never invents a pin', () => {
-    expect(mapApiApartment(apartmentDto)).toMatchObject({
-      latitude: 12.3456,
-      longitude: 45.6789,
-    });
-    for (const [latitude, longitude] of [
-      [null, null],
-      [12.3456, null],
-      [null, 45.6789],
-      [91, 45.6789],
-      [12.3456, 181],
-      [Number.NaN, 45.6789],
-    ] as Array<[number | null, number | null]>) {
-      expect(mapApiApartment({ ...apartmentDto, latitude, longitude })).toMatchObject({
-        latitude: null,
-        longitude: null,
-      });
-    }
-    const writeBody = toApiApartmentBody({
-      ...mapApiApartment(apartmentDto),
-      name: apartmentDto.name,
-      city: apartmentDto.city,
-      district: apartmentDto.district,
-      locationUrl: apartmentDto.locationUrl,
-      pricePerNightSar: apartmentDto.pricePerNightSar,
-      maxGuests: apartmentDto.maxGuests,
-      bedrooms: apartmentDto.bedrooms,
-      bathrooms: apartmentDto.bathrooms,
-      notes: apartmentDto.notes,
-      blockedDates: apartmentDto.blockedDates,
-    });
-    expect(writeBody).toMatchObject({ latitude: 12.3456, longitude: 45.6789 });
+  it('maps the required location URL and carries no deleted apartment fields', () => {
+    const mapped = mapApiApartment(apartmentDto);
+    expect(mapped.locationUrl).toBe(apartmentDto.locationUrl);
+    for (const key of ['latitude', 'longitude', 'notes', 'parkingInstructions', 'entryMethod'])
+      expect(mapped).not.toHaveProperty(key);
+    const writeBody = toApiApartmentBody(mapped);
+    expect(writeBody.locationUrl).toBe(apartmentDto.locationUrl);
+    for (const key of ['latitude', 'longitude', 'notes', 'parkingInstructions', 'entryMethod'])
+      expect(writeBody).not.toHaveProperty(key);
   });
 
   it('maps canonical QR states and real engine legacy values during transition', () => {

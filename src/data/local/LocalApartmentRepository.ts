@@ -1,7 +1,7 @@
 import { ApiError } from '../api/errors';
 import { RecordInUseError, RecordNotFoundError } from '../errors';
-import { isValidCoordinatePair } from '../../shared/validation';
-import type { ApartmentRepository } from '../repositories/ApartmentRepository';
+import { isValidLocationUrl } from '../../shared/validation';
+import type { ApartmentPhotoUpload, ApartmentRepository } from '../repositories/ApartmentRepository';
 import type { Apartment, ApartmentInput } from '../types';
 import { isBlockingBookingStatus } from '../bookingStatus';
 import type { LocalDatabase } from './LocalDatabase';
@@ -10,24 +10,10 @@ function newApartmentId(): string {
   return `apt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function normalizeCoordinates(input: ApartmentInput): {
-  latitude: number | null;
-  longitude: number | null;
-} {
-  const latitude = input.latitude;
-  const longitude = input.longitude;
-  if (latitude === null && longitude === null) return { latitude: null, longitude: null };
-  if (
-    typeof latitude !== 'number' ||
-    typeof longitude !== 'number' ||
-    !isValidCoordinatePair(latitude, longitude)
-  ) {
-    throw new ApiError(400, 'invalid_coordinates');
-  }
-  return { latitude, longitude };
-}
-
 function normalizeInput(input: ApartmentInput) {
+  if (!isValidLocationUrl(input.locationUrl)) {
+    throw new ApiError(400, 'invalid_location_url');
+  }
   return {
     name: input.name.trim(),
     city: input.city.trim(),
@@ -37,14 +23,10 @@ function normalizeInput(input: ApartmentInput) {
     maxGuests: input.maxGuests,
     bedrooms: input.bedrooms,
     bathrooms: input.bathrooms,
-    notes: input.notes.trim(),
     blockedDates: [...new Set(input.blockedDates)].sort(),
-    ...normalizeCoordinates(input),
     unitNumber: input.unitNumber.trim(),
     buildingOrFloor: input.buildingOrFloor.trim(),
-    entryMethod: input.entryMethod.trim(),
     accessCode: input.accessCode.trim(),
-    parkingInstructions: input.parkingInstructions.trim(),
     wifiNetworkName: input.wifiNetworkName.trim(),
     wifiPassword: input.wifiPassword.trim(),
     additionalEntryInstructions: input.additionalEntryInstructions.trim(),
@@ -68,6 +50,7 @@ export class LocalApartmentRepository implements ApartmentRepository {
         ...normalizeInput(input),
         id: newApartmentId(),
         stayId: draft.settings.stayId,
+        photoUrl: null,
         createdAt: this.db.nowIso(),
       };
       draft.apartments.push(apartment);
@@ -89,6 +72,17 @@ export class LocalApartmentRepository implements ApartmentRepository {
       };
       draft.apartments[index] = updated;
       return updated;
+    });
+  }
+
+  async setPhoto(id: string, photo: ApartmentPhotoUpload | null): Promise<string | null> {
+    return this.db.mutate((draft) => {
+      const apartment = draft.apartments.find((item) => item.id === id);
+      if (!apartment) throw new RecordNotFoundError('Apartment');
+      apartment.photoUrl = photo
+        ? `data:${photo.mimeType};base64,${photo.dataBase64}`
+        : null;
+      return apartment.photoUrl;
     });
   }
 

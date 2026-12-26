@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useData } from '../../app/DataProvider';
 import { useToast } from '../../app/ToastProvider';
 import { FormErrorSummary, FormField } from '../../components/FormField';
@@ -8,7 +8,6 @@ import { Input } from '../../components/ui/input';
 import { Textarea } from '../../components/ui/textarea';
 import { toArabicErrorMessage } from '../../data/api/errors';
 import { todayRiyadh } from '../../data/time';
-import { coordinatePinUrl } from '../../shared/validation';
 import type { Apartment, Booking } from '../../data/types';
 import { ApartmentCalendar } from './ApartmentCalendar';
 import {
@@ -16,7 +15,6 @@ import {
   apartmentErrorList,
   apartmentPriceHint,
   createApartmentDraft,
-  draftCoordinates,
   toApartmentInput,
   validateApartmentDraft,
   type ApartmentErrors,
@@ -34,18 +32,13 @@ const FIELD_ORDER: Array<keyof ApartmentFormDraft> = [
   'city',
   'district',
   'locationUrl',
-  'latitude',
-  'longitude',
   'pricePerNightSar',
   'maxGuests',
   'bedrooms',
   'bathrooms',
-  'notes',
   'unitNumber',
   'buildingOrFloor',
-  'entryMethod',
   'accessCode',
-  'parkingInstructions',
   'wifiNetworkName',
   'wifiPassword',
   'additionalEntryInstructions',
@@ -60,6 +53,14 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
   const [submitError, setSubmitError] = useState('');
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(
+    apartment?.photoUrl ?? null);
+  const [photoUpload, setPhotoUpload] = useState<
+    { mimeType: string; dataBase64: string } | null>(null);
+  const [photoRemoved, setPhotoRemoved] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const [savedApartmentId, setSavedApartmentId] = useState<string | null>(null);
 
   const isEdit = Boolean(apartment);
   const calendarBookings = useMemo(
@@ -67,8 +68,6 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
     [bookings, apartment?.id],
   );
   const errorList = useMemo(() => apartmentErrorList(errors), [errors]);
-  const coordinates = useMemo(() => draftCoordinates(draft), [draft]);
-  const pinUrl = coordinatePinUrl(coordinates.latitude, coordinates.longitude);
 
   function updateField<K extends keyof ApartmentFormDraft>(
     field: K,
@@ -94,6 +93,43 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
     }));
   }
 
+  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setPhotoError('الصورة غير صحيحة. حط صورة JPG أو PNG أو WebP.');
+      return;
+    }
+    if (file.size > 1_500_000) {
+      setPhotoError('الصورة كبيرة. الحد الأقصى 1.5 ميجا.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      const dataBase64 = dataUrl.split(',')[1] ?? '';
+      if (!dataBase64) {
+        setPhotoError('ما قدرنا نقرأ الصورة. جرّب صورة ثانية.');
+        return;
+      }
+      setPhotoPreview(dataUrl);
+      setPhotoUpload({ mimeType: file.type, dataBase64 });
+      setPhotoRemoved(false);
+      setPhotoError('');
+      setSubmitError('');
+    };
+    reader.onerror = () => setPhotoError('ما قدرنا نقرأ الصورة. جرّب صورة ثانية.');
+    reader.readAsDataURL(file);
+  }
+
+  function removePhoto() {
+    setPhotoPreview(null);
+    setPhotoUpload(null);
+    setPhotoRemoved(true);
+    setPhotoError('');
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (savingRef.current) return;
@@ -109,18 +145,33 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
     savingRef.current = true;
     setSaving(true);
     setSubmitError('');
+    let apartmentSaved = false;
     try {
       const input = toApartmentInput(draft);
-      if (apartment) {
-        const updated = await repositories.apartments.update(apartment.id, input);
-        toast(`تم تحديث بيانات ${updated.name}.`);
-      } else {
-        const created = await repositories.apartments.create(input);
-        toast(`تمت إضافة ${created.name}.`);
+      const existingId = apartment?.id ?? savedApartmentId;
+      const saved = existingId
+        ? await repositories.apartments.update(existingId, input)
+        : await repositories.apartments.create(input);
+      apartmentSaved = true;
+      setSavedApartmentId(saved.id);
+      if (photoUpload) {
+        await repositories.apartments.setPhoto(saved.id, photoUpload);
+      } else if (photoRemoved && apartment?.photoUrl) {
+        await repositories.apartments.setPhoto(saved.id, null);
       }
+      toast(apartment || savedApartmentId
+        ? `تم تحديث بيانات ${saved.name}.`
+        : `تمت إضافة ${saved.name}.`);
       invalidate();
       onClose();
     } catch (caught) {
+      if (apartmentSaved) {
+        const message = `انحفظت الشقة، بس ما انرفعت الصورة. ${toArabicErrorMessage(caught)}`;
+        invalidate();
+        setSubmitError(message);
+        setErrors({ form: message });
+        return;
+      }
       const message = toArabicErrorMessage(caught);
       setSubmitError(message);
       setErrors({ form: message });
@@ -224,9 +275,10 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
 
         <FormField
           id="apartment-locationUrl"
-          label="رابط الموقع (Google Maps)"
+          label="رابط موقع الشقة (Google Maps)"
+          required
           error={errors.locationUrl}
-          hint="اختياري — يظهر كرابط موقع للشقة عند غياب الإحداثيات."
+          hint="يُرسل للضيف في واتساب."
           className="lg:col-span-2"
         >
           <Input
@@ -243,71 +295,53 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
           />
         </FormField>
 
-        <FormField
-          id="apartment-latitude"
-          label="خط العرض (Latitude)"
-          error={errors.latitude}
-          hint="اختياري — مع خط الطول يعرض دبوس الموقع."
-        >
-          <Input
-            id="apartment-latitude"
-            type="number"
-            className="ltr"
-            dir="ltr"
-            inputMode="decimal"
-            step="any"
-            min={-90}
-            max={90}
-            value={draft.latitude}
-            disabled={saving}
-            autoComplete="off"
-            onChange={(event) => updateField('latitude', event.target.value)}
-            aria-invalid={errors.latitude ? true : undefined}
-          />
-        </FormField>
+
+
 
         <FormField
-          id="apartment-longitude"
-          label="خط الطول (Longitude)"
-          error={errors.longitude}
-          hint="اختياري — يجب إدخاله مع خط العرض."
+          id="apartment-photo"
+          label="صورة الشقة"
+          error={photoError || undefined}
+          hint="JPG أو PNG أو WebP، بحد أقصى 1.5 ميجا."
+          className="lg:col-span-2"
         >
-          <Input
-            id="apartment-longitude"
-            type="number"
-            className="ltr"
-            dir="ltr"
-            inputMode="decimal"
-            step="any"
-            min={-180}
-            max={180}
-            value={draft.longitude}
-            disabled={saving}
-            autoComplete="off"
-            onChange={(event) => updateField('longitude', event.target.value)}
-            aria-invalid={errors.longitude ? true : undefined}
-          />
-        </FormField>
-
-        {pinUrl ? (
-          <div
-            className="flex flex-wrap items-center justify-between gap-2 border border-border bg-muted/40 px-3 py-2 text-xs lg:col-span-2"
-            data-testid="apartment-pin-preview"
-          >
-            <span className="text-muted-foreground" dir="ltr">
-              {coordinates.latitude}, {coordinates.longitude}
-            </span>
-            <a
-              href={pinUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="font-semibold text-foreground underline-offset-4 hover:underline"
-              aria-label={`فتح دبوس ${draft.name || 'الشقة'} على الخريطة`}
-            >
-              فتح الدبوس على الخريطة
-            </a>
+          <div>
+            <input
+              ref={photoInputRef}
+              id="apartment-photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              disabled={saving}
+              onChange={handlePhotoChange}
+            />
+            {photoPreview ? (
+              <div className="space-y-3">
+                <img
+                  src={photoPreview}
+                  alt="معاينة صورة الشقة"
+                  className="h-44 w-full rounded-lg border object-cover"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" disabled={saving}
+                    onClick={() => photoInputRef.current?.click()}>
+                    تغيير الصورة
+                  </Button>
+                  <Button type="button" variant="ghost" disabled={saving}
+                    onClick={removePhoto}>
+                    حذف الصورة
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button type="button" variant="outline" disabled={saving}
+                className="h-24 w-full border-dashed"
+                onClick={() => photoInputRef.current?.click()}>
+                ارفع صورة الشقة
+              </Button>
+            )}
           </div>
-        ) : null}
+        </FormField>
 
         <FormField id="apartment-maxGuests" label="أقصى عدد ضيوف" required error={errors.maxGuests}>
           <Input
@@ -357,17 +391,6 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
           />
         </FormField>
 
-        <FormField id="apartment-notes" label="ملاحظات" error={errors.notes} className="lg:col-span-2">
-          <Textarea
-            id="apartment-notes"
-            rows={2}
-            value={draft.notes}
-            maxLength={500}
-            disabled={saving}
-            onChange={(event) => updateField('notes', event.target.value)}
-            aria-invalid={errors.notes ? true : undefined}
-          />
-        </FormField>
 
         <div className="flex flex-col gap-1 border-t pt-4 lg:col-span-2">
           <h3 className="font-heading text-sm font-semibold">تفاصيل الدخول</h3>
@@ -406,22 +429,6 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
           />
         </FormField>
 
-        <FormField
-          id="apartment-entryMethod"
-          label="طريقة الدخول"
-          error={errors.entryMethod}
-          className="lg:col-span-2"
-        >
-          <Textarea
-            id="apartment-entryMethod"
-            rows={2}
-            value={draft.entryMethod}
-            maxLength={APARTMENT_ENTRY_LIMITS.entryMethod}
-            disabled={saving}
-            onChange={(event) => updateField('entryMethod', event.target.value)}
-            aria-invalid={errors.entryMethod ? true : undefined}
-          />
-        </FormField>
 
         <FormField id="apartment-accessCode" label="رمز الدخول" error={errors.accessCode}>
           <Input
@@ -440,21 +447,6 @@ export function ApartmentFormModal({ apartment, bookings, onClose }: ApartmentFo
           />
         </FormField>
 
-        <FormField
-          id="apartment-parkingInstructions"
-          label="الموقف"
-          error={errors.parkingInstructions}
-        >
-          <Textarea
-            id="apartment-parkingInstructions"
-            rows={2}
-            value={draft.parkingInstructions}
-            maxLength={APARTMENT_ENTRY_LIMITS.parkingInstructions}
-            disabled={saving}
-            onChange={(event) => updateField('parkingInstructions', event.target.value)}
-            aria-invalid={errors.parkingInstructions ? true : undefined}
-          />
-        </FormField>
 
         <FormField
           id="apartment-wifiNetworkName"

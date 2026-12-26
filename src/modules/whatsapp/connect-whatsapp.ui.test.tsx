@@ -175,6 +175,7 @@ describe('Connect WhatsApp page', () => {
         updateBookingStatus: false,
         manageWhatsApp: false,
         manageWhatsAppLinking: false,
+        manageMembers: false,
       },
     };
     render(<App repositories={repositories} initialPath="/connect-whatsapp" />);

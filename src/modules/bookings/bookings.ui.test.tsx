@@ -428,8 +428,6 @@ describe('Bookings page', () => {
     const search = screen.getByPlaceholderText('اسم الضيف، الجوال، رقم الحجز، الشقة...');
     const mobileFilters = screen.getByTestId('bookings-filters-mobile');
     expect(search.compareDocumentPosition(mobileFilters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(mobileFilters.querySelector('svg')).not.toBeNull();
-    expect(screen.getByTestId('bookings-filters-desktop').querySelector('svg')).not.toBeNull();
     expect(screen.getByLabelText('الترتيب')).toHaveValue('urgency');
     await user.click(within(group).getByRole('button', { name: 'مؤكد' }));
     await waitFor(() => {

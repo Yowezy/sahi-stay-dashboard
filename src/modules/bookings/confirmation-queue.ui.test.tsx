@@ -80,13 +80,26 @@ describe('confirmation queue page', () => {
     expect(await screen.findByText(/ما لقينا الحجز المطلوب/)).toBeInTheDocument();
   });
 
-  it('owner bottom bar has confirmation with count; calendar shows holds distinctly', async () => {
+  it('owner top menu has every page with confirmation count and no bottom bar; calendar shows holds distinctly', async () => {
     const { user } = renderApp('/today');
     await screen.findByRole('heading', { name: 'اليوم', level: 1 });
-    const bar = screen.getByRole('navigation', { name: 'التنقل الرئيسي' });
-    expect(within(bar).getAllByRole('link')).toHaveLength(5);
-    expect(within(bar).getByRole('link', { name: /بانتظار التأكيد، 3/ })).toBeInTheDocument();
-    await user.click(within(bar).getByRole('link', { name: 'التقويم' }));
+    expect(screen.queryByRole('navigation', { name: 'التنقل الرئيسي' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'فتح القائمة' }));
+    const menu = await screen.findByRole('dialog', { name: 'القائمة' });
+    for (const name of ['اليوم', 'الحجوزات', 'التقويم', 'الشقق', 'المنسقون', 'ربط واتساب', 'رسائل البوت', 'الإعدادات', 'الحساب', 'الجلسات']) {
+      expect(within(menu).getByRole('link', { name })).toBeInTheDocument();
+    }
+    expect(within(menu).getByRole('link', { name: /بانتظار التأكيد، 3/ })).toBeInTheDocument();
+    // Official shadcn Sidebar-on-mobile composition: capped-width sheet,
+    // scrollable nav between pinned header/footer, logout in the footer.
+    expect(menu.className).toContain('max-w-[min(18rem,85vw)]');
+    expect(menu.className).toContain('max-h-dvh');
+    const menuNav = within(menu).getByRole('navigation', { name: 'أقسام اللوحة' });
+    expect(menuNav.className).toContain('overflow-y-auto');
+    expect(menuNav.className).toContain('min-h-0');
+    expect(within(menu).getAllByRole('button', { name: 'إغلاق' })).toHaveLength(1);
+    expect(within(menu).getByRole('button', { name: 'إغلاق' }).closest('[data-slot="sheet-header"]')).not.toBeNull();
+    await user.click(within(menu).getByRole('link', { name: 'التقويم' }));
     await screen.findByRole('heading', { name: 'التقويم', level: 1 });
     const grid = await screen.findByRole('table', { name: /تقويم الشقق/ });
     expect(within(grid).getAllByRole('columnheader')).toHaveLength(15);

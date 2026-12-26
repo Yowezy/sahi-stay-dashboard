@@ -16,6 +16,14 @@ const proof = readFileSync('src/modules/bookings/ProofViewer.tsx', 'utf8');
 const today = readFileSync('src/modules/bookings/TodayPage.tsx', 'utf8');
 const coordinators = readFileSync('src/modules/coordinators/CoordinatorsPage.tsx', 'utf8');
 const settings = readFileSync('src/modules/settings/SettingsPage.tsx', 'utf8');
+const login = readFileSync('src/modules/auth/LoginPage.tsx', 'utf8');
+const emailCode = readFileSync('src/modules/auth/EmailCodePage.tsx', 'utf8');
+const companyCreation = readFileSync('src/modules/auth/CompanyCreationPage.tsx', 'utf8');
+const invitation = readFileSync('src/modules/auth/InvitationAcceptancePage.tsx', 'utf8');
+const members = readFileSync('src/modules/members/MembersPage.tsx', 'utf8');
+const sessions = readFileSync('src/modules/sessions/SessionsPage.tsx', 'utf8');
+const switcher = readFileSync('src/modules/auth/OrganizationSwitcher.tsx', 'utf8');
+const authProvider = readFileSync('src/app/AuthProvider.tsx', 'utf8');
 
 /** OKLCH -> relative luminance (WCAG), via linear sRGB. */
 function oklchLuminance(lightness: number, chroma: number, hueDegrees: number): number {
@@ -88,5 +96,33 @@ describe('narrow design-system rules', () => {
     expect(pageHeader).toContain('lg:block');
     expect(calendar).toContain("aria-current={date === today ? 'date' : undefined}");
     expect(existsSync('src/components/ui/tabs.tsx')).toBe(false);
+  });
+
+  it('keeps the new account interfaces on shared Sahi primitives and mobile auth scale', () => {
+    expect(css).toContain('.auth-screen .auth-card');
+    expect(css).toContain("[data-slot='button'][data-variant='default']");
+    expect(css).toContain('height: 52px;');
+    expect(css).toContain('height: 48px;');
+    expect(login).toContain('المتابعة باستخدام Google');
+    expect(login).toContain('المتابعة برمز البريد الإلكتروني');
+    expect(login).not.toContain('type="password"');
+    expect(login).not.toContain('كلمة المرور"');
+    expect(emailCode).toContain('maxLength={6}');
+    expect(emailCode).toContain('autoComplete="one-time-code"');
+    expect(emailCode).toContain('formatNumber(cooldown)');
+    expect(companyCreation).toContain('<RadioGroup');
+    expect(companyCreation).toContain('createCompany({ companyName: trimmedName, sector })');
+    expect(companyCreation).not.toMatch(/subscription|trial/i);
+    expect(invitation).toContain('membershipRoleLabel');
+    expect(invitation).toContain('ConfirmDialog');
+    expect(members).toContain('<FormField');
+    expect(members).toContain('ConfirmDialog');
+    expect(members).toContain('membershipRoleLabel');
+    expect(sessions).toContain('revokeOtherSessions');
+    expect(sessions).toContain('revokeAllSessions');
+    expect(sessions).toContain('ConfirmDialog');
+    expect(switcher).toContain('organizations.length <= 1');
+    expect(switcher).toContain('switchOrganization');
+    expect(authProvider).not.toContain('console.');
   });
 });

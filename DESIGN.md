@@ -153,7 +153,7 @@ shadcn/ui (radix-mira, olive, RTL) is the component base; Sahi tokens, Arabic RT
 | Surface | shadcn primitive | Sahi adaptation |
 |---|---|---|
 | Desktop navigation | Sidebar pattern composed from semantic nav + Button/Badge/Separator | Approved 288px inline-start sidebar kept; no stock SidebarProvider (would change approved desktop geometry) |
-| Mobile navigation | Custom bottom nav from semantic nav + Badge | 5 labelled destinations, safe-area, count badge hidden at zero/unknown |
+| Mobile navigation | Sheet (official shadcn Sidebar mobile pattern: header / scrollable content / footer) | Inline-start (right in RTL) 18rem sheet capped at 85vw, corner close pinned top inline-end, nav scrolls between pinned header and footer (WhatsApp status + logout always reachable, safe-area padding), count badge hidden at zero/unknown; no bottom tab bar |
 | Today needs-action | Alert + Badge + Card list rows | WhatsApp disconnected = Alert with action; checking = muted Alert, never needs-action; connected = no card |
 | Confirmation queue | Card + Badge + AlertDialog | Proof/amount/expiry together, sticky confirm, reject/cancel separated, no bulk confirm |
 | Bookings filters | Filter buttons (`aria-pressed`) + Input search + Sheet (mobile) / Popover (desktop) + NativeSelect/RadioGroup fields + applied-filter chips | Search first; 7 status chips («الكل» first) scroll on mobile beside a pinned «فلاتر» button with count badge and wrap on desktop; advanced filters apply explicitly from the mobile bottom sheet («عرض النتائج (N)») and auto-apply in the desktop popover; applied filters render as removable chips with «مسح الكل»; desktop sort stays visible in the toolbar, mobile sort lives in the sheet |
@@ -175,34 +175,3 @@ shadcn/ui (radix-mira, olive, RTL) is the component base; Sahi tokens, Arabic RT
 - Forms use the shadcn Field composition through `FormField`: label, control, description, and error are programmatically associated; required and invalid states are exposed.
 - Static alerts are not assertive live regions. `role="alert"` is reserved for dynamic errors. Reduced-motion preferences disable non-essential animation.
 - Standard desktop scale was approved by the owner on 2026-12-24 after preview: 36px default controls, 14px UI text, 24px badges, 17px card/dialog titles, 14px tables, 40px filters. Mobile scale below `lg` is unchanged.
-
-## Professional polish + calendar tape chart (2026-12-24)
-
-Research basis: shadcn composition/semantic tokens, Material 3 tonal surfaces
-and state layers, Apple lists/sheets, NN/g operational-dashboard hierarchy and
-table tasks, Airbnb/Cloudbeds/Mews day-board and tape-chart precedents, W3C
-Arabic RTL. IA, status model, permissions, queue flow, fonts, colors, logo,
-and approved mobile/desktop scales are unchanged.
-
-- Page structure: eyebrow pill + balanced Thmanyah title + header divider;
-  sticky glass desktop topbar with date pill; sidebar active item carries a
-  lime edge marker; mobile bottom-nav active item is a filled pill.
-- Surfaces: 16px card radius, token shadows (`--shadow-card/raised/overlay`),
-  stronger interactive borders, white inputs, primary-button elevation,
-  designed empty/loading/error states. Hover lift only on hover-capable
-  devices; reduced-motion still wins.
-- Iconography: Remix icons at consistent sizes; filter buttons carry the
-  filter icon + label + count; bookings search carries a search icon;
-  stat/more icon tiles are bordered surface tiles.
-- Bookings toolbar is one white surface panel: search, status chips
-  (pill, active elevated), visible desktop sort, filters Sheet/Popover.
-- Calendar is a PMS tape chart: one stay = one spanning bar (guest, arrival/
-  staying, nights, departure, status) with status color + pattern + text,
-  never color alone. Sticky apartment column (tonight dot, district, nightly
-  price) and sticky date header (weekday, large day number, month, today pill
-  on a dark header, Saudi Fri/Sat weekend tint, per-date availability count
-  with occupancy bar). Available nights are quiet dashed cells that reveal
-  «متاحة» + plus on hover/focus (always visible on mobile) and open a seeded
-  new booking. Toolbar shows range, legend; footer states the bar rule and
-  same-day turnover. Mobile keeps the sticky apartment column, contained
-  horizontal scroll, 52px bar targets, and hides the bar status line.

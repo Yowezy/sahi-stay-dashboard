@@ -1,4 +1,4 @@
-import type { ApartmentRepository } from '../repositories/ApartmentRepository';
+import type { ApartmentPhotoUpload, ApartmentRepository } from '../repositories/ApartmentRepository';
 import type { Apartment, ApartmentInput } from '../types';
 import type { ApiClient } from './ApiClient';
 import { mapApiApartment, toApiApartmentBody } from './mappers';
@@ -21,10 +21,8 @@ export class ApiApartmentRepository implements ApartmentRepository {
       ...apartment,
       unitNumber: '',
       buildingOrFloor: '',
-      entryMethod: '',
-      accessCode: '',
-      parkingInstructions: '',
-      wifiNetworkName: '',
+        accessCode: '',
+        wifiNetworkName: '',
       wifiPassword: '',
       additionalEntryInstructions: '',
     };
@@ -51,6 +49,15 @@ export class ApiApartmentRepository implements ApartmentRepository {
       toApiApartmentBody(input),
     );
     return this.mapWithRole(dto);
+  }
+
+  async setPhoto(id: string, photo: ApartmentPhotoUpload | null): Promise<string | null> {
+    assertOwnerWrite(this.canWrite);
+    const path = `/api/apartments/${encodeURIComponent(id)}/photo`;
+    const result = photo
+      ? await this.client.put<{ ok: boolean; photoUrl: string | null }>(path, photo)
+      : await this.client.delete<{ ok: boolean; photoUrl: string | null }>(path);
+    return result.photoUrl ?? null;
   }
 
   async delete(id: string): Promise<void> {
