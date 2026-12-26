@@ -25,7 +25,7 @@ export const ONBOARDING_STEP_LABELS: Record<OnboardingStep, string> = {
 export const ONBOARDING_MISSING_LABELS: Record<OnboardingMissingCode, string> = {
   apartment: 'إضافة شقة',
   bank_name: 'اسم البنك',
-  account_name: 'اسم الحساب',
+  account_name: 'اسم صاحب الحساب البنكي',
   iban: 'رقم الآيبان',
   alert_phone: 'رقم جوال التنبيهات',
   whatsapp: 'ربط واتساب',
@@ -108,7 +108,7 @@ export function validateOnboardingSettings(draft: SettingsFormDraft): SettingsEr
     if (all[field]) errors[field] = all[field];
   }
   if (!draft.bankName.trim()) errors.bankName = 'اسم البنك مطلوب.';
-  if (!draft.accountName.trim()) errors.accountName = 'اسم الحساب مطلوب.';
+  if (!draft.accountName.trim()) errors.accountName = 'اسم صاحب الحساب البنكي مطلوب.';
   if (!draft.iban.trim()) errors.iban = 'رقم الآيبان مطلوب.';
   if (!draft.alertPhone.trim()) {
     errors.alertPhone = 'رقم جوال التنبيهات مطلوب عشان توصلك تنبيهات الحجوزات.';

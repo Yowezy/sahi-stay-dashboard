@@ -108,6 +108,10 @@ export function OnboardingPage({
   const [connection, setConnection] = useState<WhatsAppConnection | null>(null);
   const [whatsappError, setWhatsappError] = useState('');
   const [requestingQr, setRequestingQr] = useState(false);
+  const [linkMethod, setLinkMethod] = useState<'qr' | 'pairing'>('qr');
+  const [pairingPhone, setPairingPhone] = useState('');
+  const [pairingCode, setPairingCode] = useState('');
+  const [requestingPairing, setRequestingPairing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [formError, setFormError] = useState('');
@@ -348,6 +352,28 @@ export function OnboardingPage({
       setWhatsappError(toArabicErrorMessage(caught));
     } finally {
       setRequestingQr(false);
+    }
+  }
+
+  async function handleRequestPairingCode(event: FormEvent) {
+    event.preventDefault();
+    if (requestingPairing || connection?.status === 'connected') return;
+    if (!pairingPhone.trim()) {
+      setWhatsappError('اكتب رقم واتساب المنشأة أولاً.');
+      return;
+    }
+    setRequestingPairing(true);
+    setWhatsappError('');
+    try {
+      const next = await repositories.whatsapp.requestPairingCode(
+        pairingPhone.trim(),
+      );
+      setConnection(next);
+      setPairingCode(next.pairingCode ?? '');
+    } catch (caught) {
+      setWhatsappError(toArabicErrorMessage(caught));
+    } finally {
+      setRequestingPairing(false);
     }
   }
 
@@ -672,7 +698,7 @@ export function OnboardingPage({
             </FormField>
             <FormField
               id="onboarding-settings-accountName"
-              label="اسم الحساب"
+              label="اسم صاحب الحساب البنكي"
               required
               error={settingsErrors.accountName}
             >
@@ -754,11 +780,12 @@ export function OnboardingPage({
               required
               error={settingsErrors.checkInTime}
               hint="بتوقيت الرياض."
+              className="min-w-0"
             >
               <Input
                 id="onboarding-settings-checkInTime"
                 type="time"
-                className="ltr"
+                className="ltr w-full min-w-0 max-w-full"
                 dir="ltr"
                 value={settingsDraft.checkInTime}
                 disabled={busy}
@@ -771,11 +798,12 @@ export function OnboardingPage({
               required
               error={settingsErrors.checkOutTime}
               hint="بتوقيت الرياض."
+              className="min-w-0"
             >
               <Input
                 id="onboarding-settings-checkOutTime"
                 type="time"
-                className="ltr"
+                className="ltr w-full min-w-0 max-w-full"
                 dir="ltr"
                 value={settingsDraft.checkOutTime}
                 disabled={busy}
@@ -819,38 +847,120 @@ export function OnboardingPage({
               </AlertDescription>
             </Alert>
           ) : (
-            <div className="flex flex-col items-center gap-3">
-              {connection?.qrPayload ? (
-                <div className="w-full max-w-[220px] border border-border bg-white p-3">
-                  <PairingQr payload={connection.qrPayload} />
+            <div className="flex flex-col gap-3">
+              <div
+                className="grid grid-cols-2 gap-2"
+                role="group"
+                aria-label="طريقة ربط واتساب"
+              >
+                <Button
+                  type="button"
+                  variant={linkMethod === 'qr' ? 'default' : 'outline'}
+                  aria-pressed={linkMethod === 'qr'}
+                  onClick={() => setLinkMethod('qr')}
+                >
+                  <Icon name="qr" size={16} />
+                  مسح QR بجوال ثاني
+                </Button>
+                <Button
+                  type="button"
+                  variant={linkMethod === 'pairing' ? 'default' : 'outline'}
+                  aria-pressed={linkMethod === 'pairing'}
+                  onClick={() => setLinkMethod('pairing')}
+                >
+                  <Icon name="whatsapp" size={16} />
+                  الربط من نفس الجوال
+                </Button>
+              </div>
+
+              {linkMethod === 'qr' ? (
+                <div className="flex flex-col items-center gap-3">
+                  {connection?.qrPayload ? (
+                    <div className="w-full max-w-[220px] border border-border bg-white p-3">
+                      <PairingQr payload={connection.qrPayload} />
+                    </div>
+                  ) : (
+                    <div className="flex min-h-52 w-full max-w-[220px] flex-col items-center justify-center gap-2 border border-dashed border-border bg-muted/30 p-4 text-center">
+                      <Icon name="qr" size={32} />
+                      <span className="text-xs leading-5 text-muted-foreground">
+                        {connection?.status === 'pending' || connection?.status === 'connecting'
+                          ? 'بانتظار تجهيز رمز QR… بنحدّث الحالة تلقائياً.'
+                          : 'رمز QR يظهر هنا بعد بدء جلسة الربط.'}
+                      </span>
+                    </div>
+                  )}
+                  <p className="text-center text-xs leading-5 text-muted-foreground">
+                    من جوال المنشأة: واتساب ← الأجهزة المرتبطة ← ربط جهاز، ثم امسح
+                    الرمز. لا تشارك الرمز مع أي أحد.
+                  </p>
+                  <Button
+                    type="button"
+                    variant={connection?.qrPayload ? 'outline' : 'default'}
+                    disabled={requestingQr}
+                    onClick={() => void handleRequestQr()}
+                  >
+                    <Icon name="qr" size={16} />
+                    {requestingQr
+                      ? 'جاري التجهيز…'
+                      : connection?.qrPayload
+                        ? 'تحديث رمز QR'
+                        : 'إنشاء رمز QR'}
+                  </Button>
                 </div>
               ) : (
-                <div className="flex min-h-52 w-full max-w-[220px] flex-col items-center justify-center gap-2 border border-dashed border-border bg-muted/30 p-4 text-center">
-                  <Icon name="qr" size={32} />
-                  <span className="text-xs leading-5 text-muted-foreground">
-                    {connection?.status === 'pending' || connection?.status === 'connecting'
-                      ? 'بانتظار تجهيز رمز QR… بنحدّث الحالة تلقائياً.'
-                      : 'رمز QR يظهر هنا بعد بدء جلسة الربط.'}
-                  </span>
-                </div>
+                <form
+                  className="flex flex-col gap-3"
+                  noValidate
+                  onSubmit={(event) => void handleRequestPairingCode(event)}
+                >
+                  <FormField
+                    id="onboarding-whatsapp-phone"
+                    label="رقم واتساب المنشأة"
+                    hint="اكتب الرقم اللي عليه واتساب في هذا الجوال، مثال: 05XXXXXXXX."
+                  >
+                    <Input
+                      id="onboarding-whatsapp-phone"
+                      type="tel"
+                      className="ltr w-full min-w-0 max-w-full"
+                      dir="ltr"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      placeholder="05XXXXXXXX"
+                      value={pairingPhone}
+                      disabled={requestingPairing}
+                      onChange={(event) => setPairingPhone(event.target.value)}
+                    />
+                  </FormField>
+                  {pairingCode ? (
+                    <div className="flex flex-col items-center gap-2">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        رمز الربط
+                      </span>
+                      <code
+                        data-testid="onboarding-pairing-code"
+                        className="border border-border bg-muted/40 px-4 py-2.5 font-mono text-2xl font-semibold tracking-wider text-foreground"
+                        dir="ltr"
+                      >
+                        {pairingCode.length === 8
+                          ? `${pairingCode.slice(0, 4)}-${pairingCode.slice(4)}`
+                          : pairingCode}
+                      </code>
+                      <p className="text-center text-xs leading-5 text-muted-foreground">
+                        في واتساب: الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف
+                        بدلاً من ذلك، ثم اكتب الرمز. لا تشاركه مع أي أحد.
+                      </p>
+                    </div>
+                  ) : null}
+                  <Button type="submit" disabled={requestingPairing}>
+                    <Icon name="whatsapp" size={16} />
+                    {requestingPairing
+                      ? 'جاري إنشاء الرمز…'
+                      : pairingCode
+                        ? 'طلب رمز جديد'
+                        : 'إنشاء رمز الربط'}
+                  </Button>
+                </form>
               )}
-              <p className="text-center text-xs leading-5 text-muted-foreground">
-                من جوال المنشأة: واتساب ← الأجهزة المرتبطة ← ربط جهاز، ثم امسح الرمز. لا
-                تشارك الرمز مع أي أحد.
-              </p>
-              <Button
-                type="button"
-                variant={connection?.qrPayload ? 'outline' : 'default'}
-                disabled={requestingQr}
-                onClick={() => void handleRequestQr()}
-              >
-                <Icon name="qr" size={16} />
-                {requestingQr
-                  ? 'جاري التجهيز…'
-                  : connection?.qrPayload
-                    ? 'تحديث رمز QR'
-                    : 'إنشاء رمز QR'}
-              </Button>
             </div>
           )}
 

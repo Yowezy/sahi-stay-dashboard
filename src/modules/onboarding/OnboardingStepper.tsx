@@ -15,14 +15,33 @@ interface OnboardingStepperProps {
  * shadcn stepper pattern composed from existing Sahi primitives: an ordered
  * list with aria-current on the active step, a check for completed steps,
  * the step number for the current step, and muted numbers ahead. Mobile
- * collapses to a compact "خطوة X من 4" line.
+ * shows only the green progress stripe; the stripe is enough.
  */
 export function OnboardingStepper({ currentStep, completedSteps }: OnboardingStepperProps) {
   return (
     <nav aria-label="خطوات إعداد المنشأة">
-      <p className="text-xs font-medium text-muted-foreground sm:hidden" aria-live="polite">
-        خطوة {currentStep} من 4: {ONBOARDING_STEP_LABELS[currentStep]}
-      </p>
+      <div
+        role="progressbar"
+        aria-label="تقدم إعداد المنشأة"
+        aria-valuemin={1}
+        aria-valuemax={4}
+        aria-valuenow={currentStep}
+        className="mb-3 flex gap-1.5"
+      >
+        {STEPS.map((step) => (
+          <span
+            key={step}
+            aria-hidden="true"
+            data-filled={step <= currentStep || completedSteps.has(step)}
+            className={cn(
+              'h-1.5 flex-1 rounded-full',
+              step <= currentStep || completedSteps.has(step)
+                ? 'bg-[var(--brand-lime)]'
+                : 'bg-muted',
+            )}
+          />
+        ))}
+      </div>
       <ol className="hidden items-center gap-2 sm:flex">
         {STEPS.map((step, index) => {
           const isCurrent = step === currentStep;

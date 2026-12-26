@@ -64,6 +64,12 @@ export function toArabicErrorMessage(error: unknown): string {
   if (error.code === 'no_stay') {
     return 'هذا الحساب غير مرتبط بمنشأة. تواصل مع فريق صاحي للشقق.';
   }
+  if (error.code === 'phone_mismatch') {
+    return 'هذا الرقم مختلف عن رقم واتساب المنشأة المسجل. اكتب رقم المنشأة نفسه.';
+  }
+  if (error.code === 'phone_required') {
+    return 'اكتب رقم واتساب المنشأة بصيغة صحيحة، مثال: 05XXXXXXXX.';
+  }
   if (error.status === 403 || error.code === 'forbidden') {
     return 'ما عندك صلاحية لهذا الإجراء. تعديل البيانات متاح لصاحب حساب المنشأة فقط.';
   }
