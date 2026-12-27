@@ -738,7 +738,7 @@ export function OnboardingPage({
               label="رقم جوال التنبيهات"
               required
               error={settingsErrors.alertPhone}
-              hint="رقم مختلف عن رقم واتساب المنشأة عشان ما تختلط التنبيهات برسائل الضيوف."
+              hint="يفضل رقم مختلف عن رقم واتساب المنشأة عشان ما تختلط التنبيهات برسائل الضيوف. للتجربة يمكنك استخدام الرقم نفسه مؤقتًا."
             >
               <Input
                 id="onboarding-settings-alertPhone"
