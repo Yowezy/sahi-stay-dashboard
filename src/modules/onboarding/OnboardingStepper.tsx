@@ -1,4 +1,3 @@
-import { Icon } from '../../components/Icon';
 import { Separator } from '../../components/ui/separator';
 import { cn } from '@/lib/utils';
 import { ONBOARDING_STEP_LABELS, type OnboardingStep } from './onboardingSteps';
@@ -12,10 +11,10 @@ interface OnboardingStepperProps {
 }
 
 /**
- * shadcn stepper pattern composed from existing Sahi primitives: an ordered
- * list with aria-current on the active step, a check for completed steps,
- * the step number for the current step, and muted numbers ahead. Mobile
- * shows only the green progress stripe; the stripe is enough.
+ * Onboarding progress: the green stripe shows overall progress and the
+ * ordered step labels name each step, with aria-current and label emphasis
+ * on the active step. No numbered circles; the stripe is the indicator.
+ * Mobile shows only the stripe.
  */
 export function OnboardingStepper({ currentStep, completedSteps }: OnboardingStepperProps) {
   return (
@@ -55,20 +54,6 @@ export function OnboardingStepper({ currentStep, completedSteps }: OnboardingSte
                 index < STEPS.length - 1 ? 'min-w-0 flex-1' : 'shrink-0',
               )}
             >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
-                  isCurrent &&
-                    'border-primary bg-primary text-primary-foreground',
-                  isCompleted && 'border-primary bg-primary/10 text-primary',
-                  !isCurrent &&
-                    !isCompleted &&
-                    'border-border bg-muted/40 text-muted-foreground',
-                )}
-              >
-                {isCompleted ? <Icon name="check" size={16} /> : step}
-              </span>
               <span
                 className={cn(
                   'truncate text-xs',

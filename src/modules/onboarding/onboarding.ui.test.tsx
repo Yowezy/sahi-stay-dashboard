@@ -211,6 +211,13 @@ describe('Onboarding step 1 (apartment)', () => {
     expect(progress).toHaveAttribute('aria-valuenow', '1');
     expect(progress.querySelectorAll('[data-filled="true"]')).toHaveLength(1);
     expect(progress.querySelectorAll('[data-filled="false"]')).toHaveLength(3);
+    // Stripe plus labels only: no numbered step circles.
+    for (const label of ['الشقة', 'الدفع والتنبيهات', 'ربط واتساب', 'المراجعة والتفعيل']) {
+      expect(within(stepper).getByText(label)).toBeInTheDocument();
+    }
+    for (const stepNumber of ['1', '2', '3', '4']) {
+      expect(within(stepper).queryByText(stepNumber)).not.toBeInTheDocument();
+    }
     expect(screen.getByText(/تقدر تضيف باقي الشقق/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'التالي' }));
