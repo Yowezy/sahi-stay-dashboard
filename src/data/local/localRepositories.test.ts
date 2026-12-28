@@ -655,7 +655,7 @@ describe('local repositories', () => {
     const payment = messages.find((message) => message.key === 'payment_reminder')!;
     expect(payment).toMatchObject({ isModified: false, updatedBy: null });
     expect(payment.template).toBe(payment.defaultTemplate);
-    expect(payment.template).toContain('{{المبلغ_المطلوب}}');
+    expect(payment.template).toContain('{{بيانات_التحويل}}');
     const thanks = messages.find((message) => message.key === 'thanks_goodbye')!;
     expect(thanks.template).toBe(thanks.defaultTemplate);
     expect(thanks.template).toContain('الله يعافيك');

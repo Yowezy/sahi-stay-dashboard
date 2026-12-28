@@ -147,7 +147,7 @@ describe('shared bot message helpers', () => {
     }
     const payment = BOT_MESSAGE_DEFINITIONS.find((item) => item.key === 'payment_reminder')!;
     expect(payment.requiredVariables).toEqual(
-      expect.arrayContaining(['المبلغ_المطلوب', 'مهلة_الدفع', 'بيانات_التحويل']),
+      expect.arrayContaining(['بيانات_التحويل']),
     );
     for (const required of payment.requiredVariables) {
       expect(payment.defaultTemplate).toContain(`{{${required}}}`);

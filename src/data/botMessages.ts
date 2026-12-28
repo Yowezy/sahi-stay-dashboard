@@ -49,14 +49,14 @@ export const BOT_MESSAGE_DEFINITIONS: BotMessageDefinition[] = [
   {
     key: 'greeting',
     label: 'رسالة الترحيب',
-    defaultTemplate: 'يا هلا فيك، حياك الله 🌷\nوش نقدر نخدمك فيه؟',
+    defaultTemplate: 'يا هلا فيك، حياك الله 🌷\nوش حاب نساعدك فيه?',
     variables: [FACILITY, GUEST],
     requiredVariables: [],
   },
   {
     key: 'ask_dates',
     label: 'الرد على الاستفسار عن الإتاحة',
-    defaultTemplate: 'متى تبي تدخل؟',
+    defaultTemplate: 'متى تبي يكون دخولك?',
     variables: [GUEST, FACILITY, APT, ...DATES, ...NIGHTS, ...TOTAL],
     requiredVariables: [],
   },
@@ -64,14 +64,14 @@ export const BOT_MESSAGE_DEFINITIONS: BotMessageDefinition[] = [
     key: 'booking_received',
     label: 'طلب الحجز',
     defaultTemplate:
-      'ثبتنا لك الحجز مؤقتًا 🙌\n' +
-      '{{اسم_الشقة}}\n' +
+      'تم حجز الشقة لك مؤقتًا 🙌\n' +
+      'الشقة: {{اسم_الشقة}}\n' +
       'الدخول: {{تاريخ_الوصول}}\n' +
       'الخروج: {{تاريخ_المغادرة}}\n' +
       'المجموع: {{المجموع}} ر.س\n' +
       'المبلغ المطلوب تحويله: {{المبلغ_المطلوب}}\n' +
       'رقم الحجز: {{رقم_الحجز}}\n' +
-      'مهلة تثبيت الحجز: {{مهلة_الدفع}} (بتوقيت الرياض)',
+      'آخر موعد لإتمام الدفع: {{مهلة_الدفع}} (بتوقيت الرياض).',
     variables: [...BOOKING_VARS, ...PAYMENT_AND_TRANSFER, ...LOCATION],
     requiredVariables: [BOOKING_ID, 'المبلغ_المطلوب', 'مهلة_الدفع'],
   },
@@ -86,20 +86,20 @@ export const BOT_MESSAGE_DEFINITIONS: BotMessageDefinition[] = [
     key: 'payment_reminder',
     label: 'تعليمات الدفع',
     defaultTemplate:
-      'حجزك {{رقم_الحجز}} في {{اسم_الشقة}}\n' +
-      'المبلغ المطلوب: {{المبلغ_المطلوب}}\n' +
-      'مهلة تثبيت الحجز: {{مهلة_الدفع}} (بتوقيت الرياض)\n' +
       '{{بيانات_التحويل}}\n' +
-      'أرفق صورة الإيصال أو ملف PDF هنا في نفس المحادثة.\n' +
-      '{{تعليمات_بعد_الدفع}}',
+      'بعد التحويل، أرفق صورة الإيصال أو ملف PDF هنا في المحادثة.\n' +
+      'واكتب «دفعت» بعد إرسال التحويل.\n' +
+      'بنتأكد من الدفع ونأكد لك الحجز.',
     variables: [GUEST, FACILITY, APT, ...DATES, ...NIGHTS, ...TOTAL, ...PAYMENT_VARS],
-    requiredVariables: [BOOKING_ID, 'المبلغ_المطلوب', 'مهلة_الدفع', 'بيانات_التحويل'],
+    requiredVariables: ['بيانات_التحويل'],
   },
   {
     key: 'payment_received',
     label: 'استلام الدفع بانتظار تأكيد المالك',
     defaultTemplate:
-      'وصلنا إنك دفعت لحجز {{رقم_الحجز}}. بنتأكد من الدفع ونأكد لك الحجز قريب.',
+      'وصلنا إثبات الدفع لحجز {{رقم_الحجز}} 🙌\n' +
+      'بنتأكد من الإيصال ونتحقق من الدفع.\n' +
+      'وبعد اعتماده، بنأكد لك الحجز ونرسل لك تفاصيل الدخول.',
     variables: [GUEST, FACILITY, APT, ...DATES, ...NIGHTS, ...TOTAL, ...PAYMENT_VARS],
     requiredVariables: [BOOKING_ID],
   },
@@ -113,7 +113,8 @@ export const BOT_MESSAGE_DEFINITIONS: BotMessageDefinition[] = [
   {
     key: 'cancelled',
     label: 'إلغاء الحجز',
-    defaultTemplate: 'تم إلغاء حجزك {{رقم_الحجز}}. حياك الله بأي وقت ثاني.',
+    defaultTemplate:
+      'تم إلغاء حجزك {{رقم_الحجز}}.\nحياك الله بأي وقت، ونسعد بخدمتك مرة ثانية.',
     variables: [GUEST, FACILITY, APT, ...DATES, ...NIGHTS, BOOKING_ID],
     requiredVariables: [],
   },
@@ -135,7 +136,7 @@ export const BOT_MESSAGE_DEFINITIONS: BotMessageDefinition[] = [
   {
     key: 'staff_handoff',
     label: 'التحويل لأحد الموظفين',
-    defaultTemplate: 'أبشر، بحوّلك على فريقنا وبيتواصلون معك قريب.',
+    defaultTemplate: 'أبشر، بنحوّلك على فريقنا وبيتواصلون معك قريب.',
     variables: [GUEST, FACILITY],
     requiredVariables: [],
   },

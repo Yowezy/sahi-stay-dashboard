@@ -18,7 +18,7 @@ describe('Bot messages page', () => {
     expect(screen.queryByRole('button', { name: 'استعادة الافتراضي' })).not.toBeInTheDocument();
 
     await waitFor(() => {
-      expect(preview).toHaveTextContent('وش نقدر نخدمك فيه');
+      expect(preview).toHaveTextContent('وش حاب نساعدك فيه');
     });
     expect(preview).not.toHaveTextContent('{{');
 
@@ -33,7 +33,7 @@ describe('Bot messages page', () => {
       expect(preview).toHaveTextContent('شقة الياسمين');
       expect(preview).toHaveTextContent(seedBooking.reference);
       expect(preview).toHaveTextContent('840 ر.س');
-      expect(preview).toHaveTextContent('مهلة تثبيت الحجز');
+      expect(preview).toHaveTextContent('آخر موعد لإتمام الدفع');
     });
     expect(preview).not.toHaveTextContent('{{');
 
