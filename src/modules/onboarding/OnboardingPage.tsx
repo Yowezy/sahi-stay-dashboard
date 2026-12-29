@@ -351,8 +351,9 @@ export function OnboardingPage({
         alertPhone: settingsDraft.alertPhone.trim(),
         supportPhone: settingsDraft.supportPhone.trim(),
       };
-      await repositories.settings.update(toSave);
-      setSettingsDraft(toSave);
+      const saved = await repositories.settings.update(toSave);
+      // Review step shows server-normalized values (e.g. alert phone).
+      setSettingsDraft({ ...toSave, alertPhone: saved.alertPhone || toSave.alertPhone });
       markStepCompleted(2);
       await refreshStatus();
       setStep(3);

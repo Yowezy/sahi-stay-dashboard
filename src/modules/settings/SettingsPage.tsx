@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { RiErrorWarningLine } from '@remixicon/react';
 import { useData } from '../../app/DataProvider';
 import { useRepoQuery } from '../../app/useRepoQuery';
 import { useToast } from '../../app/ToastProvider';
@@ -382,7 +381,7 @@ export function SettingsPage() {
                     className="mt-3 border-amber-200 bg-amber-50 text-amber-950"
                     role="alert"
                   >
-                    <RiErrorWarningLine className="size-4" />
+                    <Icon name="warning" size={16} />
                     <AlertDescription className="text-current">
                       رقم جوال تنبيهات المالك مطابق لرقم واتساب المنشأة. اختر رقماً مختلفاً حتى
                       لا تختلط تنبيهات المالك برسائل الضيوف.
@@ -434,7 +433,7 @@ export function SettingsPage() {
                       className="col-span-full border-amber-200 bg-amber-50 text-amber-950"
                       role="alert"
                     >
-                      <RiErrorWarningLine className="size-4" />
+                      <Icon name="warning" size={16} />
                       <AlertDescription className="text-current">
                         بيانات التحويل غير مكتملة: {missingTransfer.map((key) => TRANSFER_FIELD_LABELS[key]).join('، ')}.
                         أكملها ليستخدمها البوت في رسائل الدفع.

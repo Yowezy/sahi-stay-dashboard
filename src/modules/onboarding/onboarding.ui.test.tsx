@@ -125,6 +125,7 @@ interface StubOptions {
   requestPairingResult?: WhatsAppConnection;
   activateResult?: OnboardingStatus;
   activateError?: unknown;
+  updateSettingsResult?: StaySettings;
 }
 
 function stubRepositories(options: StubOptions = {}) {
@@ -133,7 +134,7 @@ function stubRepositories(options: StubOptions = {}) {
   const status = options.status ?? makeStatus();
   const createApartment = vi.fn(async () => makeApartment());
   const updateApartment = vi.fn(async () => makeApartment());
-  const updateSettings = vi.fn(async (_input: StaySettingsUpdate) => settings);
+  const updateSettings = vi.fn(async (_input: StaySettingsUpdate) => options.updateSettingsResult ?? settings);
   const requestQr = vi.fn(
     async () =>
       options.requestQrResult ??
@@ -232,6 +233,8 @@ describe('Onboarding step 1 (apartment)', () => {
 describe('Onboarding full flow', () => {
   it('saves apartment and payment, auto-advances on WhatsApp connect, and activates from review', async () => {
     const { repositories, createApartment, updateSettings, activate } = stubRepositories({
+      // Server normalizes the alert phone to international format on save.
+      updateSettingsResult: makeSettings({ alertPhone: '966551234567' }),
       requestQrResult: makeConnection({
         status: 'connected',
         phoneNumber: '+966500000001',
@@ -298,6 +301,9 @@ describe('Onboarding full flow', () => {
     expect(screen.getByText('شقة الياسمين')).toBeInTheDocument();
     expect(screen.getByText('SA0000000000000000000000')).toBeInTheDocument();
     expect(screen.getByText('+966500000001')).toBeInTheDocument();
+    // Review shows the server-normalized alert phone, not the typed local form.
+    expect(screen.getByText('966551234567')).toBeInTheDocument();
+    expect(screen.queryByText('0551234567')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'تفعيل المنشأة وفتح اللوحة' }));
     await waitFor(() => expect(onActivated).toHaveBeenCalledTimes(1));

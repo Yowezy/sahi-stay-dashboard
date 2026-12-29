@@ -103,14 +103,12 @@ export function resolveTokenDeletion(
   const from = Math.min(selectionStart, selectionEnd);
   const to = Math.max(selectionStart, selectionEnd);
 
-  let affected: TemplateTokenRange[] = [];
-  if (from !== to) {
-    affected = tokens.filter((token) => token.start < to && token.end > from);
-  } else if (key === 'Backspace') {
-    affected = tokens.filter((token) => token.start < from && token.end >= from);
-  } else {
-    affected = tokens.filter((token) => token.start <= from && token.end > from);
-  }
+  let affected: TemplateTokenRange[] =
+    from !== to
+      ? tokens.filter((token) => token.start < to && token.end > from)
+      : key === 'Backspace'
+        ? tokens.filter((token) => token.start < from && token.end >= from)
+        : tokens.filter((token) => token.start <= from && token.end > from);
   if (affected.length === 0) return null;
 
   // Expand partial selections so a selected fragment never leaves a broken `{{...` behind.

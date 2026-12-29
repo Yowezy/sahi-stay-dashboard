@@ -61,7 +61,7 @@ Font families are described under **Thmanyah Serif Display** below. Buttons, chi
 
 - Page padding `16px` (`#main-content`); section gaps `24px` (`.page`, `.settings-form`, `.bot-messages-layout`); item gaps `12px` (card `.gap-4`/`.gap-3`, form grids, card grids, day grids, bot editor, tag list/input, filter grids).
 - Card padding `16px`: default `--card-spacing: 1rem` and `data-size="sm"` `1rem`; cards with `.py-4`/`.py-5` use `1rem`; card `.px-4`/`.px-5` → `1rem`; bot editor padding `1rem`; auth card padding `1rem`; modal body padding `1rem`, modal footer `0.75rem 1rem`; stacked booking rows/tbody padding `1rem` with `0.75rem` gaps.
-- Tags and badges: single-line height `28px` (`min-height: 28px`, grows naturally if a long tag wraps), text `13px` semibold, padding inline `12px`, fully round (`9999px`); applied to `[data-slot='badge']`, `.tag-chip`, `.wa-status` and `.schedule-summary > li`.
+- Tags and badges: single-line height `28px` (`min-height: 28px`, grows naturally if a long tag wraps), text `13px` semibold, padding inline `12px`, fully round (`9999px`); applied to `[data-slot='badge']`.
 - Radii:
   - controls, buttons, inputs/selects/textareas, pills, variable chips, list rows, bot editor, info strips, bot preview bubble, bot tokens/template: `12px`;
   - cards (`[data-slot='card']`, `.apartment-card`, `.coordinator-card`) and stacked booking row cards: `16px`;

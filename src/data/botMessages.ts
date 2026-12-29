@@ -49,14 +49,14 @@ export const BOT_MESSAGE_DEFINITIONS: BotMessageDefinition[] = [
   {
     key: 'greeting',
     label: 'رسالة الترحيب',
-    defaultTemplate: 'يا هلا فيك، حياك الله 🌷\nوش حاب نساعدك فيه?',
+    defaultTemplate: 'يا هلا فيك، حياك الله 🌷\nوش حاب نساعدك فيه؟',
     variables: [FACILITY, GUEST],
     requiredVariables: [],
   },
   {
     key: 'ask_dates',
     label: 'الرد على الاستفسار عن الإتاحة',
-    defaultTemplate: 'متى تبي يكون دخولك?',
+    defaultTemplate: 'متى تبي يكون دخولك؟',
     variables: [GUEST, FACILITY, APT, ...DATES, ...NIGHTS, ...TOTAL],
     requiredVariables: [],
   },
@@ -90,7 +90,7 @@ export const BOT_MESSAGE_DEFINITIONS: BotMessageDefinition[] = [
       'بعد التحويل، أرفق صورة الإيصال أو ملف PDF هنا في المحادثة.\n' +
       'واكتب «دفعت» بعد إرسال التحويل.\n' +
       'بنتأكد من الدفع ونأكد لك الحجز.',
-    variables: [GUEST, FACILITY, APT, ...DATES, ...NIGHTS, ...TOTAL, ...PAYMENT_VARS],
+    variables: [BOOKING_ID, GUEST, FACILITY, APT, ...DATES, ...NIGHTS, ...TOTAL, ...PAYMENT_AND_TRANSFER],
     requiredVariables: ['بيانات_التحويل'],
   },
   {
