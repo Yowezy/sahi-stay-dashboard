@@ -122,7 +122,15 @@ describe('API mappers', () => {
       pairingCode: null,
       qrPayload: null,
       qrStatus: 'disconnected',
+      linkError: null,
     });
+    expect(
+      mapApiWhatsAppConnection({
+        ...API_WHATSAPP,
+        status: 'disconnected',
+        error: 'phone_mismatch',
+      }),
+    ).toMatchObject({ status: 'disconnected', linkError: 'phone_mismatch' });
     expect(mapApiWhatsAppConnection({ ...API_WHATSAPP, status: 'pending', qrStatus: undefined, pairingCode: 'ABCD-2345', qrPayload: 'payload' })).toMatchObject({
       status: 'pending',
       pairingCode: 'ABCD-2345',
@@ -689,6 +697,18 @@ describe('API repositories', () => {
         .catch((caught) => caught);
       expect(pairingError).toBeInstanceOf(FeatureUnavailableError);
     }
+  });
+
+  it('shows the second-account blocked reason for 404 no_link_channel (STAY-03)', async () => {
+    installApiMock(() => ({ status: 404, body: { error: 'no_link_channel' } }));
+    const { repositories } = apiClient('owner');
+    const statusError = await repositories.whatsapp.get().catch((caught) => caught);
+    expect(statusError).toBeInstanceOf(FeatureUnavailableError);
+    expect(toArabicErrorMessage(statusError)).toBe(
+      'جلسة الربط مرتبطة بحساب آخر حاليًا. لا يمكن ربط أكثر من حساب بنفس الجلسة.',
+    );
+    const qrError = await repositories.whatsapp.requestQr().catch((caught) => caught);
+    expect(toArabicErrorMessage(qrError)).toContain('مرتبطة بحساب آخر');
   });
 
   it('propagates other WhatsApp engine errors instead of falling back to fake data', async () => {

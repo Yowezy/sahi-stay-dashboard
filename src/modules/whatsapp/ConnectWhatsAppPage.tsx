@@ -15,7 +15,7 @@ import { toArabicErrorMessage } from '../../data/api/errors';
 import { riyadhDateAndTimeFromIso } from '../../data/time';
 import type { WhatsAppConnectionStatus } from '../../data/types';
 import { formatDateAr, formatTimeAr } from '../../shared/format';
-import { WHATSAPP_STATUS_LABELS } from '../../shared/labels';
+import { WHATSAPP_PHONE_MISMATCH_MESSAGE, WHATSAPP_STATUS_LABELS } from '../../shared/labels';
 import { isValidPhoneNumber } from '../../shared/validation';
 import { PairingQr } from './PairingQr';
 
@@ -351,6 +351,20 @@ export function ConnectWhatsAppPage() {
               </CardContent>
             </Card>
           </section>
+
+          {connection.linkError === 'phone_mismatch' ? (
+            <Alert
+              variant="destructive"
+              data-testid="whatsapp-phone-mismatch"
+              className="border-destructive/30 bg-destructive/5 p-4"
+            >
+              <Icon name="warning" size={16} />
+              <AlertTitle>رقم الربط مختلف</AlertTitle>
+              <AlertDescription className="text-current">
+                <p>{WHATSAPP_PHONE_MISMATCH_MESSAGE}</p>
+              </AlertDescription>
+            </Alert>
+          ) : null}
 
           {status === 'disconnected' ? (
             <Alert className="whatsapp-disconnected-alert border-red-200 bg-red-50/70 text-red-950">

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { createLocalRepositories, type Repositories } from '../../data';
@@ -535,5 +535,57 @@ describe('Onboarding waiting screen', () => {
     render(<OnboardingWaitingScreen onLogout={onLogout} />);
     fireEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }));
     expect(onLogout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Onboarding WhatsApp linking errors (STAY-02/04)', () => {
+  const whatsappStepStatus = () =>
+    makeStatus({
+      steps: {
+        apartment: { done: true, apartmentCount: 1 },
+        payment: { done: true, missing: [] },
+        whatsapp: { done: false, status: 'disconnected' },
+      },
+    });
+
+  it('shows the explicit phone mismatch reason', async () => {
+    const { repositories } = stubRepositories({
+      connection: makeConnection({ status: 'disconnected', linkError: 'phone_mismatch' }),
+    });
+    renderOnboarding(repositories, whatsappStepStatus());
+    const alert = await screen.findByTestId('onboarding-phone-mismatch');
+    expect(alert).toHaveTextContent(
+      'رقم الربط مختلف عن رقم المنشأة المسجل. استخدم رقم المنشأة نفسه أو حدّثه عبر رمز الاقتران.',
+    );
+  });
+
+  it('times out a stuck linking attempt after 120s and retries', async () => {
+    vi.useFakeTimers();
+    try {
+      const { repositories } = stubRepositories({
+        connection: makeConnection({ status: 'connecting', qrStatus: 'waiting' }),
+      });
+      renderOnboarding(repositories, whatsappStepStatus());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.queryByTestId('onboarding-linking-timeout')).not.toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(119_999);
+      });
+      expect(screen.queryByTestId('onboarding-linking-timeout')).not.toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      const alert = screen.getByTestId('onboarding-linking-timeout');
+      expect(alert).toHaveTextContent(/120/);
+      fireEvent.click(within(alert).getByRole('button', { name: 'إعادة المحاولة' }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.queryByTestId('onboarding-linking-timeout')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -6,6 +6,7 @@ import { ApiError } from './errors';
 import { mapApiWhatsAppConnection } from './mappers';
 import type { ApiWhatsAppConnection } from './types';
 import { assertOwnerWrite } from './writeAccess';
+import { WHATSAPP_NO_LINK_CHANNEL_MESSAGE } from '../../shared/labels';
 
 const LINK_STATUS_PATH = '/api/whatsapp-link/status';
 const LINK_QR_PATH = '/api/whatsapp-link/qr';
@@ -18,6 +19,9 @@ const LINK_UNAVAILABLE_MESSAGE =
  * unavailable error instead of inventing a pairing code or QR payload.
  */
 function toLinkError(error: unknown): unknown {
+  if (error instanceof ApiError && error.code === 'no_link_channel') {
+    return new FeatureUnavailableError(WHATSAPP_NO_LINK_CHANNEL_MESSAGE);
+  }
   if (
     error instanceof ApiError &&
     (error.status === 404 || error.status === 405 || error.status === 501)

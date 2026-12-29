@@ -755,4 +755,28 @@ describe('Connect WhatsApp page', () => {
     });
     expect(statusRequests()).toBeGreaterThan(before);
   });
+
+  it('shows the explicit phone mismatch reason from the engine (STAY-02)', async () => {
+    const baseHandler = defaultApiHandler({
+      whatsapp: {
+        status: 'disconnected',
+        error: 'phone_mismatch',
+        phoneNumber: '+966 50 123 4567',
+        connectedAt: null,
+        pairingCode: null,
+        qrPayload: null,
+      },
+    });
+    installApiMock((request) => baseHandler(request));
+    const client = new ApiClient({
+      baseUrl: 'https://engine.example',
+      getToken: () => 'test-token',
+    });
+    const repositories = createApiRepositories(client, { role: 'owner' });
+    render(<App repositories={repositories} initialPath="/connect-whatsapp" />);
+    const alert = await screen.findByTestId('whatsapp-phone-mismatch');
+    expect(alert).toHaveTextContent(
+      'رقم الربط مختلف عن رقم المنشأة المسجل. استخدم رقم المنشأة نفسه أو حدّثه عبر رمز الاقتران.',
+    );
+  });
 });

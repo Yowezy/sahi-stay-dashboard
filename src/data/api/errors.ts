@@ -67,6 +67,9 @@ export function toArabicErrorMessage(error: unknown): string {
   if (error.code === 'phone_mismatch') {
     return 'هذا الرقم مختلف عن رقم واتساب المنشأة المسجل. اكتب رقم المنشأة نفسه.';
   }
+  if (error.code === 'no_link_channel') {
+    return 'جلسة الربط مرتبطة بحساب آخر حاليًا. لا يمكن ربط أكثر من حساب بنفس الجلسة.';
+  }
   if (error.code === 'phone_required') {
     return 'اكتب رقم واتساب المنشأة بصيغة صحيحة، مثال: 05XXXXXXXX.';
   }

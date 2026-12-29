@@ -180,6 +180,8 @@ export interface ApiWhatsAppConnection {
   pairingCode: string | null;
   qrPayload: string | null;
   qrStatus?: ApiQrStatus | string | null;
+  /** Engine link failure reason, e.g. phone_mismatch when the linked number differs. */
+  error?: 'phone_mismatch' | string | null;
 }
 
 export type ApiSubscriptionStatus = 'trial' | 'active' | 'past_due' | 'cancelled';

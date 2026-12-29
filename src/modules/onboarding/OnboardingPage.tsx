@@ -22,7 +22,7 @@ import {
 import type { Repositories } from '../../data/repositories/Repositories';
 import type { WhatsAppConnection } from '../../data/types';
 import { formatSar, formatTimeAr } from '../../shared/format';
-import { WHATSAPP_STATUS_LABELS } from '../../shared/labels';
+import { WHATSAPP_PHONE_MISMATCH_MESSAGE, WHATSAPP_STATUS_LABELS } from '../../shared/labels';
 import { normalizeIban } from '../../shared/validation';
 import {
   apartmentErrorList,
@@ -51,6 +51,7 @@ import {
 } from './onboardingSteps';
 
 const WHATSAPP_POLL_INTERVAL_MS = 4_000;
+const WHATSAPP_LINKING_TIMEOUT_MS = 120_000;
 
 const STEP_HEADINGS: Record<OnboardingStep, { title: string; description: string }> = {
   1: {
@@ -112,6 +113,8 @@ export function OnboardingPage({
   const [pairingPhone, setPairingPhone] = useState('');
   const [pairingCode, setPairingCode] = useState('');
   const [requestingPairing, setRequestingPairing] = useState(false);
+  const [linkingTimedOut, setLinkingTimedOut] = useState(false);
+  const [linkingAttempt, setLinkingAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [formError, setFormError] = useState('');
@@ -209,13 +212,33 @@ export function OnboardingPage({
   }, [repositories]);
 
   useEffect(() => {
-    if (step !== 3) return;
+    if (step !== 3 || linkingTimedOut) return;
     void pollWhatsApp();
     const timer = window.setInterval(() => {
       void pollWhatsApp();
     }, WHATSAPP_POLL_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [pollWhatsApp, step]);
+  }, [linkingTimedOut, pollWhatsApp, step]);
+
+  // A linking attempt stuck in connecting/pending gets an honest timeout with
+  // retry instead of polling forever with no rescue (STAY-04).
+  useEffect(() => {
+    const status = connection?.status;
+    if (step !== 3 || (status !== 'connecting' && status !== 'pending')) {
+      setLinkingTimedOut(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setLinkingTimedOut(true);
+    }, WHATSAPP_LINKING_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [connection?.status, linkingAttempt, step]);
+
+  function handleRetryLinking() {
+    setLinkingTimedOut(false);
+    setLinkingAttempt((attempt) => attempt + 1);
+    void pollWhatsApp();
+  }
 
   useEffect(() => {
     if (step !== 4) return;
@@ -831,6 +854,35 @@ export function OnboardingPage({
             <Alert variant="destructive" role="alert">
               <Icon name="warning" size={16} />
               <AlertDescription className="text-current">{whatsappError}</AlertDescription>
+            </Alert>
+          ) : null}
+
+          {connection?.linkError === 'phone_mismatch' ? (
+            <Alert variant="destructive" role="alert" data-testid="onboarding-phone-mismatch">
+              <Icon name="warning" size={16} />
+              <AlertTitle>رقم الربط مختلف</AlertTitle>
+              <AlertDescription className="text-current">
+                {WHATSAPP_PHONE_MISMATCH_MESSAGE}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {linkingTimedOut && !whatsappConnected ? (
+            <Alert variant="destructive" role="alert" data-testid="onboarding-linking-timeout">
+              <Icon name="warning" size={16} />
+              <AlertTitle>تعذّر إكمال ربط واتساب</AlertTitle>
+              <AlertDescription className="text-current">
+                <p>
+                  انتهت مهلة الربط (120 ثانية) ولم يكتمل اتصال واتساب بعد. تأكد من جوال
+                  المنشأة ثم أعد المحاولة.
+                </p>
+                <div className="mt-2">
+                  <Button type="button" size="sm" onClick={handleRetryLinking}>
+                    <Icon name="refresh" size={14} />
+                    إعادة المحاولة
+                  </Button>
+                </div>
+              </AlertDescription>
             </Alert>
           ) : null}
 

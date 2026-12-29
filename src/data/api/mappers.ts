@@ -285,6 +285,7 @@ export function mapApiWhatsAppConnection(dto: ApiWhatsAppConnection): WhatsAppCo
     pairingCode: pairingCode || null,
     qrPayload: qrPayload || null,
     qrStatus: mapQrStatus(dto.qrStatus, status),
+    linkError: dto.error === 'phone_mismatch' ? 'phone_mismatch' : null,
   };
 }
 

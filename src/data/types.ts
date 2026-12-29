@@ -188,6 +188,8 @@ export interface WhatsAppConnection {
   qrPayload: string | null;
   /** QR/link state from the engine; unknown is preserved, never downgraded to disconnected. */
   qrStatus: WhatsAppQrStatus;
+  /** Explicit link failure reason from the engine; null when none reported. */
+  linkError?: 'phone_mismatch' | null;
 }
 
 export type BotMessageKey =

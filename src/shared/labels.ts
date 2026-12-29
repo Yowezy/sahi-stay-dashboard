@@ -34,6 +34,11 @@ export const WHATSAPP_STATUS_LABELS: Record<WhatsAppConnectionStatus, string> = 
   unknown: 'حالة غير معروفة',
 };
 
+export const WHATSAPP_PHONE_MISMATCH_MESSAGE =
+  'رقم الربط مختلف عن رقم المنشأة المسجل. استخدم رقم المنشأة نفسه أو حدّثه عبر رمز الاقتران.';
+export const WHATSAPP_NO_LINK_CHANNEL_MESSAGE =
+  'جلسة الربط مرتبطة بحساب آخر حاليًا. لا يمكن ربط أكثر من حساب بنفس الجلسة.';
+
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   unpaid: 'غير مدفوع',
   claimed: 'بانتظار مراجعة الدفع',
