@@ -466,9 +466,6 @@ describe('local repositories', () => {
       repositories.botMessages.update('booking_received', 'نص بدون متغير الحجز'),
     ).rejects.toMatchObject({ code: 'required_variable_missing' });
     await expect(
-      repositories.botMessages.update('booking_received', 'حجز {{رقم_الحجز}} فقط'),
-    ).rejects.toMatchObject({ code: 'required_variable_missing' });
-    await expect(
       repositories.botMessages.update('payment_reminder', 'حجز {{رقم_الحجز}} بدون بيانات تحويل'),
     ).rejects.toMatchObject({ code: 'required_variable_missing' });
     await expect(

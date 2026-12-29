@@ -64,16 +64,15 @@ export const BOT_MESSAGE_DEFINITIONS: BotMessageDefinition[] = [
     key: 'booking_received',
     label: 'طلب الحجز',
     defaultTemplate:
-      'تم حجز الشقة لك مؤقتًا 🙌\n' +
-      'الشقة: {{اسم_الشقة}}\n' +
-      'الدخول: {{تاريخ_الوصول}}\n' +
-      'الخروج: {{تاريخ_المغادرة}}\n' +
-      'المجموع: {{المجموع}} ر.س\n' +
-      'المبلغ المطلوب تحويله: {{المبلغ_المطلوب}}\n' +
-      'رقم الحجز: {{رقم_الحجز}}\n' +
-      'آخر موعد لإتمام الدفع: {{مهلة_الدفع}} (بتوقيت الرياض).',
-    variables: [...BOOKING_VARS, ...PAYMENT_AND_TRANSFER, ...LOCATION],
-    requiredVariables: [BOOKING_ID, 'المبلغ_المطلوب', 'مهلة_الدفع'],
+      'يا هلا بك، حجزك المؤقت جاهز!\n\n' +
+      'تفاصيل الحجز:\n' +
+      '{{اسم_الشقة}}\n' +
+      'الدخول: {{تاريخ_الوصول}} الساعة {{وقت_الدخول}}\n' +
+      'الخروج: {{تاريخ_المغادرة}} الساعة {{وقت_الخروج}}\n' +
+      'المبلغ: {{المجموع}} ريال\n\n' +
+      'رقم الحجز: {{رقم_الحجز}}',
+    variables: [...BOOKING_VARS, ...PAYMENT_AND_TRANSFER, ...LOCATION, ...TIMES],
+    requiredVariables: [BOOKING_ID],
   },
   {
     key: 'booking_confirmed',
@@ -86,10 +85,9 @@ export const BOT_MESSAGE_DEFINITIONS: BotMessageDefinition[] = [
     key: 'payment_reminder',
     label: 'تعليمات الدفع',
     defaultTemplate:
-      '{{بيانات_التحويل}}\n' +
-      'بعد التحويل، أرفق صورة الإيصال أو ملف PDF هنا في المحادثة.\n' +
-      'واكتب «دفعت» بعد إرسال التحويل.\n' +
-      'بنتأكد من الدفع ونأكد لك الحجز.',
+      '{{بيانات_التحويل}}\n\n' +
+      'لإتمام الحجز، يُرجى تحويل المبلغ وإرسال صورة الإيصال هنا.\n\n' +
+      'الحجز المؤقت ساري حتى {{مهلة_الدفع}}.',
     variables: [BOOKING_ID, GUEST, FACILITY, APT, ...DATES, ...NIGHTS, ...TOTAL, ...PAYMENT_AND_TRANSFER],
     requiredVariables: ['بيانات_التحويل'],
   },

@@ -32,8 +32,8 @@ describe('Bot messages page', () => {
     await waitFor(() => {
       expect(preview).toHaveTextContent('شقة الياسمين');
       expect(preview).toHaveTextContent(seedBooking.reference);
-      expect(preview).toHaveTextContent('840 ر.س');
-      expect(preview).toHaveTextContent('آخر موعد لإتمام الدفع');
+      expect(preview).toHaveTextContent('840 ريال');
+      expect(preview).toHaveTextContent('تفاصيل الحجز:');
     });
     expect(preview).not.toHaveTextContent('{{');
 
@@ -58,17 +58,6 @@ describe('Bot messages page', () => {
         ?.isModified,
     ).toBe(false);
 
-    // booking_received also requires the amount and payment deadline variables.
-    fireEvent.change(textarea, { target: { value: 'حجز {{رقم_الحجز}} فقط' } });
-    expect(screen.getAllByText(/متغير \{\{المبلغ_المطلوب\}\} إلزامي/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/متغير \{\{مهلة_الدفع\}\} إلزامي/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
-    await waitFor(async () => {
-      expect(
-        (await repositories.botMessages.list()).find((item) => item.key === 'booking_received')
-          ?.isModified,
-      ).toBe(false);
-    });
 
     // A complete template saves and updates the live preview.
     const updatedTemplate =

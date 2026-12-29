@@ -192,7 +192,7 @@ export interface BotPreviewContext {
 
 /** Demo fallbacks used only when live stay data is missing in a preview. */
 const SAMPLE_TRANSFER_BLOCK =
-  'بيانات التحويل:\nالبنك: بنك تجريبي\nاسم الحساب: صاحي للشقق\nالآيبان:\nSA0000000000000000000000';
+  'بيانات التحويل:\nبنك تجريبي\nصاحي للشقق\nSA0000000000000000000000';
 
 const SAMPLE_VALUES: Record<string, string> = {
   اسم_المنشأة: 'صاحي للشقق',
@@ -288,9 +288,9 @@ function buildPreviewValues(context: BotPreviewContext): Record<string, string> 
   const iban = clean(context.iban);
   if (bank || accountName || iban) {
     const lines = ['بيانات التحويل:'];
-    if (bank) lines.push(`البنك: ${bank}`);
-    if (accountName) lines.push(`اسم الحساب: ${accountName}`);
-    if (iban) lines.push('الآيبان:', iban);
+    if (bank) lines.push(bank);
+    if (accountName) lines.push(accountName);
+    if (iban) lines.push(iban);
     set('بيانات_التحويل', lines.join('\n'));
   } else {
     set('بيانات_التحويل', context.paymentInstructions);

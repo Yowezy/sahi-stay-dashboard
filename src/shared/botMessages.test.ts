@@ -140,7 +140,7 @@ describe('shared bot message helpers', () => {
       (item) => item.key === 'booking_received',
     )!;
     expect(bookingReceived.requiredVariables).toEqual(
-      expect.arrayContaining(['رقم_الحجز', 'المبلغ_المطلوب', 'مهلة_الدفع']),
+      expect.arrayContaining(['رقم_الحجز']),
     );
     for (const required of bookingReceived.requiredVariables) {
       expect(bookingReceived.defaultTemplate).toContain(`{{${required}}}`);
@@ -197,8 +197,8 @@ describe('shared bot message helpers', () => {
     );
     expect(paymentPreview).toContain('840 ر.س');
     expect(paymentPreview).toContain('19 ديسمبر 2026');
-    expect(paymentPreview).toContain('البنك: بنك تجريبي');
-    expect(paymentPreview).toContain('اسم الحساب: صاحي للشقق');
+    expect(paymentPreview).toContain('بنك تجريبي');
+    expect(paymentPreview).toContain('صاحي للشقق');
     expect(paymentPreview).toContain('SA0000000000000000000000');
     expect(paymentPreview).not.toContain('{{');
 
