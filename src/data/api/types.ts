@@ -14,12 +14,6 @@ export interface ApiBotMessage {
   updatedAt: string | null;
 }
 
-export interface ApiLoginResponse {
-  token: string;
-  role: ApiRole;
-  stayId: string | null;
-}
-
 export interface ApiApartment {
   id: string;
   stayId: string;

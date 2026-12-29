@@ -1,7 +1,7 @@
 import { isBlockingBookingStatus } from '../../data/bookingStatus';
 import { addDays, dateRangesOverlap, isValidDateString, stayNights } from '../../data/time';
 import type { Apartment, Booking } from '../../data/types';
-import { formatDateAr, formatNights, formatSar } from '../../shared/format';
+import { formatDateAr } from '../../shared/format';
 import { isValidPhoneNumber } from '../../shared/validation';
 
 export interface BookingDraft {
@@ -201,10 +201,6 @@ export function getApartmentCalendar(
     result.push({ date, status: isBlocked ? 'blocked' : 'available', booking: null });
   }
   return result;
-}
-
-export function describeBookingStay(booking: Booking): string {
-  return `${formatDateAr(booking.checkIn, { weekday: false })} – ${formatDateAr(booking.checkOut, { weekday: false })} · ${formatNights(booking.nights)} · ${formatSar(booking.totalSar)}`;
 }
 
 /** Compare helper for sorting bookings by arrival then creation time. */

@@ -1,13 +1,9 @@
 import type { CSSProperties } from 'react';
 import {
   RiAddLine,
-  RiAlarmLine,
-  RiAccountCircleLine,
-  RiArrowLeftLine,
   RiCalendarCheckLine,
   RiCalendarLine,
   RiChat1Line,
-  RiCheckDoubleLine,
   RiCheckboxCircleLine,
   RiCheckLine,
   RiCloseCircleLine,
@@ -115,11 +111,6 @@ const ICONS: Record<IconName, RemixiconComponentType> = {
   mail: RiMailLine,
 };
 
-export const ARROW_LEFT_ICON = RiArrowLeftLine;
-export const ALARM_ICON = RiAlarmLine;
-export const ACCOUNT_ICON = RiAccountCircleLine;
-export const CHECK_DOUBLE_ICON = RiCheckDoubleLine;
-export const REFRESH_ICON = RiRefreshLine;
 
 export function Icon({ name, size = 20, className, style }: IconProps) {
   const Component = ICONS[name];

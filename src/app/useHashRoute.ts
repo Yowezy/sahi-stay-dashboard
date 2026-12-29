@@ -12,11 +12,6 @@ export function parseHash(defaultPath = '/today'): HashRouteState {
   return { path, params: new URLSearchParams(rawQuery) };
 }
 
-export function buildHashPath(path: string, params?: URLSearchParams): string {
-  const query = params?.toString() ?? '';
-  return query ? `${path}?${query}` : path;
-}
-
 /** Tiny hash router so navigation works on refresh and deploys to Pages without rewrites. */
 export function useHashRoute(defaultPath = '/today', initialPath?: string) {
   const [state, setState] = useState<HashRouteState>(() => {

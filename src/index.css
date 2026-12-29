@@ -212,12 +212,6 @@
   text-align: left;
 }
 
-@utility ltr-inline {
-  direction: ltr;
-  unicode-bidi: isolate;
-  display: inline-block;
-}
-
 /* Keep a consistent form rhythm: label -> control -> hint -> error. */
 .form-grid {
   align-items: start;
@@ -259,12 +253,6 @@
 .apartment-card [data-slot='card-content'],
 .coordinator-card [data-slot='card-content'] {
   flex: 1 1 auto;
-}
-
-.apartment-card .card-footer,
-.apartment-card-footer,
-.coordinator-card .card-footer {
-  margin-top: auto;
 }
 
 /* The bot messages list and editor sit side-by-side on desktop. */
@@ -433,7 +421,6 @@
   }
 }
 
-
 /* Headings and display numbers use Thmanyah inside dashboard content, dialogs and
    auth screens. The sidebar keeps its existing type (untouched except stay name). */
 #main-content,
@@ -553,8 +540,7 @@
     line-height: 1.5;
   }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) p.text-muted-foreground,
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .card-subtitle,
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .field-hint {
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .card-subtitle {
     font-size: 14px;
     line-height: 1.55;
   }
@@ -703,9 +689,6 @@
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) select[data-slot='native-select'] {
     padding-inline-end: 2.5rem;
   }
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .input-with-icon input[data-slot='input'] {
-    padding-inline-start: 2.75rem;
-  }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) input[data-slot='input'][type='time'] {
     box-sizing: border-box;
     width: 100%;
@@ -758,14 +741,6 @@
   }
 
   /* Touch targets and group choices: chips 44px, list rows 64px. */
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .pill-choice {
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    gap: 0.375rem;
-    border-radius: 12px;
-    font-size: 15px;
-    line-height: 1.35;
-  }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .bot-variable-chip {
     height: 44px;
     min-height: 44px;
@@ -795,15 +770,6 @@
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
-  #main-content .day-item .day-time > span,
-  #main-content .day-item .day-meta {
-    font-size: 14px;
-    line-height: 1.55;
-  }
-  #main-content .day-item .day-ref {
-    font-size: 12px;
-    line-height: 1.45;
-  }
   /* Stacked/list booking rows: primary values 16px, secondary 14px,
      reference/labels 12px; long Arabic names wrap instead of clipping. */
   #main-content .bookings-table td {
@@ -824,16 +790,11 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  #main-content .notes-panel p {
-    font-size: 14px;
-    line-height: 1.55;
-  }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .bot-preview-bubble {
     font-size: 14px;
     line-height: 1.55;
   }
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .check-card,
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .day-toggle {
+  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .check-card {
     min-height: 44px;
   }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) [data-slot='checkbox'] {
@@ -901,7 +862,6 @@
     gap: 1.5rem;
   }
   #main-content .form-grid,
-  #main-content .schedule-editor,
   #main-content .check-grid {
     gap: 0.75rem;
   }
@@ -953,52 +913,6 @@
     max-width: 16px;
     max-height: 16px;
   }
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .tag-chip {
-    min-height: 28px;
-    padding: 0 12px;
-    border-radius: 9999px;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .tag-list,
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .tag-input {
-    gap: 0.75rem;
-  }
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .tag-remove {
-    position: relative;
-  }
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .tag-remove::after {
-    content: '';
-    position: absolute;
-    inset: -12px;
-  }
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .tag-remove svg {
-    width: 16px;
-    height: 16px;
-    max-width: 16px;
-    max-height: 16px;
-  }
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .wa-status {
-    min-height: 28px;
-    padding: 0 12px;
-    border-radius: 9999px;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .tag-chip,
-  :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) .apartment-meta-chip {
-    display: inline-flex;
-    align-items: center;
-    min-height: 28px;
-    max-width: 100%;
-    padding: 0 12px;
-    border-radius: 9999px;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.2;
-  }
   #main-content .bookings-table tr {
     border-radius: 16px;
   }
@@ -1025,8 +939,6 @@
   }
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) [data-slot='alert'] [data-slot='alert-description'],
   :where(#main-content, .mobile-topbar, .auth-screen, [data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='alert-dialog-content']) [data-slot='alert'] [data-slot='alert-title'],
-  #main-content .maps-required-warning,
-  #main-content .maps-required-warning *,
   #main-content .readonly-notice *,
   #main-content .info-strip[data-tone='warning'] *,
   .auth-screen .auth-error,
@@ -1039,7 +951,6 @@
     color: var(--destructive);
   }
   #main-content .readonly-notice > svg,
-  #main-content .maps-required-warning > svg,
   #main-content .info-strip[data-tone='warning'] > svg {
     color: var(--color-amber-700);
   }
@@ -1076,21 +987,6 @@
   }
   .sidebar .sidebar-brand {
     min-height: 44px;
-  }
-  .sidebar .sidebar-close {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-    max-height: 44px;
-    padding: 0;
-    border-radius: 12px;
-  }
-  .sidebar .sidebar-close svg {
-    width: 24px;
-    height: 24px;
-    max-width: 24px;
-    max-height: 24px;
   }
   .sidebar .sidebar-logout {
     height: 48px;
@@ -1449,7 +1345,7 @@
 
 /* Narrow design-system improvement (2026-12-24): Arabic, semantics, touch. */
 :lang(ar) { letter-spacing: 0 !important; }
-[dir="ltr"], .ltr, .ltr-inline { letter-spacing: normal !important; }
+[dir="ltr"], .ltr { letter-spacing: normal !important; }
 html { scroll-padding-top: 5rem; scroll-padding-bottom: 1rem; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @media (max-width: 1023px) {

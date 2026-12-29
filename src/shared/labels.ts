@@ -14,13 +14,6 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   expired: 'منتهي',
 };
 
-export const BOOKING_STATUS_ORDER: BookingStatus[] = [
-  'awaiting-payment',
-  'confirmed',
-  'cancelled',
-  'expired',
-];
-
 export const BOOKING_SOURCE_LABELS: Record<BookingSource, string> = {
   whatsapp: 'واتساب',
   manual: 'يدوي',
