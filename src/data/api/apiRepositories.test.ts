@@ -289,6 +289,18 @@ describe('API repositories', () => {
     );
   });
 
+  it('hides owner alert numbers from reception settings, owner retains them', async () => {
+    installApiMock(defaultApiHandler());
+    const reception = await apiClient('reception').repositories.settings.get();
+    expect(reception.alertPhone).toBe('');
+    expect(reception.ownerPhone).toBe('');
+    expect(reception.ownerAlertNumber).toBe('');
+    const owner = await apiClient('owner').repositories.settings.get();
+    expect(owner.alertPhone).toBe('+966 55 123 4567');
+    expect(owner.ownerPhone).toBe('+966 55 123 4567');
+    expect(owner.ownerAlertNumber).toBe('+966 55 123 4567');
+  });
+
   it('owner writes hit the stay engine endpoints with mapped bodies', async () => {
     let bookingStatus: 'awaiting-payment' | 'confirmed' | 'cancelled' = 'awaiting-payment';
     const booking = { ...API_BOOKINGS[0]!, status: 'confirmed' as const };

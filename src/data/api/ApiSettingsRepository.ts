@@ -16,7 +16,11 @@ export class ApiSettingsRepository implements SettingsRepository {
 
   async get(): Promise<StaySettings> {
     const dto = await this.client.get<ApiStay>('/api/stay');
-    return mapApiStay(dto);
+    const settings = mapApiStay(dto);
+    if (this.canWrite) return settings;
+    // Defense in depth: owner alert numbers never reach reception UI state,
+    // even if an older engine response still contains them.
+    return { ...settings, alertPhone: '', ownerPhone: '', ownerAlertNumber: '' };
   }
 
   async update(input: StaySettingsUpdate): Promise<StaySettings> {
