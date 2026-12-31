@@ -33,6 +33,8 @@ function makeStatus(overrides: Partial<OnboardingStatus> = {}): OnboardingStatus
   return {
     completed: false,
     completedAt: null,
+    skipped: false,
+    skippedAt: null,
     canActivate: false,
     steps: {
       apartment: { done: false, apartmentCount: 0 },
@@ -125,6 +127,8 @@ interface StubOptions {
   requestPairingResult?: WhatsAppConnection;
   activateResult?: OnboardingStatus;
   activateError?: unknown;
+  skipResult?: OnboardingStatus;
+  skipError?: unknown;
   updateSettingsResult?: StaySettings;
 }
 
@@ -152,6 +156,17 @@ function stubRepositories(options: StubOptions = {}) {
       makeStatus({ ...ALL_DONE_STATUS, completed: true, completedAt: '2026-12-26T10:00:00.000Z' })
     );
   });
+  const skip = vi.fn(async () => {
+    if (options.skipError) throw options.skipError;
+    return (
+      options.skipResult ??
+      makeStatus({
+        ...status,
+        skipped: true,
+        skippedAt: '2026-12-31T09:00:00.000Z',
+      })
+    );
+  });
   const repositories: Repositories = {
     ...base,
     apartments: {
@@ -173,15 +188,17 @@ function stubRepositories(options: StubOptions = {}) {
     onboarding: {
       get: async () => status,
       activate,
+      skip,
     },
   };
-  return { repositories, createApartment, updateApartment, updateSettings, requestQr, requestPairingCode, activate };
+  return { repositories, createApartment, updateApartment, updateSettings, requestQr, requestPairingCode, activate, skip };
 }
 
 function renderOnboarding(
   repositories: Repositories,
   status: OnboardingStatus,
   onActivated: (status: OnboardingStatus) => void = vi.fn(),
+  onSkipped: (status: OnboardingStatus) => void = vi.fn(),
 ) {
   render(
     <OnboardingPage
@@ -189,10 +206,11 @@ function renderOnboarding(
       initialStatus={status}
       companyName="منشأة الاختبار"
       onActivated={onActivated}
+      onSkipped={onSkipped}
       onLogout={vi.fn()}
     />,
   );
-  return { onActivated };
+  return { onActivated, onSkipped };
 }
 
 describe('Onboarding step 1 (apartment)', () => {
@@ -470,6 +488,8 @@ describe('Onboarding gate in App', () => {
   const incompleteBody = {
     completed: false,
     completedAt: null,
+    skipped: false,
+    skippedAt: null,
     canActivate: false,
     steps: {
       apartment: { done: false, apartmentCount: 0 },
@@ -532,6 +552,151 @@ describe('Onboarding gate in App', () => {
     fireEvent.click(activateButton);
 
     expect(await screen.findByRole('heading', { name: 'اليوم', level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'أكمل التسجيل' })).not.toBeInTheDocument();
+  });
+
+  it('owner skip enters the dashboard under the persistent incomplete card', async () => {
+    installAuthApiMock({
+      overrides: {
+        'GET /api/onboarding': { body: incompleteBody },
+        'POST /api/onboarding/skip': {
+          body: { ...incompleteBody, skipped: true, skippedAt: '2026-12-31T09:00:00.000Z' },
+        },
+      },
+    });
+    seedAuthSession();
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'تخطي الآن' }));
+
+    expect(await screen.findByRole('heading', { name: 'اليوم', level: 1 })).toBeInTheDocument();
+    const card = screen.getByRole('status', { name: 'إكمال تسجيل المنشأة' });
+    for (const label of ['الشقة', 'بيانات الدفع', 'رقم جوال التنبيهات', 'ربط واتساب']) {
+      expect(within(card).getByText(label)).toBeInTheDocument();
+    }
+    expect(within(card).getByText(/البوت لا يستقبل الحجوزات حالياً/)).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'أكمل التسجيل' })).toBeInTheDocument();
+  });
+
+  it('skipped owner resumes at the first missing step from the card', async () => {
+    const skippedBody = {
+      completed: false,
+      completedAt: null,
+      skipped: true,
+      skippedAt: '2026-12-31T09:00:00.000Z',
+      canActivate: false,
+      steps: {
+        apartment: { done: true, apartmentCount: 1 },
+        payment: { done: false, missing: ['iban', 'alert_phone'] },
+        whatsapp: { done: true, status: 'connected' },
+      },
+    };
+    installAuthApiMock({
+      overrides: { 'GET /api/onboarding': { body: skippedBody } },
+    });
+    seedAuthSession();
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'اليوم', level: 1 })).toBeInTheDocument();
+    const card = screen.getByRole('status', { name: 'إكمال تسجيل المنشأة' });
+    expect(within(card).getByText('بيانات الدفع')).toBeInTheDocument();
+    expect(within(card).getByText('رقم جوال التنبيهات')).toBeInTheDocument();
+    expect(within(card).queryByText('الشقة')).not.toBeInTheDocument();
+    expect(within(card).queryByText('ربط واتساب')).not.toBeInTheDocument();
+    expect(within(card).getByText(/البوت لا يستقبل الحجوزات حالياً/)).toBeInTheDocument();
+
+    fireEvent.click(within(card).getByRole('button', { name: 'أكمل التسجيل' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'الدفع والتنبيهات', level: 2 }),
+    ).toBeInTheDocument();
+  });
+
+  it('skipped reception enters with a generic notice and no payment details', async () => {
+    installAuthApiMock({
+      roles: { [TEST_ORG_A.id]: 'reception' },
+      overrides: {
+        'GET /api/onboarding': {
+          body: { ...incompleteBody, skipped: true, skippedAt: '2026-12-31T09:00:00.000Z' },
+        },
+      },
+    });
+    seedAuthSession(TEST_AUTH_TOKEN, 'reception');
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'اليوم', level: 1 })).toBeInTheDocument();
+    const card = screen.getByRole('status', { name: 'إعداد المنشأة غير مكتمل' });
+    expect(within(card).getByText(/تواصل مع صاحب الحساب/)).toBeInTheDocument();
+    expect(within(card).getByText(/البوت لا يستقبل الحجوزات حالياً/)).toBeInTheDocument();
+    expect(within(card).queryByText(/بيانات الدفع|الآيبان|رقم جوال التنبيهات|ربط واتساب/)).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'أكمل التسجيل' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Onboarding skip', () => {
+  const stepCases: Array<{ heading: string; status: OnboardingStatus }> = [
+    { heading: 'بيانات الشقة', status: makeStatus() },
+    {
+      heading: 'الدفع والتنبيهات',
+      status: makeStatus({
+        steps: {
+          apartment: { done: true, apartmentCount: 1 },
+          payment: { done: false, missing: ['iban', 'alert_phone'] },
+          whatsapp: { done: false, status: 'disconnected' },
+        },
+      }),
+    },
+    {
+      heading: 'ربط واتساب',
+      status: makeStatus({
+        steps: {
+          apartment: { done: true, apartmentCount: 1 },
+          payment: { done: true, missing: [] },
+          whatsapp: { done: false, status: 'disconnected' },
+        },
+      }),
+    },
+    { heading: 'المراجعة والتفعيل', status: ALL_DONE_STATUS },
+  ];
+
+  it.each(stepCases)('offers a secondary skip on the $heading step', async ({ heading, status }) => {
+    const { repositories, skip, createApartment, updateApartment, updateSettings } =
+      stubRepositories({
+        apartments: [makeApartment()],
+        settings: makeSettings({ bankName: 'بنك تجريبي' }),
+        status,
+        connection: makeConnection({ status: 'connected', qrStatus: 'connected' }),
+      });
+    const { onSkipped } = renderOnboarding(repositories, status, vi.fn(), vi.fn());
+
+    expect(await screen.findByRole('heading', { name: heading, level: 2 })).toBeInTheDocument();
+    const skipButton = screen.getByRole('button', { name: 'تخطي الآن' });
+    expect(skipButton).toHaveAttribute('data-variant', 'secondary');
+
+    fireEvent.click(skipButton);
+
+    await waitFor(() => expect(onSkipped).toHaveBeenCalledTimes(1));
+    expect(skip).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(onSkipped).mock.calls[0]?.[0]).toMatchObject({
+      completed: false,
+      skipped: true,
+    });
+    // Skipping preserves saved data: it writes and deletes nothing.
+    expect(createApartment).not.toHaveBeenCalled();
+    expect(updateApartment).not.toHaveBeenCalled();
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
+  it('stays in onboarding and shows the error when skip fails', async () => {
+    const { repositories } = stubRepositories({ skipError: new Error('network down') });
+    const { onSkipped } = renderOnboarding(repositories, makeStatus(), vi.fn(), vi.fn());
+
+    await screen.findByRole('heading', { name: 'بيانات الشقة', level: 2 });
+    fireEvent.click(screen.getByRole('button', { name: 'تخطي الآن' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(onSkipped).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'بيانات الشقة', level: 2 })).toBeInTheDocument();
   });
 });
 

@@ -11,6 +11,8 @@ import type {
 const LOCAL_COMPLETED_STATUS: OnboardingStatus = {
   completed: true,
   completedAt: null,
+  skipped: false,
+  skippedAt: null,
   canActivate: true,
   steps: {
     apartment: { done: true, apartmentCount: 0 },
@@ -25,6 +27,10 @@ export class LocalOnboardingRepository implements OnboardingRepository {
   }
 
   async activate(): Promise<OnboardingStatus> {
+    return structuredClone(LOCAL_COMPLETED_STATUS);
+  }
+
+  async skip(): Promise<OnboardingStatus> {
     return structuredClone(LOCAL_COMPLETED_STATUS);
   }
 }

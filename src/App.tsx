@@ -15,6 +15,7 @@ import {
   OnboardingErrorScreen,
   OnboardingWaitingScreen,
 } from './modules/onboarding/OnboardingGateScreens';
+import { OnboardingIncompleteCard } from './modules/onboarding/OnboardingIncompleteCard';
 import { AppShell } from './app/AppShell';
 import { AuthProvider, useAuth } from './app/AuthProvider';
 import { DataProvider } from './app/DataProvider';
@@ -142,9 +143,15 @@ function RouteBoundary({ id }: { id: RouteId }) {
 function DashboardApp({
   repositories,
   initialPath,
+  onboardingStatus,
+  isOwner = false,
+  onResumeOnboarding,
 }: {
   repositories: Repositories;
   initialPath?: string;
+  onboardingStatus?: OnboardingStatus;
+  isOwner?: boolean;
+  onResumeOnboarding?: () => void;
 }) {
   const { path } = useHashRoute('/today', initialPath);
   const route = findRoute(path, repositories.capabilities);
@@ -156,7 +163,18 @@ function DashboardApp({
   return (
     <DataProvider repositories={repositories}>
       <ToastProvider>
-        <AppShell route={route}>
+        <AppShell
+          route={route}
+          notice={
+            onboardingStatus && !onboardingStatus.completed ? (
+              <OnboardingIncompleteCard
+                status={onboardingStatus}
+                isOwner={isOwner}
+                onResume={onResumeOnboarding}
+              />
+            ) : undefined
+          }
+        >
           <RouteBoundary id={route.id} />
         </AppShell>
       </ToastProvider>
@@ -187,7 +205,10 @@ type OnboardingGateState =
 
 /**
  * S88 pre-dashboard gate: after organization and role resolve, the owner
- * cannot enter the dashboard until onboarding is complete; reception waits.
+ * stays in onboarding until it is complete or explicitly skipped. A skipped
+ * (still incomplete) setup opens the dashboard under a persistent card;
+ * reception waits until the owner completes or skips, then sees only a
+ * generic notice with no payment details.
  */
 function OnboardingGate({
   repositories,
@@ -204,6 +225,7 @@ function OnboardingGate({
 }) {
   const [state, setState] = useState<OnboardingGateState>({ kind: 'loading' });
   const [retryTick, setRetryTick] = useState(0);
+  const [resuming, setResuming] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -233,22 +255,54 @@ function OnboardingGate({
       />
     );
   }
-  if (state.status.completed) {
-    return <DashboardApp repositories={repositories} initialPath={initialPath} />;
-  }
-  if (role !== 'owner') {
+  const status = state.status;
+  const isOwner = role === 'owner';
+
+  if (!status.completed && !isOwner && !status.skipped) {
     return <OnboardingWaitingScreen onLogout={onLogout} />;
   }
+
+  if (isOwner && !status.completed && (!status.skipped || resuming)) {
+    return (
+      <Suspense fallback={<AuthLoadingScreen />}>
+        <OnboardingPage
+          repositories={repositories}
+          initialStatus={status}
+          companyName={companyName}
+          onActivated={(next) => {
+            setResuming(false);
+            setState({ kind: 'ready', status: next });
+          }}
+          onSkipped={(next) => {
+            setResuming(false);
+            setState({ kind: 'ready', status: next });
+          }}
+          onLogout={onLogout}
+        />
+      </Suspense>
+    );
+  }
+
+  const resumeOnboarding = async () => {
+    // Refresh first so resume lands on the step that is actually missing now,
+    // even if setup changed from inside the dashboard since the skip.
+    try {
+      const next = await repositories.onboarding.get();
+      setState({ kind: 'ready', status: next });
+      if (!next.completed) setResuming(true);
+    } catch {
+      setResuming(true);
+    }
+  };
+
   return (
-    <Suspense fallback={<AuthLoadingScreen />}>
-      <OnboardingPage
-        repositories={repositories}
-        initialStatus={state.status}
-        companyName={companyName}
-        onActivated={(status) => setState({ kind: 'ready', status })}
-        onLogout={onLogout}
-      />
-    </Suspense>
+    <DashboardApp
+      repositories={repositories}
+      initialPath={initialPath}
+      onboardingStatus={status}
+      isOwner={isOwner}
+      onResumeOnboarding={() => void resumeOnboarding()}
+    />
   );
 }
 

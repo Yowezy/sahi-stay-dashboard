@@ -19,9 +19,9 @@ import { ROUTES } from './routes';
 import { useRepoQuery } from './useRepoQuery';
 import { cn } from '@/lib/utils';
 
-interface AppShellProps { route: RouteDefinition; children: ReactNode; }
+interface AppShellProps { route: RouteDefinition; children: ReactNode; /** Persistent notice pinned above every page (e.g. incomplete onboarding). */ notice?: ReactNode; }
 
-export function AppShell({ route, children }: AppShellProps) {
+export function AppShell({ route, children, notice }: AppShellProps) {
   const { repositories } = useData();
   const auth = useAuthOptional();
   const isLocal = repositories.source === 'local';
@@ -156,7 +156,7 @@ export function AppShell({ route, children }: AppShellProps) {
             <Badge variant="outline" className="local-chip h-auto bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">{isLocal ? 'حفظ محلي على هذا الجهاز' : 'متصل بمحرك صاحي للشقق'}</Badge>
           </div>
         </div>
-        <main id="main-content" className="main-content mx-auto w-full max-w-[1440px] flex-1 px-4 pb-10 pt-5 outline-none sm:px-6 lg:px-10 lg:pb-16 lg:pt-7" tabIndex={-1}>{children}</main>
+        <main id="main-content" className="main-content mx-auto w-full max-w-[1440px] flex-1 px-4 pb-10 pt-5 outline-none sm:px-6 lg:px-10 lg:pb-16 lg:pt-7" tabIndex={-1}>{notice}{children}</main>
       </div>
     </div>
   );

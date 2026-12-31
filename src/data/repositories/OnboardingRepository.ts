@@ -4,6 +4,7 @@
  * GET  /api/onboarding          -> OnboardingStatus
  * POST /api/onboarding/activate -> OnboardingStatus
  *                                  or 409 { error: "onboarding_incomplete", missing: [...] }
+ * POST /api/onboarding/skip     -> OnboardingStatus (owner-only; saved data is preserved)
  */
 export type OnboardingMissingCode =
   | 'apartment'
@@ -25,6 +26,9 @@ export const ONBOARDING_MISSING_CODES: readonly OnboardingMissingCode[] = [
 export interface OnboardingStatus {
   completed: boolean;
   completedAt: string | null;
+  /** Owner chose to enter the dashboard before finishing; setup stays incomplete. */
+  skipped: boolean;
+  skippedAt: string | null;
   canActivate: boolean;
   steps: {
     apartment: { done: boolean; apartmentCount: number };
@@ -62,4 +66,6 @@ export interface OnboardingRepository {
   get(): Promise<OnboardingStatus>;
   /** Owner-only; rejects with OnboardingIncompleteError on a 409. */
   activate(): Promise<OnboardingStatus>;
+  /** Owner-only; records the skip server-side without discarding saved setup data. */
+  skip(): Promise<OnboardingStatus>;
 }

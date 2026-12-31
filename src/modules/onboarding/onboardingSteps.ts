@@ -62,6 +62,48 @@ export function missingCodesFromStatus(status: OnboardingStatus): OnboardingMiss
   return missing;
 }
 
+export type OnboardingMissingGroupKey = 'apartment' | 'payment' | 'alert' | 'whatsapp';
+
+export interface OnboardingMissingGroup {
+  key: OnboardingMissingGroupKey;
+  label: string;
+}
+
+const PAYMENT_IDENTITY_CODES: readonly OnboardingMissingCode[] = [
+  'bank_name',
+  'account_name',
+  'iban',
+];
+
+/**
+ * Missing setup grouped by the names the owner recognises, in step order.
+ * The alert phone is its own group even though it is collected with payment.
+ */
+export function onboardingMissingGroups(status: OnboardingStatus): OnboardingMissingGroup[] {
+  const groups: OnboardingMissingGroup[] = [];
+  if (!status.steps.apartment.done) groups.push({ key: 'apartment', label: 'الشقة' });
+  const paymentMissing = status.steps.payment.missing;
+  if (
+    !status.steps.payment.done &&
+    (paymentMissing.length === 0 ||
+      paymentMissing.some((code) => PAYMENT_IDENTITY_CODES.includes(code)))
+  ) {
+    groups.push({ key: 'payment', label: 'بيانات الدفع' });
+  }
+  if (paymentMissing.includes('alert_phone')) {
+    groups.push({ key: 'alert', label: 'رقم جوال التنبيهات' });
+  }
+  if (!status.steps.whatsapp.done) groups.push({ key: 'whatsapp', label: 'ربط واتساب' });
+  return groups;
+}
+
+/** The bot cannot take bookings while WhatsApp or the payment identity is missing. */
+export function onboardingBlocksBotBookings(status: OnboardingStatus): boolean {
+  return onboardingMissingGroups(status).some(
+    (group) => group.key === 'payment' || group.key === 'whatsapp',
+  );
+}
+
 const APARTMENT_VISIBLE_FIELDS: Array<keyof ApartmentFormDraft> = [
   'name',
   'city',

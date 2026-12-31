@@ -10,6 +10,7 @@ import { assertOwnerWrite } from './writeAccess';
 
 const ONBOARDING_PATH = '/api/onboarding';
 const ONBOARDING_ACTIVATE_PATH = '/api/onboarding/activate';
+const ONBOARDING_SKIP_PATH = '/api/onboarding/skip';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -32,6 +33,8 @@ export function mapApiOnboardingStatus(payload: unknown): OnboardingStatus {
   return {
     completed: root.completed === true,
     completedAt: typeof root.completedAt === 'string' ? root.completedAt : null,
+    skipped: root.skipped === true,
+    skippedAt: typeof root.skippedAt === 'string' ? root.skippedAt : null,
     canActivate: root.canActivate === true,
     steps: {
       apartment: { done: apartment.done === true, apartmentCount },
@@ -77,5 +80,11 @@ export class ApiOnboardingRepository implements OnboardingRepository {
       }
       throw error;
     }
+  }
+
+  async skip(): Promise<OnboardingStatus> {
+    assertOwnerWrite(this.canWrite);
+    const payload = await this.client.post<unknown>(ONBOARDING_SKIP_PATH);
+    return mapApiOnboardingStatus(payload);
   }
 }

@@ -224,6 +224,8 @@ export const API_BOT_MESSAGES: ApiBotMessage[] = createDefaultBotMessages();
 export const API_ONBOARDING = {
   completed: true,
   completedAt: '2026-12-01T08:00:00.000Z',
+  skipped: false,
+  skippedAt: null as string | null,
   canActivate: true,
   steps: {
     apartment: { done: true, apartmentCount: 2 },
@@ -266,6 +268,11 @@ export function defaultApiHandler(options: {
     if (method === 'GET' && path === '/api/onboarding') return { body: onboarding };
     if (method === 'POST' && path === '/api/onboarding/activate') {
       return { body: { ...onboarding, completed: true } };
+    }
+    if (method === 'POST' && path === '/api/onboarding/skip') {
+      return {
+        body: { ...onboarding, skipped: true, skippedAt: '2026-12-31T09:00:00.000Z' },
+      };
     }
     if (method === 'GET' && path === '/api/whatsapp-link/status') return { body: whatsapp };
     if (method === 'POST' && path === '/api/whatsapp-link/qr') {

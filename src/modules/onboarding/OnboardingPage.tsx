@@ -80,6 +80,8 @@ export interface OnboardingPageProps {
   /** Company name from account creation; fills the stay name when settings are blank. */
   companyName?: string;
   onActivated: (status: OnboardingStatus) => void;
+  /** Owner skipped setup for now; saved data stays and the dashboard card resumes it. */
+  onSkipped: (status: OnboardingStatus) => void;
   onLogout?: () => void;
 }
 
@@ -88,6 +90,7 @@ export function OnboardingPage({
   initialStatus,
   companyName,
   onActivated,
+  onSkipped,
   onLogout,
 }: OnboardingPageProps) {
   const [status, setStatus] = useState<OnboardingStatus>(initialStatus);
@@ -116,6 +119,7 @@ export function OnboardingPage({
   const [linkingTimedOut, setLinkingTimedOut] = useState(false);
   const [linkingAttempt, setLinkingAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const [notice, setNotice] = useState('');
   const [formError, setFormError] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -438,9 +442,28 @@ export function OnboardingPage({
     }
   }
 
+  async function handleSkip() {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setSkipping(true);
+    setFormError('');
+    setNotice('');
+    try {
+      // Skip only records the choice server-side; anything already saved in
+      // earlier steps is preserved and resumes from the dashboard card.
+      const skipped = await repositories.onboarding.skip();
+      onSkipped(skipped);
+    } catch (caught) {
+      setFormError(toArabicErrorMessage(caught));
+    } finally {
+      busyRef.current = false;
+      setSkipping(false);
+    }
+  }
+
   const shellTitle = 'إعداد المنشأة';
   const shellSubtitle =
-    'أكمل الخطوات الأربع عشان تفتح لوحتك ويبدأ البوت يستقبل حجوزات الضيوف.';
+    'أكمل الخطوات الأربع عشان يبدأ البوت يستقبل حجوزات الضيوف، أو تخطَّ الآن وكمّل لاحقاً من لوحتك — بياناتك المحفوظة تبقى كما هي.';
 
   if (prefillLoading) {
     return (
@@ -480,22 +503,34 @@ export function OnboardingPage({
   const whatsappStatus = connection?.status ?? 'unknown';
   const whatsappConnected = whatsappStatus === 'connected';
 
+  const skipButton = (
+    <Button
+      type="button"
+      variant="secondary"
+      disabled={busy || skipping}
+      onClick={() => void handleSkip()}
+    >
+      {skipping ? 'جاري التخطي…' : 'تخطي الآن'}
+    </Button>
+  );
+
   const navigation = (nextLabel: string, nextDisabled = false) => (
     <div className="flex flex-wrap items-center gap-2">
       {step > 1 ? (
         <Button
           type="button"
           variant="outline"
-          disabled={busy}
+          disabled={busy || skipping}
           onClick={() => goToStep((step - 1) as OnboardingStep)}
         >
           السابق
         </Button>
       ) : null}
+      {skipButton}
       <Button
         type="submit"
         className="auth-submit min-w-0 flex-1"
-        disabled={busy || nextDisabled}
+        disabled={busy || skipping || nextDisabled}
       >
         {busy ? 'جاري الحفظ…' : nextLabel}
       </Button>
@@ -1021,15 +1056,16 @@ export function OnboardingPage({
             <Button
               type="button"
               variant="outline"
-              disabled={busy}
+              disabled={busy || skipping}
               onClick={() => goToStep(2)}
             >
               السابق
             </Button>
+            {skipButton}
             <Button
               type="button"
               className="auth-submit min-w-0 flex-1"
-              disabled={busy || !whatsappConnected}
+              disabled={busy || skipping || !whatsappConnected}
               onClick={() => goToStep(4)}
             >
               التالي
@@ -1158,15 +1194,16 @@ export function OnboardingPage({
             <Button
               type="button"
               variant="outline"
-              disabled={busy}
+              disabled={busy || skipping}
               onClick={() => goToStep(3)}
             >
               السابق
             </Button>
+            {skipButton}
             <Button
               type="button"
               className="auth-submit min-w-0 flex-1"
-              disabled={busy}
+              disabled={busy || skipping}
               onClick={() => void handleActivate()}
             >
               {busy ? 'جاري التفعيل…' : 'تفعيل المنشأة وفتح اللوحة'}

@@ -25,6 +25,8 @@ describe('ApiOnboardingRepository', () => {
       jsonResponse(200, {
         completed: false,
         completedAt: null,
+        skipped: true,
+        skippedAt: '2026-12-31T09:00:00.000Z',
         canActivate: false,
         steps: {
           apartment: { done: true, apartmentCount: 2 },
@@ -38,6 +40,8 @@ describe('ApiOnboardingRepository', () => {
     await expect(repository.get()).resolves.toEqual({
       completed: false,
       completedAt: null,
+      skipped: true,
+      skippedAt: '2026-12-31T09:00:00.000Z',
       canActivate: false,
       steps: {
         apartment: { done: true, apartmentCount: 2 },
@@ -69,6 +73,52 @@ describe('ApiOnboardingRepository', () => {
     );
   });
 
+  it('defaults skipped to false when the payload omits it', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(200, { completed: false }));
+    const repository = new ApiOnboardingRepository(clientWithFetch(fetchImpl), true);
+
+    await expect(repository.get()).resolves.toMatchObject({
+      skipped: false,
+      skippedAt: null,
+    });
+  });
+
+  it('posts the owner skip to the frozen skip path', async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse(200, {
+        completed: false,
+        completedAt: null,
+        skipped: true,
+        skippedAt: '2026-12-31T09:00:00.000Z',
+        canActivate: false,
+        steps: {
+          apartment: { done: true, apartmentCount: 1 },
+          payment: { done: false, missing: ['iban'] },
+          whatsapp: { done: false, status: 'disconnected' },
+        },
+      }),
+    );
+    const repository = new ApiOnboardingRepository(clientWithFetch(fetchImpl), true);
+
+    await expect(repository.skip()).resolves.toMatchObject({
+      completed: false,
+      skipped: true,
+      skippedAt: '2026-12-31T09:00:00.000Z',
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://engine.example/api/onboarding/skip',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('rejects skip for reception without a network call', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(200, {}));
+    const repository = new ApiOnboardingRepository(clientWithFetch(fetchImpl), false);
+
+    await expect(repository.skip()).rejects.toMatchObject({ status: 403 });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('rejects activation for reception without a network call', async () => {
     const fetchImpl = vi.fn(async () => jsonResponse(200, {}));
     const repository = new ApiOnboardingRepository(clientWithFetch(fetchImpl), false);
@@ -83,5 +133,6 @@ describe('LocalOnboardingRepository', () => {
     const repository = new LocalOnboardingRepository();
     await expect(repository.get()).resolves.toMatchObject({ completed: true });
     await expect(repository.activate()).resolves.toMatchObject({ completed: true });
+    await expect(repository.skip()).resolves.toMatchObject({ completed: true, skipped: false });
   });
 });
